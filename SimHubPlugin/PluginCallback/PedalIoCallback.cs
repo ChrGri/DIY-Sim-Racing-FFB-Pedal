@@ -45,7 +45,13 @@ namespace DiyFfbPedal
         {
             if (!coalesce || PedalID >= _pendingHidAction.Length)
             {
-                Task.Run(() => BridgeHidService.SendLargeDataAsync(buffer));
+                Task.Run(async () =>
+                {
+                    if (await BridgeHidService.SendLargeDataAsync(buffer) && PedalID < _calculations.PedalHidTxCount.Length)
+                    {
+                        Interlocked.Increment(ref _calculations.PedalHidTxCount[PedalID]);
+                    }
+                });
                 return;
             }
 
@@ -70,7 +76,10 @@ namespace DiyFfbPedal
                         {
                             byte[] buffer = Interlocked.Exchange(ref _pendingHidAction[i], null);
                             if (buffer == null) continue;
-                            await BridgeHidService.SendLargeDataAsync(buffer);
+                            if (await BridgeHidService.SendLargeDataAsync(buffer))
+                            {
+                                Interlocked.Increment(ref _calculations.PedalHidTxCount[i]);
+                            }
                             sentAny = true;
                         }
                     }
@@ -112,8 +121,6 @@ namespace DiyFfbPedal
                 DAP_action_st* v = &action_tmp;
                 byte* p = (byte*)v;
                 action_tmp.payloadFooter_.checkSum = checksumCalc(p, sizeof(payloadHeader) + sizeof(payloadPedalAction));
-                int length = sizeof(DAP_action_st);
-                newBuffer = new byte[length];
                 newBuffer = getBytes_Action(action_tmp);
             }
             try
@@ -174,8 +181,6 @@ namespace DiyFfbPedal
                 DAP_action_st* v = &action_tmp;
                 byte* p = (byte*)v;
                 action_tmp.payloadFooter_.checkSum = checksumCalc(p, sizeof(payloadHeader) + sizeof(payloadPedalAction));
-                int length = sizeof(DAP_action_st);
-                newBuffer = new byte[length];
                 newBuffer = getBytes_Action(action_tmp);
             }
 
@@ -222,8 +227,6 @@ namespace DiyFfbPedal
                 byte* p = (byte*)v;
                 tmp.payloadFooter_.checkSum = checksumCalc(p, sizeof(payloadHeader) + sizeof(payloadPedalConfig));
 
-                int length = sizeof(DAP_config_st);
-                newBuffer = new byte[length];
                 newBuffer = getBytesConfig(tmp);
             }
             if (Settings.Pedal_ESPNow_Sync_flag[PedalIDX])
@@ -234,7 +237,13 @@ namespace DiyFfbPedal
                     {
                         // Configs are sent once (e.g. rudder enable). A lost config leaves the pedal running
                         // with the wrong parameters, so use the reliable (retrying) transfer.
-                        Task.Run(() => BridgeHidService.SendLargeDataAsync(newBuffer, reliable: true));
+                        Task.Run(async () =>
+                        {
+                            if (await BridgeHidService.SendLargeDataAsync(newBuffer, reliable: true) && PedalIDX < _calculations.PedalHidTxCount.Length)
+                            {
+                                Interlocked.Increment(ref _calculations.PedalHidTxCount[PedalIDX]);
+                            }
+                        });
                     }
                     else
                     {
@@ -333,8 +342,6 @@ namespace DiyFfbPedal
             byte[] newBuffer_2;
             unsafe
             {
-                length = sizeof(DAP_bridge_state_st);
-                newBuffer_2 = new byte[length];
                 DAP_bridge_state_st* v_2 = &tmp;
                 byte* p_2 = (byte*)v_2;
                 tmp.payloadFooter_.checkSum = checksumCalc(p_2, sizeof(payloadHeader) + sizeof(payloadBridgeState));
@@ -344,7 +351,6 @@ namespace DiyFfbPedal
             {
                 if (BridgeHidService.IsConnected)
                 {
-                    Task.Delay(10);
                     Task.Run(() => BridgeHidService.SendLargeDataAsync(newBuffer_2));
                 }
                 else
@@ -377,8 +383,6 @@ namespace DiyFfbPedal
             byte[] newBuffer_2;
             unsafe
             {
-                length = sizeof(DAP_action_ota_st);
-                newBuffer_2 = new byte[length];
                 DAP_action_ota_st* v_2 = &tmp;
                 byte* p_2 = (byte*)v_2;
                 tmp.payloadFooter_.checkSum = checksumCalc(p_2, sizeof(payloadHeader) + sizeof(payloadOtaInfo));
@@ -390,8 +394,13 @@ namespace DiyFfbPedal
                 {
                     if (BridgeHidService.IsConnected)
                     {
-                        Task.Delay(10);
-                        Task.Run(() => BridgeHidService.SendLargeDataAsync(newBuffer_2));
+                        Task.Run(async () =>
+                        {
+                            if (await BridgeHidService.SendLargeDataAsync(newBuffer_2) && deviceID < _calculations.PedalHidTxCount.Length)
+                            {
+                                Interlocked.Increment(ref _calculations.PedalHidTxCount[deviceID]);
+                            }
+                        });
                     }
                     else if (ESPsync_serialPort.IsOpen)
                     {
@@ -425,8 +434,6 @@ namespace DiyFfbPedal
             byte[] newBuffer_2;
             unsafe
             {
-                length = sizeof(DAP_action_ota_st);
-                newBuffer_2 = new byte[length];
                 DAP_action_ota_st* v_2 = &tmp;
                 byte* p_2 = (byte*)v_2;
                 tmp.payloadFooter_.checkSum = checksumCalc(p_2, sizeof(payloadHeader) + sizeof(payloadOtaInfo));
@@ -436,7 +443,6 @@ namespace DiyFfbPedal
             {
                 if (BridgeHidService.IsConnected)
                 {
-                    Task.Delay(10);
                     Task.Run(() => BridgeHidService.SendLargeDataAsync(newBuffer_2));
                 }
                 else

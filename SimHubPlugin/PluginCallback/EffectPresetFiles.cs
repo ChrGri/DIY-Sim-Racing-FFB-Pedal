@@ -26,7 +26,7 @@ namespace DiyFfbPedal
     public static class EffectPresetFiles
     {
         // raise when built-in presets change, so the files are updated
-        public const int BuiltInVersion = 1;
+        public const int BuiltInVersion = 4;
 
         private static readonly string[] CategoryOrder = { "Brake", "Throttle", "Engine", "Road", "Misc", "Test" };
 

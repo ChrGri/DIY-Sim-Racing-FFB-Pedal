@@ -16,6 +16,9 @@ namespace DiyFfbPedal
         public double[] PedalForceInKg { get; set; }
         // pedal travel (pedal angle between the configured min and max position), 0..100 %
         public double[] PedalTravelInPercent { get; set; }
+        public double[] PedalAngleDeg { get; set; }
+        public double[] PedalMaxAngleDeg { get; set; }
+        public double[] PedalMinAngleDeg { get; set; }
         public string[] PedalConnectionStatus { get; set; }
 
         public PedalStatus()
@@ -25,6 +28,9 @@ namespace DiyFfbPedal
             PedalMinForce = new double[3] { 0, 0, 0 };
             PedalForceInKg = new double[3] { 0, 0, 0 };
             PedalTravelInPercent = new double[3] { 0, 0, 0 };
+            PedalAngleDeg = new double[3] { 0, 0, 0 };
+            PedalMaxAngleDeg = new double[3] { 0, 0, 0 };
+            PedalMinAngleDeg = new double[3] { 0, 0, 0 };
             PedalConnectionStatus = new string[3] { "Disconnected", "Disconnected", "Disconnected" };
         }
 
@@ -39,6 +45,40 @@ namespace DiyFfbPedal
             {
                 PedalForceInKg[i] = PedalForceInPercent[i] * (PedalMaxForce[i] - PedalMinForce[i]) / 100.0d + PedalMinForce[i];
             }
+        }
+
+        public void UpdatePedalAngles(int pedalIdx, DAP_config_st cfg, ushort pedalPosition_u16)
+        {
+            if (pedalIdx < 0 || pedalIdx >= 3) return;
+            double oa = cfg.payloadPedalConfig_.lengthPedal_b;
+            double ob = cfg.payloadPedalConfig_.lengthPedal_c_horizontal;
+            double bc = cfg.payloadPedalConfig_.lengthPedal_c_vertical;
+            double ca = cfg.payloadPedalConfig_.lengthPedal_a;
+            double travel = cfg.payloadPedalConfig_.lengthPedal_travel;
+            if (oa <= 0 || ob <= 0 || bc <= 0 || ca <= 0)
+            {
+                oa = 220; ob = 215; bc = 60; ca = 220; travel = 60;
+            }
+
+            double startRatio = Math.Max(0.0, Math.Min(1.0, cfg.payloadPedalConfig_.pedalStartPosition / 100.0));
+            double endRatio = Math.Max(0.0, Math.Min(1.0, cfg.payloadPedalConfig_.pedalEndPosition / 100.0));
+            if (endRatio <= startRatio) endRatio = 1.0;
+
+            double liveRatio = Math.Max(0.0, Math.Min(1.0, pedalPosition_u16 / 65535.0));
+            double currentTravel = travel * (startRatio + liveRatio * (endRatio - startRatio));
+
+            PedalMaxAngleDeg[pedalIdx] = Math.Round(ComputePedalAngleDeg(oa, ob + travel * startRatio, bc, ca), 2);
+            PedalMinAngleDeg[pedalIdx] = Math.Round(ComputePedalAngleDeg(oa, ob + travel * endRatio, bc, ca), 2);
+            PedalAngleDeg[pedalIdx] = Math.Round(ComputePedalAngleDeg(oa, ob + currentTravel, bc, ca), 2);
+        }
+
+        private static double ComputePedalAngleDeg(double oa, double obX, double bc, double ca)
+        {
+            double oc = Math.Sqrt(obX * obX + bc * bc);
+            if (oc <= 0) return 0.0;
+            double cosAngle1 = (oa * oa + oc * oc - ca * ca) / (2.0 * oa * oc);
+            cosAngle1 = Math.Max(-1.0, Math.Min(1.0, cosAngle1));
+            return (Math.Acos(cosAngle1) + Math.Atan2(bc, obX)) * (180.0 / Math.PI);
         }
         public void UpdatePluginProperties(dynamic pluginManager, PedalStatus instance, DIY_FFB_Pedal Name)
         {

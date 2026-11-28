@@ -22,10 +22,12 @@ namespace DiyFfbPedal.UIFunction
     /// </summary>
     public partial class InfoSection_System : UserControl
     {
+        private static readonly string[] ShortPedalNames = { "C", "B", "T" };
+        private int _hidRateRotateStep;
+
         public InfoSection_System()
         {
             InitializeComponent();
-            //Label_RSSI.Visibility = Visibility.Hidden;
         }
         public static readonly DependencyProperty Cauculation_Property = DependencyProperty.Register(
             nameof(calculation),
@@ -88,9 +90,15 @@ namespace DiyFfbPedal.UIFunction
             }
 
         }
+        public void RefreshUI()
+        {
+            _hidRateRotateStep++;
+            updateUI();
+        }
+
         private void updateUI()
         { 
-            if(info_label_system!=null) info_label_system.Content= SLoc.GetValue("DIYFFBPedalPlugin_TextBridgeId", "Bridge") + ":\n" + SLoc.GetValue("DIYFFBPedalPlugin_TextLabelDAPVersion", "Protocol Version") + ":\n" + SLoc.GetValue("DIYFFBPedalPlugin_TextLabelPluginVersion", "Plugin Version") + ":\n" + SLoc.GetValue("DIYFFBPedalPlugin_TextLabelBridgeVersion", "Bridge Version") + ":\n";
+            if(info_label_system!=null) info_label_system.Content= SLoc.GetValue("DIYFFBPedalPlugin_TextBridgeId", "Bridge") + ":\n" + SLoc.GetValue("DIYFFBPedalPlugin_TextLabelDAPVersion", "Protocol Version") + ":\n" + SLoc.GetValue("DIYFFBPedalPlugin_TextLabelPluginVersion", "Plugin Version") + ":\n" + SLoc.GetValue("DIYFFBPedalPlugin_TextLabelBridgeVersion", "Bridge Version") + ":\n" + SLoc.GetValue("DIYFFBPedalPlugin_TextLabelHidRate", "HID In/Out") + ":";
             if (calculation != null)
             {
                 calculation.SystemStatusString = "Waiting...";
@@ -112,9 +120,38 @@ namespace DiyFfbPedal.UIFunction
                 {
                     calculation.SystemStatusString += "\nNo Data";
                 }
+                string hidRateText = FormatRotatingPedalHidRate();
+                calculation.SystemStatusString += $"\n{hidRateText}";
                 if (info_label_2_system != null) info_label_2_system.Content = calculation.SystemStatusString;
             }
             
+        }
+
+        private string FormatRotatingPedalHidRate()
+        {
+            if (calculation == null) return "0 / 0 Hz";
+
+            int[] connected = new int[3];
+            int connectedCount = 0;
+            for (int i = 0; i < 3; i++)
+            {
+                bool isSyncEnabled = Settings == null || Settings.Pedal_ESPNow_Sync_flag == null || Settings.Pedal_ESPNow_Sync_flag[i];
+                bool isConnected = calculation.pedalWirelessStatus[i] == WirelessConnectStateEnum.PEDAL_WIRELESS_IS_READY
+                    || calculation.pedalWirelessStatus[i] == WirelessConnectStateEnum.PEDAL_GET_BASIC_PACKETS_OVER_ESPNOW
+                    || calculation.PedalHidRxRateHz[i] > 0;
+                if (isSyncEnabled && isConnected)
+                {
+                    connected[connectedCount++] = i;
+                }
+            }
+
+            if (connectedCount == 0)
+            {
+                return $"{calculation.HidRxRateHz} / {calculation.HidTxRateHz} Hz";
+            }
+
+            int idx = connected[_hidRateRotateStep % connectedCount];
+            return $"{ShortPedalNames[idx]}: {calculation.PedalHidRxRateHz[idx]} / {calculation.PedalHidTxRateHz[idx]} Hz";
         }
     }
 }

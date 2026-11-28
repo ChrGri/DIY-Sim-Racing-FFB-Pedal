@@ -13,8 +13,29 @@ namespace DiyFfbPedal
         private WirelessConnectStateEnum[] pedalWirelessStatusLast = new WirelessConnectStateEnum[3] { WirelessConnectStateEnum.PEDAL_DISCONNECT, WirelessConnectStateEnum.PEDAL_DISCONNECT, WirelessConnectStateEnum.PEDAL_DISCONNECT };
         private ConnectStateEnum[] pedalSerialStatusLast = new ConnectStateEnum[3] { ConnectStateEnum.PEDAL_DISCONNECT, ConnectStateEnum.PEDAL_DISCONNECT, ConnectStateEnum.PEDAL_DISCONNECT };
         private DateTime lastBridgeWirelessSyncResend = DateTime.MinValue;
+        private DateTime _lastHidRateSampleUtc = DateTime.UtcNow;
         public void connection_timmer_tick(object sender, EventArgs e)
         {
+            if (Plugin?.BridgeHidService != null && Plugin._calculations != null)
+            {
+                DateTime nowUtc = DateTime.UtcNow;
+                double elapsedSec = (nowUtc - _lastHidRateSampleUtc).TotalSeconds;
+                if (elapsedSec >= 0.2)
+                {
+                    Plugin.BridgeHidService.TakeIoCounts(out long rxCount, out long txCount);
+                    Plugin._calculations.HidRxRateHz = (int)Math.Round(rxCount / elapsedSec);
+                    Plugin._calculations.HidTxRateHz = (int)Math.Round(txCount / elapsedSec);
+                    for (int i = 0; i < 3; i++)
+                    {
+                        long pRx = System.Threading.Interlocked.Exchange(ref Plugin._calculations.PedalHidRxCount[i], 0);
+                        long pTx = System.Threading.Interlocked.Exchange(ref Plugin._calculations.PedalHidTxCount[i], 0);
+                        Plugin._calculations.PedalHidRxRateHz[i] = (int)Math.Round(pRx / elapsedSec);
+                        Plugin._calculations.PedalHidTxRateHz[i] = (int)Math.Round(pTx / elapsedSec);
+                    }
+                    _lastHidRateSampleUtc = nowUtc;
+                    SystemInfo?.RefreshUI();
+                }
+            }
             //simhub action for debug
             Simhub_action_update();
 

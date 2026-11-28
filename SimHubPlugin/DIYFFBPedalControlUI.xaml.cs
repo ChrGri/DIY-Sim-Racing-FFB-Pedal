@@ -339,6 +339,7 @@ namespace DiyFfbPedal
             connect_timer.Interval = 1000; // in miliseconds try connect every 1s
             connect_timer.Start();
             System.Threading.Thread.Sleep(50);
+            EnsureCurveRedrawTimer();
             Plugin.BridgeHidService.OnDataReceived += HidRecieveCallback;
             updateTheGuiFromConfig();
             if (plugin?.Settings != null)

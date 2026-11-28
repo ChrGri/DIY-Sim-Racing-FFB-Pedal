@@ -395,6 +395,38 @@ return v > threshold ? amp * Math.sin(2 * pi * f * t) : 0;",
 @"var amp = 0.3;   // degrees
 return amp * Math.sin(2 * pi * 0.5 * t);",
             },
+            new EffectPreset
+            {
+                Category = "Test",
+                Name = "Angle range sweep",
+                SuggestedPedal = 1,
+                Description = "Demo using PedalAngleDeg / PedalMinAngleDeg / PedalMaxAngleDeg: starts toward +0.2°, reverses at upper bound (+0.2°/max) and lower bound (-2.0°/min).",
+                Script =
+@"// ---- parameters ----
+var pedal = 'Brake';   // 'Clutch', 'Brake', or 'Throttle'
+var speed = 1.0;       // sweep speed in deg/s
+var hiOffset = 0.2;    // upper offset (+0.2 deg)
+var loOffset = -2.0;   // lower offset (-2.0 deg, firmware limit is ±2 deg)
+// --------------------
+var curA = $prop('DIY_FFB_Pedal.PedalStatus.' + pedal + '.PedalAngleDeg') || 0;
+var minA = $prop('DIY_FFB_Pedal.PedalStatus.' + pedal + '.PedalMinAngleDeg') || 0;
+var maxA = $prop('DIY_FFB_Pedal.PedalStatus.' + pedal + '.PedalMaxAngleDeg') || 0;
+
+if (root.dir === undefined) root.dir = 1;
+if (root.offset === undefined) root.offset = 0;
+
+root.offset += root.dir * speed * dt;
+
+if (root.offset >= hiOffset || (maxA > 0 && curA >= maxA + hiOffset)) {
+    root.offset = hiOffset;
+    root.dir = -1;
+} else if (root.offset <= loOffset || (minA > 0 && curA <= minA)) {
+    root.offset = Math.max(loOffset, root.offset);
+    root.dir = 1;
+}
+
+return root.offset;",
+            },
         };
     }
 }

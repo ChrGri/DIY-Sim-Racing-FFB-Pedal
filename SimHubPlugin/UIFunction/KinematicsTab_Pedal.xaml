@@ -92,7 +92,7 @@
                     </Canvas>
                 </StackPanel>
                 <StackPanel Height="15" Width="648" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left">
-                    <Label x:Name="Label_kinematic_pedal_angle" Content=" " Height="15" Width="480" FontFamily="Yu Gothic UI" FontSize="10" VerticalContentAlignment="Center" Padding="0,0,0,0" HorizontalContentAlignment="Center" Margin="70,0,0,0"/>
+                    <Label x:Name="Label_kinematic_pedal_angle" Content=" " Height="15" Width="620" FontFamily="Yu Gothic UI" FontSize="10" VerticalContentAlignment="Center" Padding="0,0,0,0" HorizontalContentAlignment="Center" Margin="14,0,0,0"/>
                 </StackPanel>
             </StackPanel>
         </Border>

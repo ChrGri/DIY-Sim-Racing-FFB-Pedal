@@ -123,6 +123,12 @@ namespace DiyFfbPedal
             get => _bridgeConnectingString;
             set { _bridgeConnectingString = value; OnPropertyChanged(nameof(BridgeConnetingString)); }
         }
+        public int HidRxRateHz { get; set; }
+        public int HidTxRateHz { get; set; }
+        public long[] PedalHidRxCount = new long[3];
+        public long[] PedalHidTxCount = new long[3];
+        public int[] PedalHidRxRateHz = new int[3];
+        public int[] PedalHidTxRateHz = new int[3];
         private string _pedalConnectingString;
         public string PedalConnetingString
         {
