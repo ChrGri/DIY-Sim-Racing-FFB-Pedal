@@ -1927,7 +1927,6 @@ void joystickUpdateTask( void * pvParameters )
           joystickSendState();
           if (pedalJoystickUpdate_b)
           {
-            joystickSendState();
             pedalJoystickUpdate_b = false;
           }
           
@@ -2195,6 +2194,9 @@ void hidCommunicaitonRxTask(void *pvParameters)
 {
   unsigned long scan_Last=0;
   unsigned long action_Last=0;
+  #ifdef USB_JOYSTICK
+    tinyusbJoystick_.setRxTaskHandle(xTaskGetCurrentTaskHandle());
+  #endif
   for(;;)
   {
     if (ulTaskNotifyTake(pdTRUE, portMAX_DELAY) > 0)
@@ -2221,45 +2223,37 @@ void hidCommunicaitonRxTask(void *pvParameters)
           
           scan_Last = millis();
         }
-        for(int i=0; i<3;i++)
+        DapConfig_t rxConfig;
+        while(tinyusbJoystick_.configQueue != nullptr && xQueueReceive(tinyusbJoystick_.configQueue, &rxConfig, 0) == pdTRUE)
         {
-          if(tinyusbJoystick_.isConfigGet[i])
+          int pedalIdx = rxConfig.payloadHeader_st.pedalTag_u8;
+          if(pedalIdx >= 0 && pedalIdx < 3)
           {
-            //Serial.println("");
-            //Serial.printf("[L]Get config for pedal: %d\n", i);
-            int pedalIdx = tinyusbJoystick_.tmpConfig[i].payloadHeader_st.pedalTag_u8;
-            memcpy(&dap_config_st[pedalIdx], &tinyusbJoystick_.tmpConfig[i], sizeof(DapConfig_t));
+            memcpy(&dap_config_st[pedalIdx], &rxConfig, sizeof(DapConfig_t));
             configUpdateAvailable[pedalIdx] = true;
-            tinyusbJoystick_.isConfigGet[i]=false;
           }
         }
-        for(int i =0; i<8; i++)
+        DapActions_t rxAction;
+        while(tinyusbJoystick_.actionQueue != nullptr && xQueueReceive(tinyusbJoystick_.actionQueue, &rxAction, 0) == pdTRUE)
         {
-          if(tinyusbJoystick_.isActionGet[i])
-          {
-            //Serial.println("");
-            //Serial.printf("[L]Get action for pedal: %d time: %lu\n", i, millis()-action_Last);
-            //action_Last=millis();
-            int pedalIdx = tinyusbJoystick_.tmpAction[i].payloadHeader_st.pedalTag_u8;
-            uint8_t sysAction = tinyusbJoystick_.tmpAction[i].payloadPedalAction_st.systemAction_u8;
-            if (sysAction == (uint8_t)PedalSystemAction::SET_ASSIGNMENT_0) {
-              pushPedalAssignmentAction(pedalIdx, 0, tinyusbJoystick_.tmpAction[i]);
-            } else if (sysAction == (uint8_t)PedalSystemAction::SET_ASSIGNMENT_1) {
-              pushPedalAssignmentAction(pedalIdx, 1, tinyusbJoystick_.tmpAction[i]);
-            } else if (sysAction == (uint8_t)PedalSystemAction::SET_ASSIGNMENT_2) {
-              pushPedalAssignmentAction(pedalIdx, 2, tinyusbJoystick_.tmpAction[i]);
-            } else if (sysAction == (uint8_t)PedalSystemAction::CLEAR_ASSIGNMENT) {
-              clearPedalAssignmentAction(pedalIdx, tinyusbJoystick_.tmpAction[i]);
-            } else if (sysAction == (uint8_t)PedalSystemAction::ASSIGNMENT_CHECK_BEEP) {
-              if (pedalIdx >= 0 && pedalIdx < 3 && wirelessComm.getPedalMac(pedalIdx)[0] != 0) {
-                wirelessComm.sendActionToPedal(pedalIdx, tinyusbJoystick_.tmpAction[i]);
-              }
-            } else if(pedalIdx == PEDAL_ID_CLUTCH || pedalIdx == PEDAL_ID_BRAKE || pedalIdx == PEDAL_ID_THROTTLE)
-            {
-              //forward to pedal
-              queuePedalAction(pedalIdx, tinyusbJoystick_.tmpAction[i]);
+          int pedalIdx = rxAction.payloadHeader_st.pedalTag_u8;
+          uint8_t sysAction = rxAction.payloadPedalAction_st.systemAction_u8;
+          if (sysAction == (uint8_t)PedalSystemAction::SET_ASSIGNMENT_0) {
+            pushPedalAssignmentAction(pedalIdx, 0, rxAction);
+          } else if (sysAction == (uint8_t)PedalSystemAction::SET_ASSIGNMENT_1) {
+            pushPedalAssignmentAction(pedalIdx, 1, rxAction);
+          } else if (sysAction == (uint8_t)PedalSystemAction::SET_ASSIGNMENT_2) {
+            pushPedalAssignmentAction(pedalIdx, 2, rxAction);
+          } else if (sysAction == (uint8_t)PedalSystemAction::CLEAR_ASSIGNMENT) {
+            clearPedalAssignmentAction(pedalIdx, rxAction);
+          } else if (sysAction == (uint8_t)PedalSystemAction::ASSIGNMENT_CHECK_BEEP) {
+            if (pedalIdx >= 0 && pedalIdx < 3 && wirelessComm.getPedalMac(pedalIdx)[0] != 0) {
+              wirelessComm.sendActionToPedal(pedalIdx, rxAction);
             }
-            tinyusbJoystick_.isActionGet[i]=false;
+          } else if(pedalIdx == PEDAL_ID_CLUTCH || pedalIdx == PEDAL_ID_BRAKE || pedalIdx == PEDAL_ID_THROTTLE)
+          {
+            //forward to pedal
+            queuePedalAction(pedalIdx, rxAction);
           }
         }
                         if(tinyusbJoystick_.isMacAddressesGet)
@@ -2539,7 +2533,6 @@ void hidCommunicaitonTxTask(void *pvParameters)
             Serial.print("[L]Pedal:");
             Serial.print(pedal_config_IDX);
             Serial.println(" config returned");
-            delay(3);
           }
         }
 
@@ -2579,10 +2572,9 @@ void hidCommunicaitonTxTask(void *pvParameters)
           basic_rssi_update=false;
         }
         PayloadHidMessage_t receivedMsg;
-        if (xQueueReceive(g_messageQueueHandle_pv, &receivedMsg, (TickType_t)0) == pdTRUE)
+        while (xQueueReceive(g_messageQueueHandle_pv, &receivedMsg, (TickType_t)0) == pdTRUE)
         {
           tinyusbJoystick_.sendData((uint8_t*)&receivedMsg, sizeof(PayloadHidMessage_t));
-          delay(1);
         }
         //
         if(PedalUpdateIntervalPrint_b)

@@ -13,10 +13,47 @@ extern bool update_servo_config[3];
 extern void storeEffectPipelineFromHost(const DapEffectPipeline_t &pkt);
 
 TinyusbJoystick* TinyusbJoystick::instance = nullptr;
+
+extern "C" void tud_hid_report_complete_cb(uint8_t itf, uint8_t const* report, uint16_t len)
+{
+    (void)itf;
+    (void)report;
+    (void)len;
+    if (TinyusbJoystick::instance != nullptr)
+    {
+        TinyusbJoystick::instance->notifyTxComplete();
+    }
+}
+
 TinyusbJoystick::TinyusbJoystick() 
 {    
     isBridgeActionGet=false;
     isMacAddressesGet=false;
+    isOtaActionGet=false;
+    isWifiChannelGet=false;
+}
+
+void TinyusbJoystick::setRxTaskHandle(TaskHandle_t handle)
+{
+    rxTaskHandle = handle;
+}
+
+void TinyusbJoystick::notifyTxComplete()
+{
+    if (txCompleteSem == nullptr) return;
+    if (xPortInIsrContext())
+    {
+        BaseType_t woken = pdFALSE;
+        xSemaphoreGiveFromISR(txCompleteSem, &woken);
+        if (woken == pdTRUE)
+        {
+            portYIELD_FROM_ISR();
+        }
+    }
+    else
+    {
+        xSemaphoreGive(txCompleteSem);
+    }
 }
 
 bool TinyusbJoystick::IsReady()
@@ -37,6 +74,10 @@ bool TinyusbJoystick::IsReady()
 void TinyusbJoystick::begin(int VID, int PID)
 {
     instance=this;
+    if (txMutex == nullptr) txMutex = xSemaphoreCreateMutex();
+    if (txCompleteSem == nullptr) txCompleteSem = xSemaphoreCreateBinary();
+    if (actionQueue == nullptr) actionQueue = xQueueCreate(16, sizeof(DapActions_t));
+    if (configQueue == nullptr) configQueue = xQueueCreate(6, sizeof(DapConfig_t));
     //Serial.println("[L]starting USB joystick");
 
     // Manual begin() is required on core without built-in support e.g. mbed rp2040
@@ -106,10 +147,22 @@ void TinyusbJoystick::sendState()
     usb_hid.sendReport(JOYSTICK_STRUCT, &hid_report, sizeof(hid_report));
 }
 
-void TinyusbJoystick::sendData(uint8_t* data, size_t totalLen) 
+bool TinyusbJoystick::sendData(uint8_t* data, size_t totalLen) 
 {
+    if (data == nullptr || totalLen == 0 || !TinyUSBDevice.mounted())
+    {
+        return false;
+    }
+
+    if (txMutex != nullptr && xSemaphoreTake(txMutex, pdMS_TO_TICKS(50)) != pdTRUE)
+    {
+        return false;
+    }
+
+    bool success = true;
     size_t offset = 0;
-    
+    const uint32_t timeout_ms = 20;
+
     while (offset < totalLen) 
     {
         uint8_t report[PACKET_SIZE]; 
@@ -122,19 +175,49 @@ void TinyusbJoystick::sendData(uint8_t* data, size_t totalLen)
         report[1] = (uint8_t)totalLen; 
         report[2] = (uint8_t)chunkLen; 
         memcpy(&report[3], &data[offset], chunkLen);
+
         uint32_t start_time = millis();
-        uint32_t timeout_ms = 10;
         while (!usb_hid_vendor.ready()) 
         {
-            if (millis() - start_time > timeout_ms) 
+            if (millis() - start_time >= timeout_ms) 
             {
+                success = false;
                 break;
             }
-            delay(1);
+            if (txCompleteSem != nullptr)
+            {
+                xSemaphoreTake(txCompleteSem, pdMS_TO_TICKS(2));
+            }
+            else
+            {
+                taskYIELD();
+            }
         }
-        usb_hid_vendor.sendReport(HID_PAYLOAD_INPUT, report, PACKET_SIZE); 
+
+        if (!success)
+        {
+            break;
+        }
+
+        if (txCompleteSem != nullptr)
+        {
+            // Clear any stale completion signal before queuing the next IN report.
+            xSemaphoreTake(txCompleteSem, 0);
+        }
+
+        if (!usb_hid_vendor.sendReport(HID_PAYLOAD_INPUT, report, PACKET_SIZE))
+        {
+            success = false;
+            break;
+        }
         offset += chunkLen;
     }
+
+    if (txMutex != nullptr)
+    {
+        xSemaphoreGive(txMutex);
+    }
+    return success;
 }
 
 void TinyusbJoystick::onHIDReceived(uint8_t report_id, hid_report_type_t report_type, uint8_t const* buffer, uint16_t bufsize) 
@@ -180,6 +263,8 @@ void TinyusbJoystick::context_callback(uint8_t report_id, hid_report_type_t repo
 
 void TinyusbJoystick::ProcessFullData(uint8_t *rxBuffer, uint8_t totalLen)
 {
+    bool packetQueued = false;
+
     if(totalLen== sizeof(DapActions_t))
     {
         DapActions_t tmp;
@@ -189,15 +274,13 @@ void TinyusbJoystick::ProcessFullData(uint8_t *rxBuffer, uint8_t totalLen)
         if(tmp.payloadHeader_st.version_u8 !=DAP_VERSION_CONFIG_U8 ) structChecker = false;
         uint16_t crc = checksumCal((uint8_t*)(&(tmp.payloadHeader_st)), sizeof(tmp.payloadHeader_st) + sizeof(tmp.payloadPedalAction_st));
         if(crc != tmp.payloadFooter_st.checkSum_u16) structChecker = false;
-        if(structChecker)
+        if(structChecker && tmp.payloadHeader_st.pedalTag_u8 < 8 && actionQueue != nullptr)
         {
-            uint8_t pedalTag= tmp.payloadHeader_st.pedalTag_u8;
-            memcpy( &tmpAction[pedalTag], &tmp,totalLen);
-            isActionGet[pedalTag]= true;
+            xQueueSend(actionQueue, &tmp, 0);
+            packetQueued = true;
         }
-
     }
-    if(totalLen== sizeof(DapConfig_t))
+    else if(totalLen== sizeof(DapConfig_t))
     {
         DapConfig_t tmp;
         memcpy(&tmp, rxBuffer, totalLen);
@@ -206,16 +289,13 @@ void TinyusbJoystick::ProcessFullData(uint8_t *rxBuffer, uint8_t totalLen)
         if(tmp.payloadHeader_st.version_u8 !=DAP_VERSION_CONFIG_U8 ) structChecker = false;
         uint16_t crc = checksumCal((uint8_t*)(&(tmp.payloadHeader_st)), sizeof(tmp.payloadHeader_st) + sizeof(tmp.payloadPedalConfig_st));
         if(crc != tmp.payloadFooter_st.checkSum_u16) structChecker = false;
-        if(structChecker)
+        if(structChecker && tmp.payloadHeader_st.pedalTag_u8 < 3 && configQueue != nullptr)
         {
-            uint8_t pedalTag= tmp.payloadHeader_st.pedalTag_u8;
-            memcpy(&tmpConfig[pedalTag], &tmp,  totalLen);
-            isConfigGet[pedalTag]= true;
-            isTestConfigGet[pedalTag] = true;
+            xQueueSend(configQueue, &tmp, 0);
+            packetQueued = true;
         }
-
     }
-    if(totalLen== sizeof(DapBridgeState_t))
+    else if(totalLen== sizeof(DapBridgeState_t))
     {
         DapBridgeState_t tmp;
         memcpy(&tmp, rxBuffer, totalLen);
@@ -228,10 +308,10 @@ void TinyusbJoystick::ProcessFullData(uint8_t *rxBuffer, uint8_t totalLen)
         {
             memcpy(&tmpBridgeAction, &tmp, totalLen);
             isBridgeActionGet = true;
+            packetQueued = true;
         }
-        
     }
-        if(totalLen == sizeof(DapMacAddresses_t))
+    else if(totalLen == sizeof(DapMacAddresses_t))
     {
         DapMacAddresses_t tmp;
         memcpy(&tmp, rxBuffer, totalLen);
@@ -244,9 +324,10 @@ void TinyusbJoystick::ProcessFullData(uint8_t *rxBuffer, uint8_t totalLen)
         {
             memcpy(&tmpMacAddresses, &tmp, totalLen);
             isMacAddressesGet = true;
+            packetQueued = true;
         }
     }
-    if(totalLen == sizeof(DapActionOta_t))
+    else if(totalLen == sizeof(DapActionOta_t))
     {
         DapActionOta_t tmp;
         memcpy(&tmp, rxBuffer, totalLen);
@@ -256,9 +337,10 @@ void TinyusbJoystick::ProcessFullData(uint8_t *rxBuffer, uint8_t totalLen)
         {
             memcpy(&tmpOtaAction, &tmp, totalLen);
             isOtaActionGet = true;
+            packetQueued = true;
         }
     }
-        if(totalLen == sizeof(DapWifiChannel_t))
+    else if(totalLen == sizeof(DapWifiChannel_t))
     {
         DapWifiChannel_t tmp;
         memcpy(&tmp, rxBuffer, totalLen);
@@ -271,9 +353,10 @@ void TinyusbJoystick::ProcessFullData(uint8_t *rxBuffer, uint8_t totalLen)
         {
             memcpy(&tmpWifiChannel, &tmp, totalLen);
             isWifiChannelGet = true;
+            packetQueued = true;
         }
     }
-    if(totalLen == sizeof(DapEffectPipeline_t))
+    else if(totalLen == sizeof(DapEffectPipeline_t))
     {
         DapEffectPipeline_t tmp;
         memcpy(&tmp, rxBuffer, totalLen);
@@ -287,7 +370,7 @@ void TinyusbJoystick::ProcessFullData(uint8_t *rxBuffer, uint8_t totalLen)
             storeEffectPipelineFromHost(tmp);
         }
     }
-    if(totalLen == sizeof(DAP_servo_config_st_t))
+    else if(totalLen == sizeof(DAP_servo_config_st_t))
     {
         DAP_servo_config_st_t tmp;
         memcpy(&tmp, rxBuffer, totalLen);
@@ -299,7 +382,7 @@ void TinyusbJoystick::ProcessFullData(uint8_t *rxBuffer, uint8_t totalLen)
         if(structChecker)
         {
             uint8_t pedalTag = tmp.payloadHeader_st.pedalTag_u8;
-            if(pedalTag >= 0 && pedalTag < 3)
+            if(pedalTag < 3)
             {
                 // Setze globale Variablen (wie update_servo_config), die in hidCommunicaitonRxTask abgefragt werden
                 memcpy(&dap_servo_config_st[pedalTag], &tmp, totalLen);
@@ -314,6 +397,11 @@ void TinyusbJoystick::ProcessFullData(uint8_t *rxBuffer, uint8_t totalLen)
         {
             Serial.println("[L][DIAG] ServoConfig RX from host: structChecker FAILED");
         }
+    }
+
+    if (packetQueued && rxTaskHandle != nullptr)
+    {
+        xTaskNotifyGive(rxTaskHandle);
     }
 }
 
