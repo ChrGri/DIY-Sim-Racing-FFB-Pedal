@@ -9,7 +9,7 @@ using System.Windows.Threading;
 namespace DiyFfbPedal.UIFunction
 {
     // Compact Scripts tab panel: top action buttons (Effects Library, Editor, Test, Live plot)
-    // and per-script toggle buttons with white active border and right-click Edit/Remove menu.
+    // and per-script toggle buttons with theme accent active border and right-click Edit/Remove menu.
     // Built in code; the custom effects tab hosts it in the SCRIPTS tab.
     public class PipelineScriptPanel : UserControl
     {
@@ -170,7 +170,7 @@ namespace DiyFfbPedal.UIFunction
 
             _rightClickHint = new TextBlock
             {
-                Text = Loc.T("TextScriptRightClickHint", "Tip: Right-click an effect button to edit or remove it."),
+                Text = Loc.T("TextScriptRightClickHint", "Tip: Left-click an effect button to enable/disable, or right-click to monitor, edit, or remove it."),
                 FontSize = 10,
                 Foreground = Brushes.Gray,
                 TextWrapping = TextWrapping.Wrap,
@@ -313,12 +313,17 @@ namespace DiyFfbPedal.UIFunction
             {
                 if (_plugin?.EffectPipelines == null) return;
                 slot.Enabled = !slot.Enabled;
-                _slot = slot;
                 UpdateButtonStyles();
                 UpdateLive();
             };
 
             var menu = new ContextMenu();
+            var monitorItem = new MenuItem { Header = Loc.T("TextScriptMonitor", "Monitor") };
+            monitorItem.Click += (s, e) =>
+            {
+                _slot = slot;
+                UpdateLive();
+            };
             var editItem = new MenuItem { Header = Loc.T("TextScriptEdit", "Edit") };
             editItem.Click += (s, e) => OpenEditor(slot);
             var removeItem = new MenuItem { Header = Loc.T("TextScriptRemove", "Remove") };
@@ -328,14 +333,10 @@ namespace DiyFfbPedal.UIFunction
                 _plugin.EffectPipelines.RemoveSlot(slot);
                 RefreshList(_slot == slot ? null : _slot);
             };
+            menu.Items.Add(monitorItem);
             menu.Items.Add(editItem);
             menu.Items.Add(removeItem);
             btn.ContextMenu = menu;
-            btn.ContextMenuOpening += (s, e) =>
-            {
-                _slot = slot;
-                UpdateLive();
-            };
 
             return btn;
         }
@@ -358,13 +359,16 @@ namespace DiyFfbPedal.UIFunction
         private static void StyleScriptButton(Button btn, PipelineScriptSlot slot, int number)
         {
             string label = SlotShortLabel(slot, number);
-            btn.Content = label;
-            btn.BorderBrush = slot.Enabled ? Brushes.White : InactiveBorderBrush;
+            btn.Content = slot.Enabled ? label + " (On)" : label;
+            if (slot.Enabled)
+                btn.SetResourceReference(Control.BorderBrushProperty, "AccentColorBrush");
+            else
+                btn.BorderBrush = InactiveBorderBrush;
             btn.BorderThickness = new Thickness(slot.Enabled ? 2 : 1);
             btn.Foreground = slot.Enabled ? Brushes.White : Brushes.Gray;
             btn.FontWeight = slot.Enabled ? FontWeights.SemiBold : FontWeights.Normal;
             btn.ToolTip = label + (slot.Enabled ? " [ON]" : " [off]") + "\n" +
-                          Loc.T("TextScriptButtonHint", "Left-click: toggle enable | Right-click: edit or remove");
+                          Loc.T("TextScriptButtonHint", "Left-click: toggle enable | Right-click: monitor, edit or remove");
         }
 
         private void UpdateButtonStyles()
@@ -396,11 +400,14 @@ namespace DiyFfbPedal.UIFunction
                 RefreshList(null);
             }
             if (_slot == null) return;
+            string scriptName = string.IsNullOrWhiteSpace(_slot.Name)
+                ? Loc.T("TextScriptDefaultName", "Script")
+                : _slot.Name.Trim();
             string error = _plugin.EffectPipelines.GetError(_slot);
             string cpu = "   CPU: " + _plugin.EffectPipelines.GetEvalTime(_slot).ToString("0.0", CultureInfo.InvariantCulture) + " ms/s";
             _live.Text = error != null
-                ? Loc.T("TextScriptLiveError", "Live: error -") + " " + error
-                : Loc.T("TextScriptLiveOutput", "Live output (after gain):") + " " + _plugin.EffectPipelines.GetLastOutput(_slot).ToString("0.###", CultureInfo.InvariantCulture) + cpu;
+                ? Loc.T("TextScriptLiveError", "Live: error -") + " " + error + "   [" + scriptName + "]"
+                : Loc.T("TextScriptLiveOutput", "Live output (after gain):") + " " + _plugin.EffectPipelines.GetLastOutput(_slot).ToString("0.###", CultureInfo.InvariantCulture) + "   [" + scriptName + "]" + cpu;
         }
     }
 }
