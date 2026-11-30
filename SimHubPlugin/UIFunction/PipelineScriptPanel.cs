@@ -8,16 +8,18 @@ using System.Windows.Threading;
 
 namespace DiyFfbPedal.UIFunction
 {
-    // Compact Scripts tab panel: dropdown, mounted scripts summary, enable toggle, Test, Live plot, and Edit popup.
+    // Compact Scripts tab panel: top action buttons (Effects Library, Editor, Test, Live plot)
+    // and per-script toggle buttons with white active border and right-click Edit/Remove menu.
     // Built in code; the custom effects tab hosts it in the SCRIPTS tab.
     public class PipelineScriptPanel : UserControl
     {
+        private static readonly Brush InactiveBorderBrush = new SolidColorBrush(Color.FromRgb(0x55, 0x55, 0x55));
+
         private DIY_FFB_Pedal _plugin;
-        private readonly ComboBox _slotList;
-        private readonly CheckBox _enable;
+        private readonly WrapPanel _scriptButtonsPanel;
         private readonly TextBlock _empty;
-        private readonly TextBlock _mountedSummary;
         private readonly TextBlock _live;
+        private readonly TextBlock _rightClickHint;
         private readonly DispatcherTimer _liveTimer;
         private readonly CheckBox _ackFull;
         private readonly CheckBox _ackCompact;
@@ -118,43 +120,19 @@ namespace DiyFfbPedal.UIFunction
             _ackCompact.Unchecked += (s, e) => StoreAck(false);
             root.Children.Add(_ackCompact);
 
-            // Control row: dropdown + Enabled + Script Library and Editor + Test + Live plot
+            // Top action row: Effects Library, Editor, Test, Live plot
             _slotRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
-            _slotRow.Children.Add(new TextBlock { Text = Loc.T("TextScriptSlot", "Script:"), VerticalAlignment = VerticalAlignment.Center, Width = 45 });
-            _slotList = new ComboBox { Width = 140, Height = 22 };
-            _slotList.SelectionChanged += (s, e) =>
-            {
-                if (_updating) return;
-                ShowSlot(_slotList.SelectedItem is ComboBoxItem item ? item.Tag as PipelineScriptSlot : null);
-            };
-            _slotRow.Children.Add(_slotList);
 
-            _enable = new CheckBox { Content = Loc.T("TextScriptEnabled", "Enabled"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
-            _enable.Checked += (s, e) => ToggleEnabled(true);
-            _enable.Unchecked += (s, e) => ToggleEnabled(false);
-            _slotRow.Children.Add(_enable);
+            var libraryButton = SmallButton(Loc.T("TextLibraryTitle", "Effects Library"));
+            libraryButton.Margin = new Thickness(0);
+            libraryButton.Padding = new Thickness(10, 0, 10, 0);
+            libraryButton.Click += (s, e) => OpenLibrary();
+            _slotRow.Children.Add(libraryButton);
 
-            var editButton = SmallButton(Loc.T("TextScriptLibraryAndEditor", "Script Library and Editor"));
-            editButton.MinWidth = 155;
-            editButton.Padding = new Thickness(10, 0, 10, 0);
-            editButton.Click += (s, e) =>
-            {
-                if (_plugin == null)
-                {
-                    MessageBox.Show("Plugin is not initialized yet.", "Script Library and Editor", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return;
-                }
-                int pedal = Pedal >= 0 ? Pedal : 1;
-                try
-                {
-                    ScriptEditorWindow.ShowFor(_plugin, Window.GetWindow(this), pedal, _slot, () => RefreshList(_slot));
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show(ex.ToString(), "Script Library and Editor", MessageBoxButton.OK, MessageBoxImage.Error);
-                }
-            };
-            _slotRow.Children.Add(editButton);
+            var editorButton = SmallButton(Loc.T("TextScriptEditorTitle", "Editor"));
+            editorButton.Padding = new Thickness(10, 0, 10, 0);
+            editorButton.Click += (s, e) => OpenEditor(_slot);
+            _slotRow.Children.Add(editorButton);
 
             var testButton = SmallButton(Loc.T("TextScriptTest", "Test"));
             testButton.ToolTip = Loc.T("TextScriptTestTooltip", "Try the effects without a game: simulated values and scenarios");
@@ -174,22 +152,32 @@ namespace DiyFfbPedal.UIFunction
 
             _empty = new TextBlock
             {
-                Text = Loc.T("TextScriptEmpty", "No effect for this pedal yet. Pick one from the \"Library\" or write your own with \"+ New\". All enabled scripts of a pedal are added up."),
+                Text = Loc.T("TextScriptEmpty", "No effect for this pedal yet. Pick one from the \"Effects Library\" or write your own in the \"Editor\". All enabled scripts of a pedal are added up."),
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 4, 0, 4),
             };
             root.Children.Add(_empty);
 
-            _mountedSummary = new TextBlock
+            _scriptButtonsPanel = new WrapPanel
             {
-                FontSize = 11,
-                TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 2, 0, 4),
+                Orientation = Orientation.Horizontal,
+                Margin = new Thickness(0, 2, 0, 2),
             };
-            root.Children.Add(_mountedSummary);
+            root.Children.Add(_scriptButtonsPanel);
 
-            _live = new TextBlock { FontSize = 10, TextWrapping = TextWrapping.Wrap, Opacity = 0.85 };
+            _live = new TextBlock { FontSize = 10, TextWrapping = TextWrapping.Wrap, Opacity = 0.85, Margin = new Thickness(0, 2, 0, 0) };
             root.Children.Add(_live);
+
+            _rightClickHint = new TextBlock
+            {
+                Text = Loc.T("TextScriptRightClickHint", "Tip: Right-click an effect button to edit or remove it."),
+                FontSize = 10,
+                Foreground = Brushes.Gray,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 4, 0, 0),
+                Visibility = Visibility.Collapsed,
+            };
+            root.Children.Add(_rightClickHint);
 
             Content = new ScrollViewer { Content = root, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
 
@@ -252,6 +240,46 @@ namespace DiyFfbPedal.UIFunction
             _warningRow.Visibility = ack ? Visibility.Collapsed : Visibility.Visible;
             _ackCompact.Visibility = ack ? Visibility.Visible : Visibility.Collapsed;
             _slotRow.IsEnabled = ack;
+            _scriptButtonsPanel.IsEnabled = ack;
+        }
+
+        private void OpenLibrary()
+        {
+            if (_plugin == null)
+            {
+                MessageBox.Show("Plugin is not initialized yet.", Loc.T("TextLibraryTitle", "Effects Library"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            try
+            {
+                EffectLibraryWindow.ShowFor(_plugin, Window.GetWindow(this), added =>
+                {
+                    if (added != null && added.Pedal == Pedal)
+                        RefreshList(added);
+                });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.ToString(), Loc.T("TextLibraryTitle", "Effects Library"), MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void OpenEditor(PipelineScriptSlot targetSlot)
+        {
+            if (_plugin == null)
+            {
+                MessageBox.Show("Plugin is not initialized yet.", Loc.T("TextScriptEditorTitle", "Editor"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            int pedal = Pedal >= 0 ? Pedal : 1;
+            try
+            {
+                ScriptEditorWindow.ShowFor(_plugin, Window.GetWindow(this), pedal, targetSlot ?? _slot, () => RefreshList(targetSlot ?? _slot));
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.ToString(), Loc.T("TextScriptEditorTitle", "Editor"), MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         private void RefreshList(PipelineScriptSlot select)
@@ -261,68 +289,102 @@ namespace DiyFfbPedal.UIFunction
             if (select == null || !slots.Contains(select))
                 select = (_slot != null && slots.Contains(_slot)) ? _slot : (slots.Count > 0 ? slots[0] : null);
 
-            _updating = true;
-            _slotList.Items.Clear();
+            _scriptButtonsPanel.Children.Clear();
             for (int i = 0; i < slots.Count; i++)
-            {
-                var item = new ComboBoxItem { Content = slots[i].DisplayName(i + 1), Tag = slots[i] };
-                _slotList.Items.Add(item);
-                if (slots[i] == select) _slotList.SelectedItem = item;
-            }
-            _updating = false;
-            UpdateMountedSummary(slots);
+                _scriptButtonsPanel.Children.Add(CreateScriptButton(slots[i], i + 1));
+
             ShowSlot(select);
         }
 
-        private void UpdateMountedSummary(List<PipelineScriptSlot> slots)
+        private Button CreateScriptButton(PipelineScriptSlot slot, int number)
         {
-            if (slots == null || slots.Count == 0)
+            var btn = new Button
             {
-                _mountedSummary.Visibility = Visibility.Collapsed;
-                return;
-            }
-            var parts = new List<string>();
-            for (int i = 0; i < slots.Count; i++)
+                Tag = slot,
+                Height = 24,
+                Padding = new Thickness(10, 0, 10, 0),
+                Margin = new Thickness(0, 0, 6, 6),
+                Cursor = System.Windows.Input.Cursors.Hand,
+            };
+
+            StyleScriptButton(btn, slot, number);
+
+            btn.Click += (s, e) =>
             {
-                string name = string.IsNullOrWhiteSpace(slots[i].Name)
-                    ? Loc.T("TextScriptDefaultName", "Script") + " " + (i + 1)
-                    : slots[i].Name.Trim();
-                parts.Add(name + (slots[i].Enabled ? " (ON)" : " (off)"));
+                if (_plugin?.EffectPipelines == null) return;
+                slot.Enabled = !slot.Enabled;
+                _slot = slot;
+                UpdateButtonStyles();
+                UpdateLive();
+            };
+
+            var menu = new ContextMenu();
+            var editItem = new MenuItem { Header = Loc.T("TextScriptEdit", "Edit") };
+            editItem.Click += (s, e) => OpenEditor(slot);
+            var removeItem = new MenuItem { Header = Loc.T("TextScriptRemove", "Remove") };
+            removeItem.Click += (s, e) =>
+            {
+                if (_plugin?.EffectPipelines == null) return;
+                _plugin.EffectPipelines.RemoveSlot(slot);
+                RefreshList(_slot == slot ? null : _slot);
+            };
+            menu.Items.Add(editItem);
+            menu.Items.Add(removeItem);
+            btn.ContextMenu = menu;
+            btn.ContextMenuOpening += (s, e) =>
+            {
+                _slot = slot;
+                UpdateLive();
+            };
+
+            return btn;
+        }
+
+        private static string SlotShortLabel(PipelineScriptSlot slot, int number)
+        {
+            string name = string.IsNullOrWhiteSpace(slot.Name)
+                ? Loc.T("TextScriptDefaultName", "Script") + " " + number
+                : slot.Name.Trim();
+            string type;
+            switch ((EffectPipelineOffsetType)slot.OffsetType)
+            {
+                case EffectPipelineOffsetType.Force_N: type = "N"; break;
+                case EffectPipelineOffsetType.ForceRelative: type = "rel"; break;
+                default: type = "deg"; break;
             }
-            _mountedSummary.Text = Loc.T("TextScriptMountedList", "Mounted:") + " " + string.Join(", ", parts);
-            _mountedSummary.Visibility = Visibility.Visible;
+            return name + " (" + type + ")";
+        }
+
+        private static void StyleScriptButton(Button btn, PipelineScriptSlot slot, int number)
+        {
+            string label = SlotShortLabel(slot, number);
+            btn.Content = label;
+            btn.BorderBrush = slot.Enabled ? Brushes.White : InactiveBorderBrush;
+            btn.BorderThickness = new Thickness(slot.Enabled ? 2 : 1);
+            btn.Foreground = slot.Enabled ? Brushes.White : Brushes.Gray;
+            btn.FontWeight = slot.Enabled ? FontWeights.SemiBold : FontWeights.Normal;
+            btn.ToolTip = label + (slot.Enabled ? " [ON]" : " [off]") + "\n" +
+                          Loc.T("TextScriptButtonHint", "Left-click: toggle enable | Right-click: edit or remove");
+        }
+
+        private void UpdateButtonStyles()
+        {
+            for (int i = 0; i < _scriptButtonsPanel.Children.Count; i++)
+            {
+                if (_scriptButtonsPanel.Children[i] is Button btn && btn.Tag is PipelineScriptSlot slot)
+                    StyleScriptButton(btn, slot, i + 1);
+            }
         }
 
         private void ShowSlot(PipelineScriptSlot slot)
         {
             _slot = slot;
             bool has = slot != null;
-            _enable.IsEnabled = has;
             _empty.Visibility = has ? Visibility.Collapsed : Visibility.Visible;
+            _scriptButtonsPanel.Visibility = has ? Visibility.Visible : Visibility.Collapsed;
             _live.Visibility = has ? Visibility.Visible : Visibility.Collapsed;
-            if (!has)
-            {
-                _updating = true;
-                _enable.IsChecked = false;
-                _updating = false;
-                return;
-            }
-
-            _updating = true;
-            _enable.IsChecked = slot.Enabled;
-            _updating = false;
-        }
-
-        private void ToggleEnabled(bool enabled)
-        {
-            if (_updating || _slot == null || _plugin?.EffectPipelines == null) return;
-            _slot.Enabled = enabled;
-            for (int i = 0; i < _slotList.Items.Count; i++)
-            {
-                if (_slotList.Items[i] is ComboBoxItem item && item.Tag == _slot)
-                    item.Content = _slot.DisplayName(i + 1);
-            }
-            UpdateMountedSummary(_plugin.EffectPipelines.GetSlots(Pedal));
+            _rightClickHint.Visibility = has ? Visibility.Visible : Visibility.Collapsed;
+            if (has) UpdateLive();
         }
 
         private void UpdateLive()
