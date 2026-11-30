@@ -236,7 +236,9 @@
     </Compile>
     <Compile Include="UIFunction\ServoLedIndicator.cs" />
     <Compile Include="PluginCallback\EffectPipelineEngine.cs" />
-    <Compile Include="UIFunction\PipelineScriptPanel.cs" />
+    <Compile Include="UIFunction\PipelineScriptPanel.xaml.cs">
+      <DependentUpon>PipelineScriptPanel.xaml</DependentUpon>
+    </Compile>
     <Compile Include="UIFunction\ScriptEditorWindow.cs" />
     <Compile Include="UIFunction\ProfileScriptBindingWindow.cs" />
     <Compile Include="UIFunction\EffectPipelinePlotWindow.cs" />
@@ -532,6 +534,10 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
+    <Page Include="UIFunction\PipelineScriptPanel.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
     <Page Include="UIFunction\OnlineProfile.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>

@@ -776,10 +776,10 @@ Example (lockup steps): var l = $prop('ShakeITMotorsV3Plugin.Export.wheelsliploc
     <value>Effect library</value>
   </data>
   <data name="DIYFFBPedalPlugin_TextLibraryAddTo" xml:space="preserve">
-    <value>Add as script to:</value>
+    <value>Mount Script to:</value>
   </data>
   <data name="DIYFFBPedalPlugin_TextLibraryNote" xml:space="preserve">
-    <value>The script is added switched off. Adapt the parameters at the top of the script, then enable it. Start small: the pedal moves on its own.</value>
+    <value>The script is mounted switched off. Adapt the parameters at the top of the script, then enable it. Start small: the pedal moves on its own.</value>
   </data>
   <data name="DIYFFBPedalPlugin_TextLibraryAnyPedal" xml:space="preserve">
     <value>any pedal</value>
@@ -788,7 +788,7 @@ Example (lockup steps): var l = $prop('ShakeITMotorsV3Plugin.Export.wheelsliploc
     <value>for:</value>
   </data>
   <data name="DIYFFBPedalPlugin_TextLibraryAdded" xml:space="preserve">
-    <value>Added "{0}" to {1} (switched off).</value>
+    <value>Mounted "{0}" to {1} (switched off).</value>
   </data>
   <data name="DIYFFBPedalPlugin_TextPlotTitle" xml:space="preserve">
     <value>Script effects - live offsets (last 5 s)</value>
@@ -1005,5 +1005,29 @@ Example (lockup steps): var l = $prop('ShakeITMotorsV3Plugin.Export.wheelsliploc
   </data>
   <data name="DIYFFBPedalPlugin_TextLibraryFileErrors" xml:space="preserve">
     <value>Some effect files could not be read:</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextScriptMountList" xml:space="preserve">
+    <value>Script mount list</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextScriptListContextMenuHint" xml:space="preserve">
+    <value>Right-click a script for options</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextScriptEnable" xml:space="preserve">
+    <value>Enable</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextScriptDisable" xml:space="preserve">
+    <value>Disable</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextScriptUnmount" xml:space="preserve">
+    <value>Unmount</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextLibraryMountTo" xml:space="preserve">
+    <value>Mount Script to:</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextLibraryMountNote" xml:space="preserve">
+    <value>The script is mounted switched off. Adapt the parameters at the top of the script, then enable it. Start small: the pedal moves on its own.</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextLibraryMounted" xml:space="preserve">
+    <value>Mounted "{0}" to {1} (switched off).</value>
   </data>
 </root>

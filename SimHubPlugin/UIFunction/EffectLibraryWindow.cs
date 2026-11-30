@@ -80,7 +80,7 @@ namespace DiyFfbPedal.UIFunction
             var footer = new StackPanel { Margin = new Thickness(0, 6, 0, 0) };
             DockPanel.SetDock(footer, Dock.Bottom);
             var buttons = new StackPanel { Orientation = Orientation.Horizontal };
-            buttons.Children.Add(new TextBlock { Text = Loc.T("TextLibraryAddTo", "Add as script to:"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0), Foreground = Brushes.White });
+            buttons.Children.Add(new TextBlock { Text = Loc.T("TextLibraryMountTo", "Mount Script to:"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0), Foreground = Brushes.White });
             for (int pedal = 0; pedal < 3; pedal++)
             {
                 int p = pedal;
@@ -109,7 +109,7 @@ namespace DiyFfbPedal.UIFunction
             footer.Children.Add(_status);
             footer.Children.Add(new TextBlock
             {
-                Text = Loc.T("TextLibraryNote", "The script is added switched off. Adapt the parameters at the top of the script, then enable it. " +
+                Text = Loc.T("TextLibraryMountNote", "The script is mounted switched off. Adapt the parameters at the top of the script, then enable it. " +
                        "Start small: the pedal moves on its own."),
                 Foreground = Brushes.Gray,
                 FontSize = 10,
@@ -224,7 +224,7 @@ namespace DiyFfbPedal.UIFunction
             if (preset == null || _plugin == null || _plugin.EffectPipelines == null) return;
             PipelineScriptSlot slot = _plugin.EffectPipelines.AddSlot(pedal, preset.CreateSlot(pedal), keepName: true);
             _status.Foreground = Brushes.LightGreen;
-            _status.Text = string.Format(Loc.T("TextLibraryAdded", "Added \"{0}\" to {1} (switched off)."), preset.LocalName, PedalNames[pedal]);
+            _status.Text = string.Format(Loc.T("TextLibraryMounted", "Mounted \"{0}\" to {1} (switched off)."), preset.LocalName, PedalNames[pedal]);
             _added?.Invoke(slot);
         }
     }

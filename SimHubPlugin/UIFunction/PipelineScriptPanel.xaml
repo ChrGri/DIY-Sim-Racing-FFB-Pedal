@@ -1,0 +1,302 @@
+<UserControl x:Class="DiyFfbPedal.UIFunction.PipelineScriptPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:local="clr-namespace:DiyFfbPedal.UIFunction"
+             mc:Ignorable="d"
+             d:DesignHeight="232" d:DesignWidth="640">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/DiyFfbPedal;component/UIStyles/DefaultStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <Style TargetType="{x:Type MenuItem}">
+                <Setter Property="Padding" Value="10, 3, 10, 3"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="{x:Type MenuItem}">
+                            <Border x:Name="Border"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    Background="{TemplateBinding Background}"
+                                    SnapsToDevicePixels="True">
+                                <Grid>
+                                    <ContentPresenter Margin="{TemplateBinding Padding}"
+                                                      ContentSource="Header"
+                                                      RecognizesAccessKey="True"
+                                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                                </Grid>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsHighlighted" Value="True">
+                                    <Setter TargetName="Border" Property="Background" Value="{DynamicResource AccentColorBrush}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource IdealForegroundColorBrush}"/>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style x:Key="CustomContextMenuSeparator" TargetType="{x:Type Separator}">
+                <Setter Property="Margin" Value="5, 1, 5, 1"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="{x:Type Separator}">
+                            <Border Height="2"
+                                    Margin="{TemplateBinding Margin}"
+                                    HorizontalAlignment="Stretch"
+                                    SnapsToDevicePixels="True"
+                                    Background="{DynamicResource AccentColorBrush3}"/>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid Margin="4">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Row 0: Safety acknowledgment -->
+        <StackPanel Grid.Row="0">
+            <DockPanel x:Name="WarningRow" Margin="0,0,0,6">
+                <local:PixelDangerRobot Margin="0,4,0,0" VerticalAlignment="Top" DockPanel.Dock="Left"/>
+                <Grid Margin="12,0,0,0">
+                    <Border BorderBrush="#FFC107"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Background="#2E2A1E"
+                            Padding="8,4">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <local:PixelDangerSign Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextScriptDangerTitle, 'DANGER: robot mode!'}"
+                                           FontWeight="Bold"
+                                           Foreground="#FFC107"
+                                           VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextScriptDangerText, 'With scripts I move the pedal on my own. I can push your foot and put energy into it instead of only reacting to it. A wrong sign, unit or typo can mean full force or a hard kick. Start with small values and gain 1, keep your foot on the pedal when testing, and disable the script at the first surprise. Any injury or damage is solely your own responsibility.'}"
+                                       TextWrapping="Wrap"
+                                       FontSize="10"
+                                       Margin="0,2,0,0"/>
+                            <CheckBox x:Name="AckFullCheckBox"
+                                      Content="{SLoc DIYFFBPedalPlugin_TextScriptDangerAck, 'I understand, let me script'}"
+                                      Margin="0,4,0,0"
+                                      FontSize="11"
+                                      Checked="AckCheckBox_Changed"
+                                      Unchecked="AckCheckBox_Changed"/>
+                        </StackPanel>
+                    </Border>
+                    <Canvas Width="14"
+                            Height="18"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Top"
+                            Margin="-12,20,0,0">
+                        <Polygon Points="0,9 14,1 14,17" Fill="#2E2A1E"/>
+                        <Polyline Points="12.5,1 0.5,9 12.5,17" Stroke="#FFC107" StrokeThickness="1"/>
+                    </Canvas>
+                </Grid>
+            </DockPanel>
+
+            <CheckBox x:Name="AckCompactCheckBox"
+                      Content="{SLoc DIYFFBPedalPlugin_TextScriptDangerAckShort, 'I understand the safety risks and take full responsibility for any injury or damage.'}"
+                      Margin="0,0,0,4"
+                      FontSize="10"
+                      Foreground="#FFC107"
+                      Visibility="Collapsed"
+                      Checked="AckCheckBox_Changed"
+                      Unchecked="AckCheckBox_Changed"/>
+        </StackPanel>
+
+        <!-- Row 1: Action buttons -->
+        <StackPanel x:Name="SlotRow" Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,6">
+            <Button Content="{SLoc DIYFFBPedalPlugin_TextLibraryTitle, 'Effects Library'}"
+                    Height="22" Padding="10,0,10,0" Margin="0"
+                    Click="LibraryButton_Click"/>
+            <Button Content="{SLoc DIYFFBPedalPlugin_TextScriptEditorTitle, 'Editor'}"
+                    Height="22" Padding="10,0,10,0" Margin="6,0,0,0"
+                    Click="EditorButton_Click"/>
+            <Button Content="{SLoc DIYFFBPedalPlugin_TextScriptTest, 'Test'}"
+                    Height="22" Padding="6,0,6,0" Margin="6,0,0,0"
+                    ToolTip="{SLoc DIYFFBPedalPlugin_TextScriptTestTooltip, 'Try the effects without a game: simulated values and scenarios'}"
+                    Click="TestButton_Click"/>
+            <Button Content="{SLoc DIYFFBPedalPlugin_TextScriptLivePlot, 'Live plot'}"
+                    Height="22" Padding="6,0,6,0" Margin="6,0,0,0"
+                    Click="PlotButton_Click"/>
+        </StackPanel>
+
+        <!-- Row 2: Two-column ListBox + Preview -->
+        <Grid x:Name="MainContentGrid" Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="170"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Left: Script mount list -->
+            <DockPanel Grid.Column="0" Margin="0,0,6,0">
+                <Label DockPanel.Dock="Top"
+                       Content="{SLoc DIYFFBPedalPlugin_TextScriptMountList, 'Script mount list'}"
+                       FontFamily="Arial Black"
+                       FontSize="10"
+                       Padding="0"
+                       Height="16"
+                       VerticalContentAlignment="Center"
+                       HorizontalAlignment="Left"/>
+                <TextBlock DockPanel.Dock="Bottom"
+                           Text="{SLoc DIYFFBPedalPlugin_TextScriptListContextMenuHint, 'Right-click a script for options'}"
+                           Foreground="#7F7D7D7D"
+                           FontFamily="Arial"
+                           FontSize="8"
+                           FontStyle="Italic"
+                           HorizontalAlignment="Center"
+                           Margin="0,3,0,0"/>
+                <ListBox x:Name="ScriptMountListBox"
+                         FontFamily="Arial"
+                         FontSize="10"
+                         Background="#1B1B1B"
+                         BorderBrush="#3F3F46"
+                         BorderThickness="1"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         SelectionChanged="ScriptMountListBox_SelectionChanged">
+                    <ListBox.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="{SLoc DIYFFBPedalPlugin_TextLibraryTitle, 'Effects Library'}"
+                                      FontFamily="Arial"
+                                      FontSize="10"
+                                      Click="OpenLibraryMenuItem_Click"/>
+                        </ContextMenu>
+                    </ListBox.ContextMenu>
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="{x:Type ListBoxItem}">
+                            <Setter Property="Background" Value="Transparent"/>
+                            <Setter Property="BorderThickness" Value="0"/>
+                            <Setter Property="Padding" Value="4,2,4,2"/>
+                            <Setter Property="SnapsToDevicePixels" Value="True"/>
+                            <EventSetter Event="MouseDoubleClick" Handler="ScriptListItem_MouseDoubleClick"/>
+                            <EventSetter Event="PreviewMouseRightButtonDown" Handler="ScriptListItem_PreviewMouseRightButtonDown"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="{x:Type ListBoxItem}">
+                                        <Border x:Name="Bd"
+                                                Background="{TemplateBinding Background}"
+                                                BorderBrush="{TemplateBinding BorderBrush}"
+                                                BorderThickness="{TemplateBinding BorderThickness}"
+                                                Padding="{TemplateBinding Padding}"
+                                                SnapsToDevicePixels="True">
+                                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                                              SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="#22FFFFFF"/>
+                                            </Trigger>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentColorBrush}"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                            <Setter Property="ContextMenu">
+                                <Setter.Value>
+                                    <ContextMenu>
+                                        <MenuItem Header="{Binding ToggleMenuHeader}"
+                                                  Command="{Binding ToggleCommand}"
+                                                  FontFamily="Arial"
+                                                  FontSize="10"/>
+                                        <MenuItem Header="{SLoc DIYFFBPedalPlugin_TextScriptEdit, 'Edit...'}"
+                                                  Command="{Binding EditCommand}"
+                                                  FontFamily="Arial"
+                                                  FontSize="10"/>
+                                        <Separator Style="{StaticResource CustomContextMenuSeparator}"/>
+                                        <MenuItem Header="{SLoc DIYFFBPedalPlugin_TextScriptUnmount, 'Unmount'}"
+                                                  Command="{Binding UnmountCommand}"
+                                                  FontFamily="Arial"
+                                                  FontSize="10"/>
+                                    </ContextMenu>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding DisplayLabel}"
+                                       TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding ToolTipText}">
+                                <TextBlock.Style>
+                                    <Style TargetType="{x:Type TextBlock}">
+                                        <Setter Property="Foreground" Value="Gray"/>
+                                        <Setter Property="FontWeight" Value="Normal"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsEnabledFlag}" Value="True">
+                                                <Setter Property="Foreground" Value="White"/>
+                                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                            </DataTrigger>
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding IsEnabledFlag}" Value="False"/>
+                                                    <Condition Binding="{Binding RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}, Path=IsSelected}" Value="True"/>
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter Property="Foreground" Value="#D8D8D8"/>
+                                            </MultiDataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+
+            <!-- Right: Read-only script preview & live status -->
+            <DockPanel Grid.Column="1">
+                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                    <TextBlock x:Name="PreviewMetaText"
+                               FontSize="10"
+                               Foreground="LightGray"
+                               TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="LiveStatusText"
+                               FontSize="10"
+                               Foreground="#B8D4E8"
+                               TextTrimming="CharacterEllipsis"
+                               Margin="0,1,0,0"/>
+                </StackPanel>
+                <Grid>
+                    <TextBox x:Name="ScriptPreviewBox"
+                             IsReadOnly="True"
+                             IsReadOnlyCaretVisible="False"
+                             AcceptsReturn="True"
+                             FontFamily="Consolas"
+                             FontSize="10.5"
+                             Background="#1B1B1B"
+                             Foreground="#DCDCDC"
+                             BorderBrush="#3F3F46"
+                             BorderThickness="1"
+                             Padding="4,3"
+                             VerticalScrollBarVisibility="Auto"
+                             HorizontalScrollBarVisibility="Auto"
+                             TextWrapping="NoWrap"/>
+                    <TextBlock x:Name="EmptyStateText"
+                               Visibility="Collapsed"
+                               Text="{SLoc DIYFFBPedalPlugin_TextScriptEmpty, 'No effect for this pedal yet. Pick one from the &quot;Effects Library&quot; or write your own in the &quot;Editor&quot;. All enabled scripts of a pedal are added up.'}"
+                               TextWrapping="Wrap"
+                               Foreground="Gray"
+                               FontSize="10.5"
+                               Margin="6"
+                               VerticalAlignment="Center"
+                               HorizontalAlignment="Center"/>
+                </Grid>
+            </DockPanel>
+        </Grid>
+    </Grid>
+</UserControl>
