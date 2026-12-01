@@ -182,7 +182,8 @@
       <DesignTime>True</DesignTime>
       <DependentUpon>ServoTunedParameters.tt</DependentUpon>
     </Compile>
-    <Compile Include="PluginCallback\ConfigBufferQueueHelper.cs" />
+    <Compile Include="PluginCallback\ConfigLiveService.cs" />
+    <Compile Include="PluginCallback\ServoService.cs" />
     <Compile Include="PluginCallback\ConfigListService.cs" />
     <Compile Include="PluginCallback\DefaultConfig.cs" />
     <Compile Include="PluginCallback\FileIoHelper.cs" />

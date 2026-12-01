@@ -150,8 +150,7 @@ namespace DiyFfbPedal.UIFunction
                 Plugin._calculations.ConfigEditing[Plugin.Settings.table_selected] = item.FileName;
                 _plugin._calculations.IsModifiedConfigNotSave[_plugin.Settings.table_selected] = false;
                 Plugin.ConfigService.UpdateConfigLabelDefaultAndEditing();
-                Plugin._calculations.IsApplyingConfig = true;
-                Plugin._calculations.configApplyLockLast = DateTime.Now;
+                Plugin.ConfigLiveService?.BeginApplyConfig();
                 tmp_config.payloadPedalConfig_.pedal_type = (byte)_plugin.Settings.table_selected;
                 _plugin.wpfHandle.dap_config_st[_plugin.Settings.table_selected] = tmp_config;
                 //_plugin.SendConfigWithoutSaveToEEPROM(_plugin.wpfHandle.dap_config_st[_plugin.Settings.table_selected], (byte)_plugin.Settings.table_selected);

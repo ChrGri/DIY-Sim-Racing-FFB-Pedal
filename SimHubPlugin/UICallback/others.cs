@@ -490,64 +490,8 @@ namespace DiyFfbPedal
         {
             if (Plugin != null)
             {
-                DateTime ConfigLiveSending_now = DateTime.Now;
-                TimeSpan diff = ConfigLiveSending_now - ConfigLiveSending_last;
-                int millisceonds = (int)diff.TotalMilliseconds;
-                bool live_preview_b = true;
-
-                if (PedalTabChange)
-                {
-                    diff = ConfigLiveSending_now - PedalTabChange_last;
-                    int millseconds_pedaltabchange = (int)diff.TotalMilliseconds;
-                    if (millseconds_pedaltabchange > 100)
-                    {
-                        PedalTabChange = false;
-                        PedalTabChange_last = DateTime.Now;
-
-                    }
-                    else
-                    {
-                        live_preview_b = false;
-                    }
-                }
-                if (Plugin._calculations.pedalWirelessStatus[Plugin.Settings.table_selected] == WirelessConnectStateEnum.PEDAL_WIRELESS_IS_READY || Plugin._calculations.pedalSerialStatus[Plugin.Settings.table_selected] == ConnectStateEnum.PEDAL_IS_READY)
-                {
-
-                }
-                else
-                {
-                    live_preview_b = false;
-                }
-                if (Plugin._calculations.IsApplyingConfig)
-                {
-                    TimeSpan lockDiff = DateTime.Now - Plugin._calculations.configApplyLockLast;
-                    if (lockDiff.TotalMilliseconds > 1000)
-                    {
-                        Plugin._calculations.IsApplyingConfig = false;
-                    }
-                }
-                float time_interval = 1000.0f / Plugin.Settings.Pedal_action_fps[indexOfSelectedPedal_u];
-                if (!Plugin._calculations.IsApplyingConfig && live_preview_b && !Plugin._calculations.configPreviewLock[indexOfSelectedPedal_u])
-                {
-                    Plugin._calculations.IsModifiedConfigNotSave[Plugin.Settings.table_selected] = true;
-                    Plugin.ConfigService.UpdateConfigLabelDefaultAndEditing();
-                }
-                /*
-                if (millisceonds > time_interval && live_preview_b && !Plugin._calculations.configPreviewLock[indexOfSelectedPedal_u])
-                {
-                    //live_preview_b = true;
-                    Plugin.SendConfigWithoutSaveToEEPROM(dap_config_st[indexOfSelectedPedal_u], (byte)indexOfSelectedPedal_u);
-                    ConfigLiveSending_last = DateTime.Now;
-                }
-                */
-                if (live_preview_b && !Plugin._calculations.configPreviewLock[indexOfSelectedPedal_u])
-                {
-                    Plugin.BufferConfig_st[Plugin.Settings.table_selected] = dap_config_st[indexOfSelectedPedal_u];
-                    Plugin.IsGetConfigSendRequest[Plugin.Settings.table_selected] = true;
-                    Plugin.ConfigBufferGet_lastTime[Plugin.Settings.table_selected] = DateTime.Now;
-                }
+                Plugin.ConfigLiveService?.QueuePedalLiveUpdate((byte)indexOfSelectedPedal_u, dap_config_st[indexOfSelectedPedal_u]);
             }
-
         }
 
 
@@ -1290,9 +1234,7 @@ namespace DiyFfbPedal
                     float trimForPedal = (idx == 0) ? -Plugin.Settings.rudderTrimOffset : Plugin.Settings.rudderTrimOffset;
                     cfg.payloadPedalConfig_.preloadForce = trimForPedal;
 
-                    Plugin.BufferConfig_st[pedalIdx] = cfg;
-                    Plugin.IsGetConfigSendRequest[pedalIdx] = true;
-                    Plugin.ConfigBufferGet_lastTime[pedalIdx] = DateTime.Now;
+                    Plugin.ConfigLiveService?.QueueDirect((byte)pedalIdx, cfg);
                 }
             }
         }

@@ -343,17 +343,6 @@ namespace DiyFfbPedal
                     }
                 }
             }
-            //prevent config read be sent back to pedal
-            for (int i = 0; i < 3; i++)
-            {
-                TimeSpan diff_configPreviewLock = DateTime.Now - Plugin._calculations.configPreviewLockLast[i];
-                if (diff_configPreviewLock.TotalMilliseconds > 500 && Plugin._calculations.configPreviewLock[i])
-                {
-                    Plugin._calculations.configPreviewLock[i] = false;
-                }
-            }
- 
-
             if (toastPedalStatusChange)
             {
                 updateTheGuiFromConfig();

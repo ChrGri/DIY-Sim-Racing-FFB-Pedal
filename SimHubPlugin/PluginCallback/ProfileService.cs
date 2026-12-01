@@ -197,8 +197,7 @@ namespace DiyFfbPedal
                             _plugin._calculations.ConfigEditing[i] = matchedConfig.FileName;
                         }
                         _plugin._calculations.IsModifiedConfigNotSave[i] = false;
-                        _plugin._calculations.IsApplyingConfig = true;
-                        _plugin._calculations.configApplyLockLast = DateTime.Now;
+                        _plugin.ConfigLiveService?.BeginApplyConfig();
                         //System.Threading.Thread.Sleep(100);
                     }
                     ApplyProfileEffects(tmpProfile, i);
@@ -221,8 +220,7 @@ namespace DiyFfbPedal
                         GameConfigPathBuffer[i] = tmpProfile.ConfigPath[i];
                         GamePofileConfigChange_b[i] = true;
                         _plugin._calculations.IsModifiedConfigNotSave[i] = false;
-                        _plugin._calculations.IsApplyingConfig = true;
-                        _plugin._calculations.configApplyLockLast = DateTime.Now;
+                        _plugin.ConfigLiveService?.BeginApplyConfig();
                         /*
                         _plugin.wpfHandle.dap_config_st[i] = tmpConfig;
                         _plugin.SendConfigWithoutSaveToEEPROM(tmpConfig, (byte)i);

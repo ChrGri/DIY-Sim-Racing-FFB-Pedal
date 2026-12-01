@@ -81,7 +81,7 @@ namespace DiyFfbPedal
         public DateTime bridgeConnetionlastTime = DateTime.Now;
         public bool[] configPreviewLock = new bool[3] { false, false, false};
         public DateTime[] configPreviewLockLast = new DateTime[3];
-        public DateTime configApplyLockLast = DateTime.Now;
+        public DateTime configApplyLockLast = DateTime.UtcNow;
         public string[] ConfigEditing = new string[3] { string.Empty, string.Empty, string.Empty};
         public string ProfileEditing = string.Empty;
         public string ProfileSelected = string.Empty;

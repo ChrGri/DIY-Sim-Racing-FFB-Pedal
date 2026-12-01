@@ -101,14 +101,12 @@ namespace DiyFfbPedal
         public bool IsGameChanged = true;
         public ProfileService ProfileServicePlugin;
         public ConfigListService ConfigService;
+        public ConfigLiveService ConfigLiveService;
+        public ServoService ServoService;
         public HidDeviceController BridgeHidService;
         // user effect scripts streamed as offset samples to the pedals
         public EffectPipelineEngine EffectPipelines;
         public string currentGame= null;
-        public bool[] IsGetConfigSendRequest = new bool[3] { false, false, false };
-        public DAP_config_st[] BufferConfig_st = new DAP_config_st[3] { new DAP_config_st(), new DAP_config_st(), new DAP_config_st() };
-        public int ConfigSendInterval_ms = 100;
-        public DateTime[] ConfigBufferGet_lastTime = new DateTime[3] { DateTime.UtcNow, DateTime.UtcNow, DateTime.UtcNow };
         public PedalStatus PedalStatusInstance = new PedalStatus();
         //public vJoyInterfaceWrap.vJoy joystick;
 
@@ -1138,9 +1136,7 @@ namespace DiyFfbPedal
             }
 
             //config sending queue function
-            if (data.GameRunning) ConfigSendInterval_ms = 100;
-            else ConfigSendInterval_ms = 30;
-            ConfigSendingQueue();
+            ConfigLiveService?.ProcessQueue(data.GameRunning);
             
             this.AttachDelegate("CurrentProfile", () => _calculations.ProfileSelected);
             pluginManager.SetPropertyValue("SelectedPedal", this.GetType(), current_pedal);
@@ -1320,6 +1316,8 @@ namespace DiyFfbPedal
 
             ProfileServicePlugin = new ProfileService(this);
             ConfigService = new ConfigListService(this);
+            ConfigLiveService = new ConfigLiveService(this);
+            ServoService = new ServoService(this);
             BridgeHidService = new HidDeviceController(Constants.VendorId, Constants.BridgePid, Constants.TargetUsagePage);
             EnsureFolderExistsAndProcess();
             DefaultConfigInitializing();

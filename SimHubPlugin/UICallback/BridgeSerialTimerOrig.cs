@@ -726,8 +726,7 @@ namespace DiyFfbPedal
                                     }
                                     waiting_for_pedal_config[pedalSelected] = false;
                                     dap_config_st[pedalSelected] = pedalConfig_read_st;
-                                    Plugin._calculations.configPreviewLock[pedalSelected] = true;
-                                    Plugin._calculations.configPreviewLockLast[pedalSelected]=DateTime.Now;
+                                    Plugin.ConfigLiveService?.LockPreviewFromReadback(pedalSelected);
                                     updateTheGuiFromConfig();
                                     TextBox_serialMonitor_bridge.Text += "Pedal:"+ pedalSelected + " Payload config payload check: " + check_payload_config_b+"\n";
                                     TextBox_serialMonitor_bridge.Text += "Pedal:" + pedalSelected + " Payload config crc check: " + check_crc_config_b + "\n";

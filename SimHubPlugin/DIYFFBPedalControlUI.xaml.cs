@@ -119,10 +119,7 @@ namespace DiyFfbPedal
         public bool Pedal_Log_warning_1st_show_b = true;
         private string[] Rudder_Pedal_idx_Name= new string[3] {"Clutch", "Brake","Throttle"};
         public byte Pedal_connect_status = 0;
-        DateTime ConfigLiveSending_last = DateTime.Now;
-        DateTime PedalTabChange_last = DateTime.Now;
         //public byte[,] PedalFirmwareVersion = new byte[3, 3] { { 0, 0, 0}, { 0, 0, 0 }, { 0, 0, 0 } };
-        public bool PedalTabChange = false;
         private bool firstAssignPlugin = true;
         private bool manualDisconnect_b = false;
 

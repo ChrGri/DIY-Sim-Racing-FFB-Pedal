@@ -51,8 +51,7 @@ namespace DiyFfbPedal
                 Plugin._calculations.Update_CV3_textbox = true;
                 Plugin._calculations.Update_CV4_textbox = true;
                 Plugin._calculations.OTASettingUpdate_b = true;
-                PedalTabChange = true;
-                PedalTabChange_last = DateTime.Now;
+                Plugin.ConfigLiveService?.NotifyPedalTabChanged();
                 updateTheGuiFromConfig();
                 Plugin.ConfigService.RefreshConfigList();
             }

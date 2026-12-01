@@ -686,8 +686,7 @@ namespace DiyFfbPedal
                             }
                             waiting_for_pedal_config[pedalSelected] = false;
                             dap_config_st[pedalSelected] = pedalConfig_read_st;
-                            Plugin._calculations.configPreviewLock[pedalSelected] = true;
-                            Plugin._calculations.configPreviewLockLast[pedalSelected] = DateTime.Now;
+                            Plugin.ConfigLiveService?.LockPreviewFromReadback(pedalSelected);
 
                             updateTheGuiFromConfig();
                             string timestamp = DateTime.Now.ToString("HH:mm:ss");
@@ -705,8 +704,7 @@ namespace DiyFfbPedal
                             }
 
                             Plugin._calculations.IsModifiedConfigNotSave[Plugin.Settings.table_selected] = false;
-                            Plugin._calculations.IsApplyingConfig = true;
-                            Plugin._calculations.configApplyLockLast = DateTime.Now;
+                            Plugin.ConfigLiveService?.BeginApplyConfig();
                             Plugin.ConfigService.UpdateConfigLabelDefaultAndEditing();
                         }
                         else
