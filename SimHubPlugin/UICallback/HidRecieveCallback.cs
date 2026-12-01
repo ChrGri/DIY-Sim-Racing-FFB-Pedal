@@ -789,7 +789,8 @@ namespace DiyFfbPedal
                             }
                         }
                     }
-                    else if (length == WifiChannelStructSize)
+                    // DAP_wifi_channel_st and DAP_servo_config_st are both 52 bytes; disambiguate via payloadType (byte 2).
+                    else if (length == WifiChannelStructSize && uiPacket[2] == Constants.wifiChannelPayloadType)
                     {
                         System.Runtime.InteropServices.GCHandle handle =
                             System.Runtime.InteropServices.GCHandle.Alloc(uiPacket,
@@ -816,7 +817,7 @@ namespace DiyFfbPedal
                             handle.Free();
                         }
                     }
-                    else if (length == ServoConfigStructSize)
+                    else if (length == ServoConfigStructSize && uiPacket[2] == Constants.servoConfigPayload_type)
                     {
                         System.Runtime.InteropServices.GCHandle handle =
                             System.Runtime.InteropServices.GCHandle.Alloc(uiPacket,

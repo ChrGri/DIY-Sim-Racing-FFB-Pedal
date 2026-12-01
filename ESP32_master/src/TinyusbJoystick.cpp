@@ -340,7 +340,8 @@ void TinyusbJoystick::ProcessFullData(uint8_t *rxBuffer, uint8_t totalLen)
             packetQueued = true;
         }
     }
-    else if(totalLen == sizeof(DapWifiChannel_t))
+    // DapWifiChannel_t and DAP_servo_config_st_t are both 52 bytes; disambiguate via payloadType_u8 (byte 2).
+    else if(totalLen == sizeof(DapWifiChannel_t) && rxBuffer[2] == DAP_PAYLOAD_TYPE_WIFI_CHANNEL_U8)
     {
         DapWifiChannel_t tmp;
         memcpy(&tmp, rxBuffer, totalLen);
@@ -370,7 +371,7 @@ void TinyusbJoystick::ProcessFullData(uint8_t *rxBuffer, uint8_t totalLen)
             storeEffectPipelineFromHost(tmp);
         }
     }
-    else if(totalLen == sizeof(DAP_servo_config_st_t))
+    else if(totalLen == sizeof(DAP_servo_config_st_t) && rxBuffer[2] == DAP_PAYLOAD_TYPE_SERVO_CONFIG_U8)
     {
         DAP_servo_config_st_t tmp;
         memcpy(&tmp, rxBuffer, totalLen);
@@ -387,6 +388,7 @@ void TinyusbJoystick::ProcessFullData(uint8_t *rxBuffer, uint8_t totalLen)
                 // Setze globale Variablen (wie update_servo_config), die in hidCommunicaitonRxTask abgefragt werden
                 memcpy(&dap_servo_config_st[pedalTag], &tmp, totalLen);
                 update_servo_config[pedalTag] = true;
+                packetQueued = true;
                 // TEMP DIAGNOSTIC (unconditional - "Load From Servo" is rare/
                 // user-triggered from the host, not continuous). Remove once
                 // wireless servo register exchange is confirmed fixed.
