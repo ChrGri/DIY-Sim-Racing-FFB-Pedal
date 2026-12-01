@@ -131,6 +131,11 @@ namespace DiyFfbPedal.UIFunction
             _save.Click += (s, e) => SaveCurrentSlotToFile();
             topRow.Children.Add(_save);
 
+            var askAi = SmallButton(Loc.T("TextScriptAskAi", "Ask AI"));
+            askAi.ToolTip = Loc.T("TextScriptAskAiTooltip", "Describe an effect and open a free AI assistant with a pre-filled script prompt");
+            askAi.Click += (s, e) => AskAiScriptWindow.ShowFor(this, _slot);
+            topRow.Children.Add(askAi);
+
             root.Children.Add(topRow);
 
             var link = new Hyperlink(new Run(Loc.T("TextScriptMoreExamples", "More examples (GitHub)"))) { NavigateUri = new Uri(ExamplesUrl) };

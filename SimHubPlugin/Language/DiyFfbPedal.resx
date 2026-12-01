@@ -715,6 +715,66 @@ Example (lockup steps): var l = $prop('ShakeITMotorsV3Plugin.Export.wheelsliploc
   <data name="DIYFFBPedalPlugin_TextScriptLivePlot" xml:space="preserve">
     <value>Live plot</value>
   </data>
+  <data name="DIYFFBPedalPlugin_TextScriptAskAi" xml:space="preserve">
+    <value>Ask AI</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextScriptAskAiTooltip" xml:space="preserve">
+    <value>Describe an effect and open a free AI assistant with a pre-filled script prompt</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextScriptAskAiTitle" xml:space="preserve">
+    <value>Ask AI for Effect Script</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextScriptAskAiOutputAuto" xml:space="preserve">
+    <value>Auto (let AI choose)</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextScriptAskAiPromptLabel" xml:space="preserve">
+    <value>Describe the effect you want:</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextScriptAskAiExample" xml:space="preserve">
+    <value>Example: 25 Hz ABS vibration on brake pedal when ABS is active, stronger at high speed.</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextScriptAskAiIncludeCurrent" xml:space="preserve">
+    <value>Include current script ("{0}") as reference</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextScriptAskAiService" xml:space="preserve">
+    <value>AI service (free):</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextScriptAskAiSafety" xml:space="preserve">
+    <value>Note: Always review AI-generated scripts before enabling. Start with Gain 1 and small values.</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextScriptAskAiCopy" xml:space="preserve">
+    <value>Copy prompt</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextScriptAskAiOpen" xml:space="preserve">
+    <value>Open AI</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextScriptAskAiEmptyError" xml:space="preserve">
+    <value>Please describe the effect you want first.</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextScriptAskAiCopied" xml:space="preserve">
+    <value>Prompt copied to clipboard.</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextScriptAskAiCopyFailed" xml:space="preserve">
+    <value>Could not access clipboard. Please try again.</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextScriptAskAiOpenedPrefilled" xml:space="preserve">
+    <value>Opened {0} with prompt (also copied to clipboard).</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextScriptAskAiOpenedPrefilledNoClip" xml:space="preserve">
+    <value>Opened {0} with prompt.</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextScriptAskAiOpenedTooLong" xml:space="preserve">
+    <value>Prompt was too long for URL; full prompt copied to clipboard — press Ctrl+V in the AI page.</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextScriptAskAiOpenedManualNoClip" xml:space="preserve">
+    <value>Prompt was too long for URL and clipboard failed; use Copy prompt.</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextScriptAskAiOpenedPaste" xml:space="preserve">
+    <value>Prompt copied to clipboard. Paste (Ctrl+V) into {0}.</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextScriptAskAiOpenedManualNoClip2" xml:space="preserve">
+    <value>Opened {0}. Copy prompt manually if needed.</value>
+  </data>
   <data name="DIYFFBPedalPlugin_TextScriptEmpty" xml:space="preserve">
     <value>No effect for this pedal yet. Pick one from the "Library" or write your own with "+ New". All enabled scripts of a pedal are added up.</value>
   </data>

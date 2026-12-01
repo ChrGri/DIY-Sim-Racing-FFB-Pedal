@@ -175,6 +175,11 @@ namespace DiyFfbPedal.UIFunction
             if (_plugin != null) EffectPipelinePlotWindow.ShowFor(_plugin, Window.GetWindow(this));
         }
 
+        private void AskAiButton_Click(object sender, RoutedEventArgs e)
+        {
+            AskAiScriptWindow.ShowFor(Window.GetWindow(this), _slot);
+        }
+
         private void OpenLibrary()
         {
             if (_plugin == null)

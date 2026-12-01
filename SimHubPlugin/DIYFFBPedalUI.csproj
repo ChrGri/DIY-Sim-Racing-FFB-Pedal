@@ -241,6 +241,7 @@
       <DependentUpon>PipelineScriptPanel.xaml</DependentUpon>
     </Compile>
     <Compile Include="UIFunction\ScriptEditorWindow.cs" />
+    <Compile Include="UIFunction\AskAiScriptWindow.cs" />
     <Compile Include="UIFunction\ProfileScriptBindingWindow.cs" />
     <Compile Include="UIFunction\EffectPipelinePlotWindow.cs" />
     <Compile Include="UIFunction\PixelDangerRobot.cs" />

@@ -132,6 +132,10 @@
             <Button Content="{SLoc DIYFFBPedalPlugin_TextScriptLivePlot, 'Live plot'}"
                     Height="22" Padding="6,0,6,0" Margin="6,0,0,0"
                     Click="PlotButton_Click"/>
+            <Button Content="{SLoc DIYFFBPedalPlugin_TextScriptAskAi, 'Ask AI'}"
+                    Height="22" Padding="6,0,6,0" Margin="6,0,0,0"
+                    ToolTip="{SLoc DIYFFBPedalPlugin_TextScriptAskAiTooltip, 'Describe an effect and open a free AI assistant with a pre-filled script prompt'}"
+                    Click="AskAiButton_Click"/>
         </StackPanel>
 
         <!-- Row 2: Two-column ListBox + Preview -->
