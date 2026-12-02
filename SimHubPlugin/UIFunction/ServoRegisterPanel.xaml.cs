@@ -684,14 +684,48 @@ namespace DiyFfbPedal.UIFunction
         // ---------------------------------------------------------------
         // Buttons
         // ---------------------------------------------------------------
+        // Registers that belong to the motor (Pr7.02-Pr7.18: motor model, rated/max current,
+        // R/L/back EMF, rotor inertia, encoder) or look like per-unit calibration values
+        // ("reserved", different in every factory file). The recommended set was read from a
+        // 130 W servo, so these are never written by "Reset to recommended" or an import:
+        // the servo keeps its own values. Factory files of the Stepperonline iSV-T software
+        // (ISV57T-90/130/180) differ exactly in these registers.
+        private static readonly HashSet<string> s_motorSpecificRegisters = new HashSet<string>(
+            Enumerable.Range(2, 17).Select(n => "Pr7." + n.ToString("00"))
+                      .Concat(new[] { "Pr0.22", "Pr5.14", "Pr5.15", "Pr5.37" }));
+
+        // motor power the recommended set was tuned for (Pr7.14)
+        private const int RecommendedSetMotorPower_W = 130;
+
+        private static bool IsMotorSpecific(string address)
+        {
+            return address != null && s_motorSpecificRegisters.Contains(address);
+        }
+
         private void Btn_ResetToRecommended_Click(object sender, RoutedEventArgs e)
         {
+            // the set is tuned on a 130 W motor: ask before writing it to another motor
+            var power = ServoRegisters.FirstOrDefault(r => r.Address == "Pr7.14");
+            if (power != null && power.LiveValue.HasValue && power.LiveValue.Value != RecommendedSetMotorPower_W)
+            {
+                var answer = MessageBox.Show(
+                    $"This servo reports a {power.LiveValue.Value} W motor (Pr7.14). The recommended sets were tuned on a {RecommendedSetMotorPower_W} W motor.\n\n" +
+                    "The motor registers (motor model, currents, encoder, Pr7.02-Pr7.18) are not changed, but the control gains " +
+                    "may not fit this motor. Write the set anyway?",
+                    "Reset to recommended", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                if (answer != MessageBoxResult.Yes) return;
+            }
+
             bool? smooth = AskParameterSet();
             if (!smooth.HasValue) return;
 
             ShowRecommendedSet(smooth.Value);
             foreach (var entry in ServoRegisters)
+            {
+                // motor registers keep the value read from the servo (not read: not written)
+                if (IsMotorSpecific(entry.Address)) continue;
                 entry.LiveValue = entry.RecommendedValue;
+            }
 
             ServoRegisterGrid.Items.Refresh();
             UpdateSummaryText();
@@ -919,7 +953,7 @@ namespace DiyFfbPedal.UIFunction
                 return;
             }
 
-            var changed = matched.Where(r => r.LiveValue != values[r.Address])
+            var changed = matched.Where(r => !IsMotorSpecific(r.Address) && r.LiveValue != values[r.Address])
                                  .Select(r => $"{r.Address}: {(r.LiveValue.HasValue ? r.LiveValue.Value.ToString() : "?")} -> {values[r.Address]}")
                                  .ToList();
             var message = new StringBuilder();
@@ -937,12 +971,18 @@ namespace DiyFfbPedal.UIFunction
                 if (changed.Count > 15)
                     message.AppendLine("  ...");
             }
+            int motorSkipped = matched.Count(r => IsMotorSpecific(r.Address));
+            if (motorSkipped > 0)
+                message.AppendLine($"\n{motorSkipped} motor registers (Pr7.02-Pr7.18, calibration values) are not imported: the servo keeps its own values.");
             if (MessageBox.Show(message.ToString(), "Import servo parameters",
                                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
                 return;
 
             foreach (var entry in matched)
+            {
+                if (IsMotorSpecific(entry.Address)) continue;
                 entry.LiveValue = values[entry.Address];
+            }
             ServoRegisterGrid.Items.Refresh();
             UpdateSummaryText();
 
