@@ -608,6 +608,7 @@ namespace DiyFfbPedal
                         }
                     }
 
+                    if (Plugin?.HardwareGuard != null) dap_config_st[indexOfSelectedPedal_u] = Plugin.HardwareGuard.Protect((int)indexOfSelectedPedal_u, dap_config_st[indexOfSelectedPedal_u]);
                     updateTheGuiFromConfig();
                     //TextBox_debugOutput.Text = "Config new imported!";
                     TextBox2.Text = "Open " + openFileDialog.FileName;

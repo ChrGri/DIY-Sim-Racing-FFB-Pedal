@@ -87,6 +87,7 @@ namespace DiyFfbPedal
             {
                 var tmp_struct = dap_config_st[indexOfSelectedPedal_u];
                 Misc_Tab.dap_config_st = tmp_struct;
+                GameOutput_Tab.dap_config_st = tmp_struct;
                 KF_Tab.dap_config_st = tmp_struct;
                 //ControlStrategy_Tab.dap_config_st = tmp_struct;
                 //PID_Tab.dap_config_st = tmp_struct;

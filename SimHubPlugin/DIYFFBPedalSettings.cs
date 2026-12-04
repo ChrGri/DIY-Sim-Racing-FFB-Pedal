@@ -133,6 +133,15 @@ namespace DiyFfbPedal
         public byte[] rudderToeJoystickMapMapped = new byte[11] { 0, 20, 40, 60, 80, 100, 0, 0, 0, 0, 0 };
         public byte rudderToeNumOfJoystickMapControl = 6;
 
+        // Guided pedal page: selected step (0 = Connect ... 6 = Effects)
+        public int pedal_step_selected = 0;
+        // Hardware values per pedal (load cell, spindle, directions, regen, kinematics, homing/safety).
+        // Kept when configs/profiles are applied, see HardwareGuardService.
+        public bool KeepHardwareOnConfigApply = true;
+        public PedalHardwareSnapshot[] PedalHardware = new PedalHardwareSnapshot[3] { new PedalHardwareSnapshot(), new PedalHardwareSnapshot(), new PedalHardwareSnapshot() };
+        // User confirmed the hardware values of a pedal; locks the hardware inputs against accidental edits
+        public bool[] HardwareLocked = new bool[3] { false, false, false };
+
     }
         
 

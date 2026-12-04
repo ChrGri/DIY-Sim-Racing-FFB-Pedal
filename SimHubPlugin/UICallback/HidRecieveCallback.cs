@@ -686,6 +686,7 @@ namespace DiyFfbPedal
                             }
                             waiting_for_pedal_config[pedalSelected] = false;
                             dap_config_st[pedalSelected] = pedalConfig_read_st;
+                            Plugin.HardwareGuard?.CaptureFromPedal(pedalSelected, pedalConfig_read_st);
                             Plugin.ConfigLiveService?.LockPreviewFromReadback(pedalSelected);
 
                             updateTheGuiFromConfig();

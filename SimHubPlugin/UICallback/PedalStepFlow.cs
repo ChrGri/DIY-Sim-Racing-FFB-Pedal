@@ -1,0 +1,338 @@
+using System;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+
+namespace DiyFfbPedal
+{
+    /// <summary>
+    /// Guided PEDALS page: a step navigator (SETUP steps once per pedal, then TUNE steps per profile),
+    /// a guide card telling the user what to do on the current step, the hardware keep/lock/copy actions
+    /// and the help footer.
+    /// </summary>
+    public partial class DIYFFBPedalControlUI : System.Windows.Controls.UserControl
+    {
+        private const string WikiUrl = "https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/wiki";
+        private const int PedalStepCount = 7;
+        private const int SetupStepCount = 3;
+
+        private sealed class PedalStepGuide
+        {
+            public string Title;
+            public string Text;
+            public string Url;
+        }
+
+        private static readonly PedalStepGuide[] PedalStepGuides =
+        {
+            new PedalStepGuide
+            {
+                Title = "Connect the pedal",
+                Text = "Select the pedal at the top, pick its COM port and press Connect. For wireless use, pair the pedal with the bridge first. " +
+                       "Flash or update the firmware here if the pedal info shows an old version.",
+                Url = WikiUrl,
+            },
+            new PedalStepGuide
+            {
+                Title = "Enter your hardware",
+                Text = "Enter the values of your build: load cell capacity, spindle pitch, regen handling and the kinematics (A–D). " +
+                       "Press the pedal by hand: the force must rise, otherwise switch 'Invert load cell signal'. If homing runs away from the endstop, switch 'Invert servo direction'. " +
+                       "Hardware values take effect once they are stored on the pedal and the pedal restarts.",
+                Url = "https://chrgri.github.io/DIY-Sim-Racing-FFB-Pedal-Mechanical-Design/pedal-arm-analysis.html",
+            },
+            new PedalStepGuide
+            {
+                Title = "Set up the servo",
+                Text = "Open the servo register editor, press 'Load from servo', then 'Reset to recommended' and 'Flash to servo'. Power-cycle the servo afterwards. " +
+                       "Do this once per servo and again after a firmware update. Increase the homing endstop threshold if homing stops before full travel.",
+                Url = WikiUrl,
+            },
+            new PedalStepGuide
+            {
+                Title = "Shape the force curve",
+                Text = "Set the travel range, the preload and the maximum force, then shape the curve (right-click adds or removes points). " +
+                       "Changes apply live. Save them with 'Save as new config' or 'Overwrite' in the config list on the left.",
+                Url = WikiUrl,
+            },
+            new PedalStepGuide
+            {
+                Title = "Tune dynamics and filter",
+                Text = "Pedal mass, damping and friction define how the pedal moves; the soft endstop how it stops. " +
+                       "The load cell filter trades smoothness against delay. Change one value at a time and watch the LIVE PLOT tab.",
+                Url = WikiUrl,
+            },
+            new PedalStepGuide
+            {
+                Title = "Map the game output",
+                Text = "The joystick curve maps pedal input to what the game receives. Limit the max game output if needed, " +
+                       "and choose whether the game sees force (typical for a brake) or travel (clutch, throttle).",
+                Url = WikiUrl,
+            },
+            new PedalStepGuide
+            {
+                Title = "Add effects",
+                Text = "ABS/TC and bite point vibrations, the minimum force for effects and your own scripted effects. " +
+                       "Which effects are active per game or car is set in SYSTEM → Profiles.",
+                Url = WikiUrl,
+            },
+        };
+
+        private DispatcherTimer _pedalStepTimer;
+        private int _currentPedalStep = -1;
+        private bool _updatingStepFlowUi = false;
+
+        private static readonly Brush StepOkBrush = new SolidColorBrush(Color.FromRgb(0x34, 0xD3, 0x99));
+        private static readonly Brush StepWarnBrush = new SolidColorBrush(Color.FromRgb(0xFB, 0xBF, 0x24));
+        private static readonly Brush PedalOffBrush = new SolidColorBrush(Color.FromRgb(0x55, 0x55, 0x55));
+
+        /// <summary>Restores the last step and starts the status refresh. Called once the plugin is assigned.</summary>
+        internal void InitPedalStepFlow()
+        {
+            int step = Plugin?.Settings != null ? Plugin.Settings.pedal_step_selected : 0;
+            SelectPedalStep(step);
+            if (_pedalStepTimer == null)
+            {
+                _pedalStepTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1000) };
+                _pedalStepTimer.Tick += (s, e) => UpdatePedalStepStatus();
+                _pedalStepTimer.Start();
+            }
+            UpdatePedalStepStatus();
+        }
+
+        internal void SelectPedalStep(int step)
+        {
+            step = Math.Max(0, Math.Min(PedalStepCount - 1, step));
+            if (FindName("StepNav_" + step) is RadioButton nav)
+            {
+                if (nav.IsChecked == true) ShowPedalStep(step);
+                else nav.IsChecked = true; // raises StepNav_Checked
+            }
+        }
+
+        private void StepNav_Checked(object sender, RoutedEventArgs e)
+        {
+            if (sender is FrameworkElement fe && int.TryParse(Convert.ToString(fe.Tag), out int step))
+            {
+                ShowPedalStep(step);
+            }
+        }
+
+        private void ShowPedalStep(int step)
+        {
+            if (StepTabs == null) return;
+            bool changed = step != _currentPedalStep;
+            _currentPedalStep = step;
+            StepTabs.SelectedIndex = step;
+
+            PedalStepGuide guide = PedalStepGuides[step];
+            bool isSetup = step < SetupStepCount;
+            GuideStepCaption.Text = $"STEP {step + 1} OF {PedalStepCount} · " + (isSetup ? "SETUP (ONCE PER PEDAL)" : "TUNE (SAVED IN YOUR CONFIG)");
+            GuideTitle.Text = guide.Title;
+            GuideText.Text = guide.Text;
+            GuideBackButton.IsEnabled = step > 0;
+            GuideNextButton.IsEnabled = step < PedalStepCount - 1;
+
+            if (Plugin?.Settings != null && Plugin.Settings.pedal_step_selected != step)
+            {
+                Plugin.Settings.pedal_step_selected = step;
+            }
+            if (changed && Plugin != null)
+            {
+                updateTheGuiFromConfig();
+            }
+        }
+
+        private void GuideBack_Click(object sender, RoutedEventArgs e)
+        {
+            SelectPedalStep(_currentPedalStep - 1);
+        }
+
+        private void GuideNext_Click(object sender, RoutedEventArgs e)
+        {
+            SelectPedalStep(_currentPedalStep + 1);
+        }
+
+        private void GuideDocs_Click(object sender, RoutedEventArgs e)
+        {
+            int step = Math.Max(0, _currentPedalStep);
+            OpenUrl(PedalStepGuides[step].Url);
+        }
+
+        private void HelpLink_RequestNavigate(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
+        {
+            OpenUrl(e.Uri.AbsoluteUri);
+            e.Handled = true;
+        }
+
+        private static void OpenUrl(string url)
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                SimHub.Logging.Current.Error("DIY FFB Pedal: could not open " + url + ": " + ex.Message);
+            }
+        }
+
+        private void OpenWirelessPairing_Click(object sender, RoutedEventArgs e)
+        {
+            NavigateToSystemWirelessTab();
+        }
+
+        /// <summary>Refreshes the step check marks, the pedal connection dots and the hardware page toggles.</summary>
+        private void UpdatePedalStepStatus()
+        {
+            if (Plugin?.Settings == null || Plugin._calculations == null) return;
+            try
+            {
+                int pedal = (int)indexOfSelectedPedal_u;
+                if (pedal < 0 || pedal > 2) return;
+
+                System.Windows.Shapes.Ellipse[] dots = { PedalDot_0, PedalDot_1, PedalDot_2 };
+                for (int i = 0; i < 3; i++)
+                {
+                    if (dots[i] != null) dots[i].Fill = IsHomePedalConnected(i) ? StepOkBrush : PedalOffBrush;
+                }
+
+                bool connected = IsHomePedalConnected(pedal);
+                bool wireless = Plugin.Settings.Pedal_ESPNow_Sync_flag[pedal];
+                PedalBar_ConnectionText.Text = connected
+                    ? (wireless ? "Connected · wireless" : "Connected · USB")
+                    : (wireless ? "Waiting for wireless connection" : "Not connected");
+                PedalBar_ConnectionText.Foreground = connected ? StepOkBrush : (Brush)new SolidColorBrush(Color.FromRgb(0xAB, 0xB4, 0xBE));
+
+                SetStepStatus(StepStatus_0, connected ? "✔" : "!", connected ? StepOkBrush : StepWarnBrush,
+                    connected ? "Pedal connected" : "Pedal not connected");
+
+                bool locked = Plugin.Settings.HardwareLocked != null && Plugin.Settings.HardwareLocked[pedal];
+                bool hasHardware = Plugin.HardwareGuard != null && Plugin.HardwareGuard.HasSnapshot(pedal);
+                if (locked) SetStepStatus(StepStatus_1, "✔", StepOkBrush, "Hardware values confirmed and locked");
+                else SetStepStatus(StepStatus_1, "!", StepWarnBrush, hasHardware
+                    ? "Check the hardware values and lock the page when they are correct"
+                    : "Hardware values not set yet");
+
+                SetStepStatus(StepStatus_2, "", StepOkBrush, "Set up the servo registers once per servo");
+
+                _updatingStepFlowUi = true;
+                Toggle_KeepHardware.IsChecked = Plugin.Settings.KeepHardwareOnConfigApply;
+                Toggle_HardwareLock.IsChecked = locked;
+                HardwareInputsPanel.IsEnabled = !locked;
+            }
+            catch (Exception ex)
+            {
+                SimHub.Logging.Current.Debug("DIY FFB Pedal: step status update failed: " + ex.Message);
+            }
+            finally
+            {
+                _updatingStepFlowUi = false;
+            }
+        }
+
+        private static void SetStepStatus(TextBlock target, string text, Brush brush, string tooltip)
+        {
+            if (target == null) return;
+            target.Text = text;
+            target.Foreground = brush;
+            target.ToolTip = tooltip;
+        }
+
+        /// <summary>
+        /// Config changes from the SETUP pages (hardware, kinematics, servo homing). Besides the normal live update,
+        /// a change the user made here becomes the pedal's remembered hardware.
+        /// </summary>
+        private void Setup_ConfigChanged(object sender, DAP_config_st e)
+        {
+            Tab_ConfigChanged(sender, e);
+            // the kinematics control also raises ConfigChanged while it is filled from a config;
+            // only remember values the user is actually editing
+            if (sender is FrameworkElement fe && (fe.IsKeyboardFocusWithin || fe.IsMouseOver))
+            {
+                Plugin?.HardwareGuard?.Capture((int)indexOfSelectedPedal_u, dap_config_st[indexOfSelectedPedal_u]);
+            }
+        }
+
+        private void Toggle_KeepHardware_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_updatingStepFlowUi || Plugin?.Settings == null) return;
+            Plugin.Settings.KeepHardwareOnConfigApply = Toggle_KeepHardware.IsChecked == true;
+        }
+
+        private void Toggle_HardwareLock_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_updatingStepFlowUi || Plugin?.Settings == null) return;
+            int pedal = (int)indexOfSelectedPedal_u;
+            bool locked = Toggle_HardwareLock.IsChecked == true;
+            Plugin.Settings.HardwareLocked[pedal] = locked;
+            if (locked)
+            {
+                // confirming the page makes its values the pedal's hardware
+                Plugin.HardwareGuard?.Capture(pedal, dap_config_st[pedal]);
+            }
+            HardwareInputsPanel.IsEnabled = !locked;
+            UpdatePedalStepStatus();
+        }
+
+        private static string PedalName(int idx)
+        {
+            return idx == 0 ? "Clutch" : idx == 1 ? "Brake" : "Throttle";
+        }
+
+        private void CopyHardwareToOtherPedals_Click(object sender, RoutedEventArgs e)
+        {
+            if (Plugin == null) return;
+            int source = (int)indexOfSelectedPedal_u;
+            var result = MessageBox.Show(
+                $"Copy the hardware values of the {PedalName(source)} (load cell, spindle pitch, directions, regen handling, safety, kinematics, homing) to the other two pedals?\n\n" +
+                "Connected pedals receive them right away. Store them on each pedal afterwards (step 2 → 'Store on pedal').",
+                "Copy hardware values", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (result != MessageBoxResult.Yes) return;
+
+            PedalHardwareSnapshot snapshot = PedalHardwareSnapshot.From(dap_config_st[source].payloadPedalConfig_);
+            for (int i = 0; i < 3; i++)
+            {
+                if (i == source) continue;
+                var config = dap_config_st[i];
+                var pedalConfig = config.payloadPedalConfig_;
+                snapshot.ApplyTo(ref pedalConfig);
+                config.payloadPedalConfig_ = pedalConfig;
+                dap_config_st[i] = config;
+                Plugin.HardwareGuard?.Capture(i, config);
+                if (IsHomePedalConnected(i))
+                {
+                    Plugin.ConfigLiveService?.QueueDirect((byte)i, config);
+                    Plugin._calculations.IsModifiedConfigNotSave[i] = true;
+                }
+            }
+            Plugin.ConfigService?.UpdateConfigLabelDefaultAndEditing();
+            ToastNotification("Hardware values copied", $"{PedalName(source)} hardware values were copied to the other pedals.");
+        }
+
+        private void StoreHardwareOnPedal_Click(object sender, RoutedEventArgs e)
+        {
+            if (Plugin == null) return;
+            int pedal = (int)indexOfSelectedPedal_u;
+            if (!IsHomePedalConnected(pedal))
+            {
+                MessageBox.Show($"Connect the {PedalName(pedal)} first (step 1).", "Store on pedal", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            // remember the current page values so they are written into the startup config
+            Plugin.HardwareGuard?.Capture(pedal, dap_config_st[pedal]);
+            if (Plugin.Settings != null && !Plugin.Settings.KeepHardwareOnConfigApply)
+            {
+                MessageBox.Show("'Keep these values when applying configs' is switched off, so the startup config is stored exactly as saved in its file. " +
+                    "Switch it on to store the hardware values shown on this page.", "Store on pedal", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            if (!Listbox_PedalConfig.SetEditingConfigAsStartup())
+            {
+                MessageBox.Show("Save your settings as a config first ('Save as new config' in the config list on the left), then press this button again.",
+                    "Store on pedal", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            ToastNotification($"{PedalName(pedal)}: stored", "Restart the pedal so the hardware values take effect.");
+        }
+    }
+}

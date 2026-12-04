@@ -343,6 +343,7 @@ namespace DiyFfbPedal
             {
                 SelectMainTab(plugin.Settings.main_tab_selected);
             }
+            InitPedalStepFlow();
         }
 
         public bool IsHomePedalConnected(int pedal)

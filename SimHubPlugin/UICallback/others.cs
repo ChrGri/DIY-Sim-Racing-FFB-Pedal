@@ -258,6 +258,10 @@ namespace DiyFfbPedal
                 dap_config_st[pedalIdx] = Plugin.DefaultConfig;
                 dap_config_st[pedalIdx].payloadPedalConfig_.pedal_type = (byte)pedalIdx;
                 dap_config_st[pedalIdx].payloadHeader_.PedalTag = (byte)pedalIdx;
+                if (Plugin.HardwareGuard != null)
+                {
+                    dap_config_st[pedalIdx] = Plugin.HardwareGuard.Protect((int)pedalIdx, dap_config_st[pedalIdx], notify: false);
+                }
             }
 
 

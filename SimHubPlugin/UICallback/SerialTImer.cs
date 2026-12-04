@@ -876,6 +876,7 @@ namespace DiyFfbPedal
                                         //Plugin._calculations.pedalSerialConnetionlastTime[pedalSelected] = DateTime.Now;
                                         waiting_for_pedal_config[pedalSelected] = false;
                                         dap_config_st[pedalSelected] = pedalConfig_read_st;
+                                        Plugin.HardwareGuard?.CaptureFromPedal(pedalSelected, pedalConfig_read_st);
                                         if (pedalConfig_read_st.payloadPedalConfig_.configHash_u32 == (uint)175245064)
                                         {
                                             // if pedal return DefaultConfig, clear the default setting and ask re send a default config in

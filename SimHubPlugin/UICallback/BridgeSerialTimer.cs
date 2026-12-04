@@ -686,6 +686,7 @@ namespace DiyFfbPedal
                                         {
                                             waiting_for_pedal_config[pedalSelectedFromPacket_u16] = false;
                                             dap_config_st[pedalSelectedFromPacket_u16] = pedalConfig_read_st;
+                                            Plugin.HardwareGuard?.CaptureFromPedal(pedalSelectedFromPacket_u16, pedalConfig_read_st);
                                             updateTheGuiFromConfig();
                                         }
 

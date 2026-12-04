@@ -54,6 +54,7 @@ namespace DiyFfbPedal
                 Plugin.ConfigLiveService?.NotifyPedalTabChanged();
                 updateTheGuiFromConfig();
                 Plugin.ConfigService.RefreshConfigList();
+                UpdatePedalStepStatus();
             }
         }
 

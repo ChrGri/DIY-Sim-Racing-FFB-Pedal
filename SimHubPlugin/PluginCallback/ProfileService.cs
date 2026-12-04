@@ -185,6 +185,7 @@ namespace DiyFfbPedal
                     if (!string.IsNullOrEmpty(tmpProfile.ConfigPath[i]) && File.Exists(tmpProfile.ConfigPath[i]))
                     {
                         DAP_config_st tmpConfig = _plugin.ConfigService.ReadConfig(tmpProfile.ConfigPath[i]);
+                        if (_plugin.HardwareGuard != null) tmpConfig = _plugin.HardwareGuard.Protect(i, tmpConfig);
                         if (_plugin.wpfHandle != null)
                         {
                             _plugin.wpfHandle.dap_config_st[i] = tmpConfig;
@@ -216,6 +217,8 @@ namespace DiyFfbPedal
                     if (tmpProfile.ConfigPath[i] != "" && File.Exists(tmpProfile.ConfigPath[i]))
                     {
                         DAP_config_st tmpConfig = _plugin.ConfigService.ReadConfig(tmpProfile.ConfigPath[i]);
+                        // automatic game switch: keep hardware silently, no toast while driving
+                        if (_plugin.HardwareGuard != null) tmpConfig = _plugin.HardwareGuard.Protect(i, tmpConfig, notify: false);
                         ConfigBuffer[i] = tmpConfig;
                         GameConfigPathBuffer[i] = tmpProfile.ConfigPath[i];
                         GamePofileConfigChange_b[i] = true;

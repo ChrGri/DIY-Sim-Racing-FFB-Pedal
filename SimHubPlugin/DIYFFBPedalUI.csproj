@@ -183,6 +183,8 @@
       <DependentUpon>ServoTunedParameters.tt</DependentUpon>
     </Compile>
     <Compile Include="PluginCallback\ConfigLiveService.cs" />
+    <Compile Include="PluginCallback\HardwareGuardService.cs" />
+    <Compile Include="UICallback\PedalStepFlow.cs" />
     <Compile Include="PluginCallback\ServoService.cs" />
     <Compile Include="PluginCallback\ConfigListService.cs" />
     <Compile Include="PluginCallback\DefaultConfig.cs" />
@@ -308,6 +310,9 @@
     </Compile>
     <Compile Include="UIFunction\GeneralSetting_PedalSetting.xaml.cs">
       <DependentUpon>GeneralSetting_PedalSetting.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="UIFunction\GeneralSetting_GameOutput.xaml.cs">
+      <DependentUpon>GeneralSetting_GameOutput.xaml</DependentUpon>
     </Compile>
     <Compile Include="UIFunction\GeneralSetting_RudderSetting.xaml.cs">
       <DependentUpon>GeneralSetting_RudderSetting.xaml</DependentUpon>
@@ -505,6 +510,10 @@
       <SubType>Designer</SubType>
     </Page>
     <Page Include="UIFunction\GeneralSetting_KF.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="UIFunction\GeneralSetting_GameOutput.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

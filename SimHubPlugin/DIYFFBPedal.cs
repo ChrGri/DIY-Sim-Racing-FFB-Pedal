@@ -102,6 +102,7 @@ namespace DiyFfbPedal
         public ProfileService ProfileServicePlugin;
         public ConfigListService ConfigService;
         public ConfigLiveService ConfigLiveService;
+        public HardwareGuardService HardwareGuard;
         public ServoService ServoService;
         public HidDeviceController BridgeHidService;
         // user effect scripts streamed as offset samples to the pedals
@@ -1317,6 +1318,7 @@ namespace DiyFfbPedal
             ProfileServicePlugin = new ProfileService(this);
             ConfigService = new ConfigListService(this);
             ConfigLiveService = new ConfigLiveService(this);
+            HardwareGuard = new HardwareGuardService(this);
             ServoService = new ServoService(this);
             BridgeHidService = new HidDeviceController(Constants.VendorId, Constants.BridgePid, Constants.TargetUsagePage);
             EnsureFolderExistsAndProcess();

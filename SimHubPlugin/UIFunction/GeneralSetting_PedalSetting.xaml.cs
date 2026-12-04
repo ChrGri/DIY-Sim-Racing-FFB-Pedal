@@ -91,23 +91,74 @@ namespace DiyFfbPedal.UIFunction
         }
         private void updateUI()
         {
-            try 
+        }
+
+        // Load cell capacity is stored as kg / 2 in loadcell_rating
+        private static string FormatLoadcellCapacity(byte rating_u8)
+        {
+            return (rating_u8 * 2).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        private static string FormatSpindlePitch(byte pitch_u8)
+        {
+            byte value_u8 = (pitch_u8 == 0) ? (byte)5 : pitch_u8;
+            return value_u8.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        private static bool TryParseInt(string text, int min, int max, out int value)
+        {
+            return int.TryParse(text.Trim(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out value)
+                && value >= min && value <= max;
+        }
+
+        private void CommitLoadcellCapacity()
+        {
+            if (TryParseInt(TextBox_LoadcellCapacity.Text, 2, 510, out int capacity_kg))
             {
-                if (Settings != null)
+                byte rating_u8 = (byte)Math.Min(255, (capacity_kg + 1) / 2);
+                if (rating_u8 != dap_config_st.payloadPedalConfig_.loadcell_rating)
                 {
-                    if (Settings.advanced_b)
-                    {
-                        if(Slider_LC_rate!=null) Slider_LC_rate.TickFrequency = 1;
-                    }
-                    else
-                    {
-                        if (Slider_LC_rate != null) Slider_LC_rate.TickFrequency = 10;
-                    }
+                    var tmp = dap_config_st;
+                    tmp.payloadPedalConfig_.loadcell_rating = rating_u8;
+                    dap_config_st = tmp;
+                    ConfigChangedEvent(dap_config_st);
                 }
             }
-            catch 
-            {  
+            TextBox_LoadcellCapacity.Text = FormatLoadcellCapacity(dap_config_st.payloadPedalConfig_.loadcell_rating);
+        }
+
+        private void CommitSpindlePitch()
+        {
+            if (TryParseInt(TextBox_SpindlePitch.Text, 1, 10, out int pitch))
+            {
+                if ((byte)pitch != dap_config_st.payloadPedalConfig_.spindlePitch_mmPerRev_u8)
+                {
+                    var tmp = dap_config_st;
+                    tmp.payloadPedalConfig_.spindlePitch_mmPerRev_u8 = (byte)pitch;
+                    if (calculation != null) calculation.IsUIRefreshNeeded = true;
+                    dap_config_st = tmp;
+                    ConfigChangedEvent(dap_config_st);
+                }
             }
+            TextBox_SpindlePitch.Text = FormatSpindlePitch(dap_config_st.payloadPedalConfig_.spindlePitch_mmPerRev_u8);
+        }
+
+        private void HwTextBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key != System.Windows.Input.Key.Enter) return;
+            if (sender == TextBox_LoadcellCapacity) CommitLoadcellCapacity();
+            else if (sender == TextBox_SpindlePitch) CommitSpindlePitch();
+            e.Handled = true;
+        }
+
+        private void TextBox_LoadcellCapacity_LostFocus(object sender, RoutedEventArgs e)
+        {
+            CommitLoadcellCapacity();
+        }
+
+        private void TextBox_SpindlePitch_LostFocus(object sender, RoutedEventArgs e)
+        {
+            CommitSpindlePitch();
         }
         private static void OnPropertyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
@@ -121,36 +172,22 @@ namespace DiyFfbPedal.UIFunction
                 {
                     try
                     {
-                        if (control.Slider_LC_rate != null) control.Slider_LC_rate.SliderValue = newData.payloadPedalConfig_.loadcell_rating * 2;
-                        if (control.Slider_maxgame_output != null) control.Slider_maxgame_output.SliderValue = newData.payloadPedalConfig_.maxGameOutput;
-                    }
-                    catch (Exception)
-                    {
-                    }
-                    
-                    //combobox
-                    try
-                    {
-                        if (control.ComboboxPitchSelection != null)
+                        if (control.TextBox_LoadcellCapacity != null && !control.TextBox_LoadcellCapacity.IsKeyboardFocusWithin)
                         {
-                            if (newData.payloadPedalConfig_.spindlePitch_mmPerRev_u8 == 0)
-                            {
-                                control.ComboboxPitchSelection.SelectedIndex = 5;
-                            }
-                            else
-                            {
-                                control.ComboboxPitchSelection.SelectedIndex = newData.payloadPedalConfig_.spindlePitch_mmPerRev_u8;
-                            }
+                            control.TextBox_LoadcellCapacity.Text = FormatLoadcellCapacity(newData.payloadPedalConfig_.loadcell_rating);
                         }
-
+                        if (control.TextBox_SpindlePitch != null && !control.TextBox_SpindlePitch.IsKeyboardFocusWithin)
+                        {
+                            control.TextBox_SpindlePitch.Text = FormatSpindlePitch(newData.payloadPedalConfig_.spindlePitch_mmPerRev_u8);
+                        }
                     }
                     catch (Exception)
                     {
                     }
+
                     try
                     {
                         //checkbox
-                        if(control.CheckBox_JoystickOutput!=null) control.CheckBox_JoystickOutput.IsChecked = newData.payloadPedalConfig_.travelAsJoystickOutput_u8 == 1;
                         if (control.CheckBox_WakeOnPluginOnly != null) control.CheckBox_WakeOnPluginOnly.IsChecked = newData.payloadPedalConfig_.wakeOnPluginOnly_u8 == 1;
                         if (control.ComboBox_BrakeResistorMode != null)
                         {
@@ -231,26 +268,6 @@ namespace DiyFfbPedal.UIFunction
         {
             SettingsChanged?.Invoke(this, newValue);
         }
-        private void ComboboxPitchSelection_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            byte pitch_last = dap_config_st.payloadPedalConfig_.spindlePitch_mmPerRev_u8;
-            if (pitch_last != (byte)ComboboxPitchSelection.SelectedIndex)
-            {
-                var tmp = dap_config_st;
-                tmp.payloadPedalConfig_.spindlePitch_mmPerRev_u8 = (byte)ComboboxPitchSelection.SelectedIndex;
-                if (tmp.payloadPedalConfig_.spindlePitch_mmPerRev_u8 == 0)
-                {
-                    tmp.payloadPedalConfig_.spindlePitch_mmPerRev_u8 = 5;
-                    //ComboboxPitchSelection.SelectedIndex = 5;
-                }
-                calculation.IsUIRefreshNeeded = true;
-                dap_config_st = tmp;
-                ConfigChangedEvent(dap_config_st);
-            }
-
-
-        }
-
         private void CheckBox_StepLossRecov_Checked(object sender, RoutedEventArgs e)
         {
             var tmp = dap_config_st;
@@ -286,40 +303,6 @@ namespace DiyFfbPedal.UIFunction
             ConfigChangedEvent(dap_config_st);
         }
 
-
-        private void Slider_LC_rate_SliderValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-        {
-            var tmp = dap_config_st;
-            tmp.payloadPedalConfig_.loadcell_rating = (Byte)(e.NewValue / 2);
-            dap_config_st = tmp;
-            ConfigChangedEvent(dap_config_st);
-        }
-
-        private void Slider_maxgame_output_SliderValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-        {
-            var tmp = dap_config_st;
-            tmp.payloadPedalConfig_.maxGameOutput = (Byte)(e.NewValue);
-            dap_config_st = tmp;
-            ConfigChangedEvent(dap_config_st);
-        }
-
-
-
-        private void CheckBox_JoystickOutput_Checked(object sender, RoutedEventArgs e)
-        {
-            var tmp = dap_config_st;
-            tmp.payloadPedalConfig_.travelAsJoystickOutput_u8 = (byte)1;
-            dap_config_st = tmp;
-            ConfigChangedEvent(dap_config_st);
-        }
-
-        private void CheckBox_JoystickOutput_Unchecked(object sender, RoutedEventArgs e)
-        {
-            var tmp = dap_config_st;
-            tmp.payloadPedalConfig_.travelAsJoystickOutput_u8 = (byte)0;
-            dap_config_st = tmp;
-            ConfigChangedEvent(dap_config_st);
-        }
 
         private void CheckBox_InvertLoadcellReading_Checked(object sender, RoutedEventArgs e)
         {
