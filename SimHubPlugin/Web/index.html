@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="application-name" content="Pedal Control Panel" />
+  <meta name="apple-mobile-web-app-title" content="Pedal Control Panel" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#171c26" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <title>Pedal Control Panel</title>
+  <style>
+    :root {
+      --bg: #0f1218;
+      --panel: #171c26;
+      --panel-2: #1f2633;
+      --border: #2a3344;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --accent: #3b82f6;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --clutch: #38bdf8;
+      --brake: #f87171;
+      --throttle: #4ade80;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--danger);
+    }
+    .dot.ok { background: var(--accent-2); }
+    .dot.warn { background: var(--warn); }
+    nav {
+      display: flex;
+      gap: 8px;
+      padding: 10px 20px 0;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+    }
+    nav button {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 10px 14px;
+      cursor: pointer;
+      font-size: 0.92rem;
+      font-weight: 600;
+      border-bottom: 2px solid transparent;
+    }
+    nav button.active {
+      color: var(--text);
+      border-bottom-color: var(--accent);
+    }
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px;
+    }
+    .tab { display: none; }
+    .tab.active { display: block; }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 640px) {
+      .grid-4 {
+        grid-template-columns: 1fr;
+      }
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 14px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card h3 {
+      margin: 0 0 12px;
+      font-size: 0.98rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .bar-wrap {
+      background: #0b0e14;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      height: 16px;
+      overflow: hidden;
+      margin: 6px 0 10px;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.04s linear;
+    }
+    .kv {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin: 4px 0;
+    }
+    .kv strong { color: var(--text); }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    select, input[type="number"], input[type="text"] {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 0.88rem;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn.secondary {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn.success { background: #16a34a; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      font-size: 0.88rem;
+    }
+    .toggle-row:last-child { border-bottom: none; }
+    .field {
+      margin-bottom: 11px;
+    }
+    .field-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .field-head span.val {
+      color: var(--text);
+      font-weight: 600;
+    }
+    canvas {
+      width: 100%;
+      background: #0b0e14;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: block;
+      touch-action: none;
+    }
+    .pill-group {
+      display: inline-flex;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 4px;
+    }
+    .pill-group button {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+    .pill-group button.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .notice {
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+      font-size: 0.85rem;
+      margin-bottom: 14px;
+      display: none;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-weight: 600; }
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 50;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>Pedal Control Panel</span>
+      <span class="badge">Plugin: <strong id="hdrPlugin">-</strong></span>
+      <span class="badge"><span id="wsDot" class="dot"></span><span id="wsText">Connecting...</span></span>
+    </div>
+    <div class="row">
+      <span class="badge">Profile: <strong id="hdrProfile">-</strong></span>
+      <span class="badge" id="hdrRudder" style="display:none;">Rudder Mode</span>
+    </div>
+  </header>
+
+  <nav>
+    <button class="active" data-tab="dashboard">Dashboard</button>
+    <button data-tab="tune">Pedal Tune &amp; Curve</button>
+    <button data-tab="scripts">Live Plot</button>
+  </nav>
+
+  <main>
+    <div id="wpfNotice" class="notice">
+      SimHub WPF UI 尚未開啟過，請先在 SimHub 左側點選一次「DIY FFB Pedal」分頁以初始化設定結構（即時狀態與 Profile 仍可正常讀取）。
+    </div>
+
+    <!-- TAB 1: DASHBOARD -->
+    <section id="tab-dashboard" class="tab active">
+      <div class="card">
+        <h3>Profile Management</h3>
+        <div class="row">
+          <select id="profileSelect" style="min-width: 240px; flex: 1;"></select>
+          <button id="btnApplyProfile" class="btn">Apply Profile</button>
+          <button id="btnReloadProfiles" class="btn secondary">Refresh</button>
+        </div>
+      </div>
+
+      <div class="grid-4" id="pedalCards">
+        <div class="card" id="bridgeCard">
+          <h3>
+            <span style="color:var(--warn)">Bridge</span>
+            <span class="badge" id="bConn">Disconnected</span>
+          </h3>
+          <div class="kv"><span>DAP Protocol</span><strong id="bDap">-</strong></div>
+          <div class="kv"><span>Bridge Version</span><strong id="bVer">-</strong></div>
+          <div class="kv"><span>Plugin Version</span><strong id="bPlugin">-</strong></div>
+          <div class="kv"><span>HID In / Out</span><strong id="bHid">0 / 0 Hz</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PEDAL TUNE & CURVE -->
+    <section id="tab-tune" class="tab">
+      <div class="card">
+        <div class="pill-group" id="tunePedalSelector" style="display:flex;width:100%;">
+          <button data-pedal="0" style="flex:1;">Clutch</button>
+          <button data-pedal="1" class="active" style="flex:1;">Brake</button>
+          <button data-pedal="2" style="flex:1;">Throttle</button>
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <span style="font-size:0.85rem;color:var(--muted);font-weight:600;">Config:</span>
+          <select id="tuneConfigSelect" style="flex:1;min-width:200px;"></select>
+        </div>
+      </div>
+
+      <div class="grid-2" style="align-items:stretch;">
+        <div class="card" style="display:flex;flex-direction:column;">
+          <h3>
+            <span>Force vs. Travel Curve</span>
+            <span class="row" style="gap:6px;">
+              <span class="badge" id="curveCountBadge">6 / 11 pts</span>
+              <button id="btnCurveAdd" class="btn secondary" style="padding:4px 10px;font-size:0.78rem;">+ Add Point</button>
+              <button id="btnCurveRemove" class="btn secondary" style="padding:4px 10px;font-size:0.78rem;">- Remove</button>
+            </span>
+          </h3>
+          <div id="curveHint" style="font-size:0.78rem;color:var(--muted);margin:-6px 0 8px;">Drag points · Tap area to add · Tap point + Remove (or double-tap / right-click) to delete (2–11 pts)</div>
+          <canvas id="curveCanvas" width="520" height="280"></canvas>
+        </div>
+
+        <div class="card" style="display:flex;flex-direction:column;">
+          <h3>
+            <span>Joystick Mapping</span>
+            <span class="row" style="gap:6px;">
+              <span class="badge" id="joyCountBadge">6 / 11 pts</span>
+              <button id="btnJoyAdd" class="btn secondary" style="padding:4px 10px;font-size:0.78rem;">+ Add Point</button>
+              <button id="btnJoyRemove" class="btn secondary" style="padding:4px 10px;font-size:0.78rem;">- Remove</button>
+            </span>
+          </h3>
+          <div style="font-size:0.78rem;color:var(--muted);margin:-6px 0 8px;">Drag points · Tap area to add · Tap point + Remove (or double-tap / right-click) to delete (2–11 pts)</div>
+          <canvas id="joyCanvas" width="520" height="280"></canvas>
+          <div class="row" style="margin-top:12px;justify-content:space-between;">
+            <label style="font-size:0.84rem;color:var(--muted);">Output Source:
+              <select id="inJoySource">
+                <option value="0">Load Cell Force</option>
+                <option value="1">Pedal Travel</option>
+              </select>
+            </label>
+            <div class="field" style="flex:1;min-width:180px;margin-bottom:0;">
+              <div class="field-head"><span>Max Game Output (%)</span><span class="val" id="valMaxGameOut">-</span></div>
+              <input id="inMaxGameOut" type="range" min="1" max="100" step="1" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Force &amp; Travel</h3>
+          <div class="field">
+            <div class="field-head"><span>Max Force (kg)</span><span class="val" id="valMaxForce">-</span></div>
+            <input id="inMaxForce" type="range" min="1" max="150" step="1" />
+          </div>
+          <div class="field">
+            <div class="field-head"><span>Preload Force (kg)</span><span class="val" id="valPreload">-</span></div>
+            <input id="inPreload" type="range" min="0" max="50" step="0.5" />
+          </div>
+          <div class="field">
+            <div class="field-head"><span>Start Position (%)</span><span class="val" id="valStartPos">-</span></div>
+            <input id="inStartPos" type="range" min="0" max="90" step="1" />
+          </div>
+          <div class="field">
+            <div class="field-head"><span>End Position (%)</span><span class="val" id="valEndPos">-</span></div>
+            <input id="inEndPos" type="range" min="10" max="100" step="1" />
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Dynamics</h3>
+          <div class="field">
+            <div class="field-head"><span>Damping</span><span class="val" id="valDamping">-</span></div>
+            <input id="inDamping" type="range" min="0" max="255" step="1" />
+          </div>
+          <div class="field">
+            <div class="field-head"><span>Damping Progression</span><span class="val" id="valDampProg">-</span></div>
+            <input id="inDampProg" type="range" min="0" max="255" step="1" />
+          </div>
+          <div class="field">
+            <div class="field-head"><span>Coulomb Friction (0.1 N)</span><span class="val" id="valFriction">-</span></div>
+            <input id="inFriction" type="range" min="0" max="255" step="1" />
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>
+            <span>ABS Effect</span>
+            <label style="font-size:0.84rem;font-weight:500;"><input id="inAbsEnabled" type="checkbox" /> Enable</label>
+          </h3>
+          <div class="field">
+            <div class="field-head"><span>Frequency (Hz)</span><span class="val" id="valAbsFreq">-</span></div>
+            <input id="inAbsFreq" type="range" min="1" max="50" step="1" />
+          </div>
+          <div class="field">
+            <div class="field-head"><span>Amplitude</span><span class="val" id="valAbsAmp">-</span></div>
+            <input id="inAbsAmp" type="range" min="0" max="255" step="1" />
+          </div>
+          <div class="row">
+            <label style="font-size:0.84rem;color:var(--muted);">Pattern:
+              <select id="inAbsPattern">
+                <option value="0">Sinewave</option>
+                <option value="1">Sawtooth</option>
+              </select>
+            </label>
+            <label style="font-size:0.84rem;color:var(--muted);">Mode:
+              <select id="inAbsMode">
+                <option value="0">Force</option>
+                <option value="1">Travel</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>
+            <span>Bite Point Effect</span>
+            <label style="font-size:0.84rem;font-weight:500;"><input id="inBpEnabled" type="checkbox" /> Enable</label>
+          </h3>
+          <div class="field">
+            <div class="field-head"><span>Trigger Travel (%)</span><span class="val" id="valBpTrig">-</span></div>
+            <input id="inBpTrig" type="range" min="0" max="100" step="1" />
+          </div>
+          <div class="field">
+            <div class="field-head"><span>Amplitude</span><span class="val" id="valBpAmp">-</span></div>
+            <input id="inBpAmp" type="range" min="0" max="255" step="1" />
+          </div>
+          <div class="field">
+            <div class="field-head"><span>Frequency (Hz)</span><span class="val" id="valBpFreq">-</span></div>
+            <input id="inBpFreq" type="range" min="1" max="50" step="1" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>
+          <span>Effect Pipeline Scripts</span>
+          <span class="badge" id="scriptsPedalBadge">Brake</span>
+        </h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Script</th>
+              <th>Lang</th>
+              <th>Gain</th>
+              <th>Last Output</th>
+              <th>Enabled</th>
+            </tr>
+          </thead>
+          <tbody id="scriptsTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: LIVE PLOT -->
+    <section id="tab-scripts" class="tab">
+      <div class="card">
+        <h3>
+          <span>Live Telemetry Plot (Travel % &amp; Force %)</span>
+          <span style="font-size:0.8rem;color:var(--muted);">
+            <span style="color:var(--clutch);">■ Clutch</span> &nbsp;
+            <span style="color:var(--brake);">■ Brake</span> &nbsp;
+            <span style="color:var(--throttle);">■ Throttle</span>
+          </span>
+        </h3>
+        <canvas id="plotCanvas" width="960" height="240"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function () {
+      const PEDAL_COLORS = ["#38bdf8", "#f87171", "#4ade80"];
+      const PEDAL_NAMES = ["Clutch", "Brake", "Throttle"];
+
+      let latestState = null;
+      let activeTunePedal = 1;
+      let currentConfig = null;
+      let sendTimer = null;
+      let draggingIdx = -1;
+      let selectedIdx = -1;
+      let lastTapIdx = -1;
+      let lastTapTime = 0;
+      let ws = null;
+      let pollTimer = null;
+
+      const plotHistory = [ [], [], [] ];
+      const MAX_PLOT_POINTS = 180;
+
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.remove("show"), 2200);
+      }
+
+      // Tabs
+      document.querySelectorAll("nav button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+          document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+          if (btn.dataset.tab === "tune" && !currentConfig) {
+            loadConfig(activeTunePedal);
+          } else if (btn.dataset.tab === "scripts") {
+            plotDirty = true;
+          }
+        });
+      });
+
+      // Build Dashboard Pedal Cards
+      const cardsWrap = document.getElementById("pedalCards");
+      for (let i = 0; i < 3; i++) {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <h3>
+            <span style="color:${PEDAL_COLORS[i]}">${PEDAL_NAMES[i]}</span>
+            <span class="badge" id="pConn-${i}">Disconnected</span>
+          </h3>
+          <div class="kv"><span>Travel</span><strong id="pTravel-${i}">0.0 %</strong></div>
+          <div class="bar-wrap"><div id="pTravelBar-${i}" class="bar-fill" style="background:${PEDAL_COLORS[i]}"></div></div>
+          <div class="kv"><span>Force</span><strong id="pForce-${i}">0.0 kg (0.0 %)</strong></div>
+          <div class="bar-wrap"><div id="pForceBar-${i}" class="bar-fill" style="background:${PEDAL_COLORS[i]};opacity:0.75"></div></div>
+          <div class="kv"><span>Angle</span><strong id="pAngle-${i}">0.0°</strong></div>
+          <div class="kv"><span>Servo State</span><strong id="pServo-${i}">-</strong></div>
+          <div class="kv"><span>DAP Protocol</span><strong id="pDap-${i}">-</strong></div>
+          <div class="kv"><span>Pedal Version</span><strong id="pVer-${i}">-</strong></div>
+          <div class="kv"><span>Config</span><strong id="pCfg-${i}">-</strong></div>
+          <select id="pCfgSel-${i}" class="pedal-cfg-select" data-pedal="${i}" style="width:100%;margin:4px 0 8px;"></select>
+          <div class="toggle-row">
+            <span>ABS Effect</span>
+            <input type="checkbox" id="pAbs-${i}" data-pedal="${i}" class="quick-abs" />
+          </div>
+          <div class="toggle-row">
+            <span>Bite Point</span>
+            <input type="checkbox" id="pBp-${i}" data-pedal="${i}" class="quick-bp" />
+          </div>
+          <div style="margin-top:10px;display:flex;justify-content:flex-end;">
+            <button class="btn secondary btn-restart" data-pedal="${i}" style="padding:6px 12px;font-size:0.82rem;">↻ Restart</button>
+          </div>
+        `;
+        cardsWrap.appendChild(card);
+      }
+
+      document.querySelectorAll(".btn-restart").forEach(btn => {
+        btn.addEventListener("click", async (e) => {
+          const p = parseInt(e.currentTarget.dataset.pedal, 10);
+          if (!confirm("Restart " + PEDAL_NAMES[p] + " pedal?")) return;
+          try {
+            const res = await fetch("/api/pedal/restart", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ pedal: p })
+            });
+            const data = await res.json();
+            if (res.ok && data.ok) {
+              showToast("Restart command sent to " + PEDAL_NAMES[p]);
+            } else {
+              showToast("Error: " + (data.error || "Failed"));
+            }
+          } catch {
+            showToast("Network error");
+          }
+        });
+      });
+
+      document.querySelectorAll(".quick-abs").forEach(cb => {
+        cb.addEventListener("change", async (e) => {
+          const p = parseInt(e.target.dataset.pedal, 10);
+          await postConfig(p, { abs: { enabled: e.target.checked } });
+          if (p === activeTunePedal && currentConfig) {
+            currentConfig.abs.enabled = e.target.checked;
+            document.getElementById("inAbsEnabled").checked = e.target.checked;
+          }
+        });
+      });
+
+      document.querySelectorAll(".quick-bp").forEach(cb => {
+        cb.addEventListener("change", async (e) => {
+          const p = parseInt(e.target.dataset.pedal, 10);
+          await postConfig(p, { bitePoint: { enabled: e.target.checked } });
+          if (p === activeTunePedal && currentConfig) {
+            currentConfig.bitePoint.enabled = e.target.checked;
+            document.getElementById("inBpEnabled").checked = e.target.checked;
+          }
+        });
+      });
+
+      async function applyPedalConfigFile(pedal, fullPath) {
+        if (!fullPath) return;
+        try {
+          const res = await fetch("/api/configs/apply", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ pedal, fullPath })
+          });
+          const data = await res.json();
+          if (res.ok && data.ok) {
+            showToast(PEDAL_NAMES[pedal] + " config: " + data.applied);
+            if (pedal === activeTunePedal) loadConfig(activeTunePedal);
+          } else {
+            showToast("Error: " + (data.error || "Failed"));
+          }
+        } catch {
+          showToast("Network error");
+        }
+      }
+
+      document.querySelectorAll(".pedal-cfg-select").forEach(sel => {
+        sel.addEventListener("change", (e) => {
+          applyPedalConfigFile(parseInt(e.target.dataset.pedal, 10), e.target.value);
+        });
+      });
+
+      document.getElementById("tuneConfigSelect").addEventListener("change", (e) => {
+        applyPedalConfigFile(activeTunePedal, e.target.value);
+      });
+
+      let availableConfigs = [];
+      async function loadConfigs() {
+        try {
+          const res = await fetch("/api/configs");
+          const data = await res.json();
+          availableConfigs = data.configs || [];
+          const targets = [
+            document.getElementById("pCfgSel-0"),
+            document.getElementById("pCfgSel-1"),
+            document.getElementById("pCfgSel-2"),
+            document.getElementById("tuneConfigSelect")
+          ];
+          targets.forEach(sel => {
+            if (!sel) return;
+            const prev = sel.value;
+            sel.innerHTML = '<option value="">-- Select Config --</option>';
+            availableConfigs.forEach(c => {
+              const opt = document.createElement("option");
+              opt.value = c.fullPath;
+              opt.dataset.name = c.name;
+              opt.textContent = c.listName || c.name;
+              sel.appendChild(opt);
+            });
+            if (prev) sel.value = prev;
+          });
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      // Profiles
+      async function loadProfiles() {
+        try {
+          const res = await fetch("/api/profiles");
+          const data = await res.json();
+          const sel = document.getElementById("profileSelect");
+          sel.innerHTML = "";
+          (data.profiles || []).forEach(p => {
+            const opt = document.createElement("option");
+            opt.value = p.fullPath || p.name;
+            opt.textContent = p.listName || p.name;
+            if (p.name === data.currentProfile || p.isCurrent) opt.selected = true;
+            sel.appendChild(opt);
+          });
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      document.getElementById("btnReloadProfiles").addEventListener("click", loadProfiles);
+      document.getElementById("btnApplyProfile").addEventListener("click", async () => {
+        const val = document.getElementById("profileSelect").value;
+        if (!val) return;
+        const res = await fetch("/api/profiles/apply", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fullPath: val })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          showToast("Applied profile: " + data.applied);
+          loadConfig(activeTunePedal);
+        } else {
+          showToast("Error: " + (data.error || "Failed"));
+        }
+      });
+
+      // Tune Pedal Selector
+      document.querySelectorAll("#tunePedalSelector button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#tunePedalSelector button").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          activeTunePedal = parseInt(btn.dataset.pedal, 10);
+          loadConfig(activeTunePedal);
+          if (latestState && latestState.pedals && latestState.pedals[activeTunePedal]) {
+            const tuneSel = document.getElementById("tuneConfigSelect");
+            const cfgName = latestState.pedals[activeTunePedal].configEditing;
+            if (tuneSel) {
+              const matchOpt = Array.from(tuneSel.options).find(o => o.dataset && o.dataset.name === cfgName);
+              tuneSel.value = matchOpt ? matchOpt.value : "";
+            }
+          }
+          if (latestState && latestState.scripts) {
+            renderScriptsTable(latestState.scripts);
+          }
+        });
+      });
+
+      async function loadConfig(pedal) {
+        try {
+          const res = await fetch("/api/config?pedal=" + pedal);
+          const data = await res.json();
+          if (!res.ok) {
+            showToast(data.error || "Failed to load config");
+            return;
+          }
+          currentConfig = data;
+          populateConfigInputs(data);
+          drawCurve();
+          drawJoyCurve();
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      async function postConfig(pedal, payload) {
+        try {
+          const res = await fetch("/api/config?pedal=" + pedal, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showToast(data.error || "Update failed");
+            return null;
+          }
+          return data.config;
+        } catch (err) {
+          showToast("Network error");
+          return null;
+        }
+      }
+
+      function populateConfigInputs(c) {
+        document.getElementById("inMaxForce").value = c.maxForce;
+        document.getElementById("valMaxForce").textContent = c.maxForce.toFixed(1) + " kg";
+        document.getElementById("inPreload").value = c.preloadForce;
+        document.getElementById("valPreload").textContent = c.preloadForce.toFixed(1) + " kg";
+        document.getElementById("inStartPos").value = c.pedalStartPosition;
+        document.getElementById("valStartPos").textContent = c.pedalStartPosition + " %";
+        document.getElementById("inEndPos").value = c.pedalEndPosition;
+        document.getElementById("valEndPos").textContent = c.pedalEndPosition + " %";
+
+        document.getElementById("inDamping").value = c.virtualPedalDamping;
+        document.getElementById("valDamping").textContent = c.virtualPedalDamping;
+        document.getElementById("inDampProg").value = c.dampingProgression;
+        document.getElementById("valDampProg").textContent = c.dampingProgression;
+        document.getElementById("inFriction").value = c.coulombFriction;
+        document.getElementById("valFriction").textContent = c.coulombFriction;
+
+        document.getElementById("inAbsEnabled").checked = !!(c.abs && c.abs.enabled);
+        document.getElementById("inAbsFreq").value = c.abs.frequency;
+        document.getElementById("valAbsFreq").textContent = c.abs.frequency + " Hz";
+        document.getElementById("inAbsAmp").value = c.abs.amplitude;
+        document.getElementById("valAbsAmp").textContent = c.abs.amplitude;
+        document.getElementById("inAbsPattern").value = String(c.abs.pattern);
+        document.getElementById("inAbsMode").value = String(c.abs.forceOrTravel);
+
+        document.getElementById("inBpEnabled").checked = !!(c.bitePoint && c.bitePoint.enabled);
+        document.getElementById("inBpTrig").value = c.bitePoint.triggerValue;
+        document.getElementById("valBpTrig").textContent = c.bitePoint.triggerValue + " %";
+        document.getElementById("inBpAmp").value = c.bitePoint.amplitude;
+        document.getElementById("valBpAmp").textContent = c.bitePoint.amplitude;
+        document.getElementById("inBpFreq").value = c.bitePoint.frequency;
+        document.getElementById("valBpFreq").textContent = c.bitePoint.frequency + " Hz";
+
+        if (c.joystickMapping) {
+          document.getElementById("inJoySource").value = c.joystickMapping.travelAsOutput ? "1" : "0";
+          document.getElementById("inMaxGameOut").value = c.joystickMapping.maxGameOutput;
+          document.getElementById("valMaxGameOut").textContent = c.joystickMapping.maxGameOutput + " %";
+        }
+      }
+
+      function collectConfigFromInputs() {
+        return {
+          maxForce: parseFloat(document.getElementById("inMaxForce").value),
+          preloadForce: parseFloat(document.getElementById("inPreload").value),
+          pedalStartPosition: parseInt(document.getElementById("inStartPos").value, 10),
+          pedalEndPosition: parseInt(document.getElementById("inEndPos").value, 10),
+          virtualPedalDamping: parseInt(document.getElementById("inDamping").value, 10),
+          dampingProgression: parseInt(document.getElementById("inDampProg").value, 10),
+          coulombFriction: parseInt(document.getElementById("inFriction").value, 10),
+          curve: currentConfig ? currentConfig.curve : undefined,
+          abs: {
+            enabled: document.getElementById("inAbsEnabled").checked,
+            frequency: parseInt(document.getElementById("inAbsFreq").value, 10),
+            amplitude: parseInt(document.getElementById("inAbsAmp").value, 10),
+            pattern: parseInt(document.getElementById("inAbsPattern").value, 10),
+            forceOrTravel: parseInt(document.getElementById("inAbsMode").value, 10)
+          },
+          bitePoint: {
+            enabled: document.getElementById("inBpEnabled").checked,
+            triggerValue: parseInt(document.getElementById("inBpTrig").value, 10),
+            amplitude: parseInt(document.getElementById("inBpAmp").value, 10),
+            frequency: parseInt(document.getElementById("inBpFreq").value, 10)
+          },
+          joystickMapping: {
+            travelAsOutput: document.getElementById("inJoySource").value === "1",
+            maxGameOutput: parseInt(document.getElementById("inMaxGameOut").value, 10),
+            count: currentConfig && currentConfig.joystickMapping ? currentConfig.joystickMapping.count : 6,
+            orig: currentConfig && currentConfig.joystickMapping ? currentConfig.joystickMapping.orig : undefined,
+            mapped: currentConfig && currentConfig.joystickMapping ? currentConfig.joystickMapping.mapped : undefined
+          }
+        };
+      }
+
+      function scheduleLiveSend() {
+        if (!currentConfig) return;
+        const payload = collectConfigFromInputs();
+        populateConfigInputs(payload);
+        clearTimeout(sendTimer);
+        sendTimer = setTimeout(() => postConfig(activeTunePedal, payload), 60);
+      }
+
+      [
+        "inMaxForce", "inPreload", "inStartPos", "inEndPos",
+        "inDamping", "inDampProg", "inFriction",
+        "inAbsEnabled", "inAbsFreq", "inAbsAmp", "inAbsPattern", "inAbsMode",
+        "inBpEnabled", "inBpTrig", "inBpAmp", "inBpFreq",
+        "inJoySource", "inMaxGameOut"
+      ].forEach(id => {
+        document.getElementById(id).addEventListener("input", scheduleLiveSend);
+        document.getElementById(id).addEventListener("change", scheduleLiveSend);
+      });
+
+      // Interactive Force-Travel Curve Canvas
+      const curveCanvas = document.getElementById("curveCanvas");
+      const curveCtx = curveCanvas.getContext("2d");
+      const PAD = 34;
+
+      function curveToCanvas(travel, force) {
+        const w = curveCanvas.width - PAD * 2;
+        const h = curveCanvas.height - PAD * 2;
+        return {
+          x: PAD + (travel / 100) * w,
+          y: PAD + (1 - force / 100) * h
+        };
+      }
+
+      function canvasToCurve(cx, cy) {
+        const w = curveCanvas.width - PAD * 2;
+        const h = curveCanvas.height - PAD * 2;
+        return {
+          travel: Math.round(Math.max(0, Math.min(100, ((cx - PAD) / w) * 100))),
+          force: Math.round(Math.max(0, Math.min(100, (1 - (cy - PAD) / h) * 100)))
+        };
+      }
+
+      function drawCurve() {
+        const ctx = curveCtx;
+        const W = curveCanvas.width;
+        const H = curveCanvas.height;
+        ctx.clearRect(0, 0, W, H);
+
+        // Grid
+        ctx.strokeStyle = "#222b3a";
+        ctx.lineWidth = 1;
+        ctx.fillStyle = "#8b9bb4";
+        ctx.font = "11px sans-serif";
+        for (let p = 0; p <= 100; p += 20) {
+          const pt = curveToCanvas(p, p);
+          ctx.beginPath(); ctx.moveTo(pt.x, PAD); ctx.lineTo(pt.x, H - PAD); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(PAD, pt.y); ctx.lineTo(W - PAD, pt.y); ctx.stroke();
+          ctx.fillText(p + "%", pt.x - 10, H - 12);
+          ctx.fillText(p + "%", 4, pt.y + 4);
+        }
+
+        if (!currentConfig || !currentConfig.curve) return;
+        const count = Math.max(2, Math.min(11, currentConfig.curve.count || 6));
+        document.getElementById("curveCountBadge").textContent = count + " / 11 pts";
+        document.getElementById("btnCurveAdd").disabled = count >= 11;
+        document.getElementById("btnCurveRemove").disabled = count <= 2;
+        const tArr = currentConfig.curve.travel;
+        const fArr = currentConfig.curve.force;
+
+        // Line
+        ctx.strokeStyle = PEDAL_COLORS[activeTunePedal];
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (let i = 0; i < count; i++) {
+          const pt = curveToCanvas(tArr[i], fArr[i]);
+          if (i === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.stroke();
+
+        // Control points
+        for (let i = 0; i < count; i++) {
+          const pt = curveToCanvas(tArr[i], fArr[i]);
+          if (i === selectedIdx) {
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 10, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.fillStyle = (i === draggingIdx || i === selectedIdx) ? "#ffffff" : PEDAL_COLORS[activeTunePedal];
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#0f1218";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+
+      function getCanvasPos(ev) {
+        const rect = curveCanvas.getBoundingClientRect();
+        const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+        const clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+        return {
+          x: (clientX - rect.left) * (curveCanvas.width / rect.width),
+          y: (clientY - rect.top) * (curveCanvas.height / rect.height)
+        };
+      }
+
+      function insertCurvePoint(travel, force) {
+        if (!currentConfig || !currentConfig.curve) return -1;
+        const count = Math.max(2, Math.min(11, currentConfig.curve.count || 6));
+        if (count >= 11) {
+          showToast("Maximum 11 control points");
+          return -1;
+        }
+        let t = Math.max(1, Math.min(99, Math.round(travel)));
+        const f = Math.max(0, Math.min(100, Math.round(force)));
+
+        const pts = [];
+        for (let i = 0; i < count; i++) {
+          pts.push({ t: currentConfig.curve.travel[i], f: currentConfig.curve.force[i] });
+        }
+        while (pts.some(p => p.t === t)) {
+          if (t < 99) t++;
+          else break;
+        }
+        if (pts.some(p => p.t === t)) {
+          t = Math.max(1, Math.round(travel) - 1);
+          while (pts.some(p => p.t === t) && t > 1) t--;
+        }
+        if (pts.some(p => p.t === t)) {
+          showToast("No space to insert point");
+          return -1;
+        }
+
+        pts.push({ t, f });
+        pts.sort((a, b) => a.t - b.t);
+        const newIdx = pts.findIndex(p => p.t === t);
+        const newCount = pts.length;
+        for (let i = 0; i < 11; i++) {
+          currentConfig.curve.travel[i] = i < newCount ? pts[i].t : 0;
+          currentConfig.curve.force[i] = i < newCount ? pts[i].f : 0;
+        }
+        currentConfig.curve.count = newCount;
+        drawCurve();
+        scheduleLiveSend();
+        return newIdx;
+      }
+
+      function removeCurvePoint(idx) {
+        if (!currentConfig || !currentConfig.curve) return;
+        const count = Math.max(2, Math.min(11, currentConfig.curve.count || 6));
+        if (count <= 2) {
+          showToast("Minimum 2 control points");
+          return;
+        }
+        if (idx <= 0 || idx >= count - 1) {
+          idx = count - 2;
+        }
+        const pts = [];
+        for (let i = 0; i < count; i++) {
+          if (i !== idx) pts.push({ t: currentConfig.curve.travel[i], f: currentConfig.curve.force[i] });
+        }
+        const newCount = pts.length;
+        for (let i = 0; i < 11; i++) {
+          currentConfig.curve.travel[i] = i < newCount ? pts[i].t : 0;
+          currentConfig.curve.force[i] = i < newCount ? pts[i].f : 0;
+        }
+        currentConfig.curve.count = newCount;
+        selectedIdx = -1;
+        draggingIdx = -1;
+        drawCurve();
+        scheduleLiveSend();
+      }
+
+      document.getElementById("btnCurveAdd").addEventListener("click", () => {
+        if (!currentConfig || !currentConfig.curve) return;
+        const count = Math.max(2, Math.min(11, currentConfig.curve.count || 6));
+        let bestGap = -1, midT = 50, midF = 50;
+        for (let i = 0; i < count - 1; i++) {
+          const gap = currentConfig.curve.travel[i + 1] - currentConfig.curve.travel[i];
+          if (gap > bestGap) {
+            bestGap = gap;
+            midT = Math.round((currentConfig.curve.travel[i] + currentConfig.curve.travel[i + 1]) / 2);
+            midF = Math.round((currentConfig.curve.force[i] + currentConfig.curve.force[i + 1]) / 2);
+          }
+        }
+        insertCurvePoint(midT, midF);
+      });
+
+      document.getElementById("btnCurveRemove").addEventListener("click", () => {
+        if (!currentConfig || !currentConfig.curve) return;
+        const count = Math.max(2, Math.min(11, currentConfig.curve.count || 6));
+        const targetIdx = (selectedIdx > 0 && selectedIdx < count - 1) ? selectedIdx : (count - 2);
+        removeCurvePoint(targetIdx);
+      });
+
+      function onCurveDown(ev) {
+        if (ev.button === 2) return;
+        if (ev.type === "touchstart") ev.preventDefault();
+        if (!currentConfig || !currentConfig.curve) return;
+        const pos = getCanvasPos(ev);
+        const count = Math.max(2, Math.min(11, currentConfig.curve.count || 6));
+        let best = -1, bestDist = 22;
+        for (let i = 0; i < count; i++) {
+          const pt = curveToCanvas(currentConfig.curve.travel[i], currentConfig.curve.force[i]);
+          const d = Math.hypot(pt.x - pos.x, pt.y - pos.y);
+          if (d < bestDist) { bestDist = d; best = i; }
+        }
+        if (best >= 0) {
+          const now = Date.now();
+          if (best === lastTapIdx && (now - lastTapTime) < 320 && best > 0 && best < count - 1) {
+            lastTapIdx = -1;
+            lastTapTime = 0;
+            removeCurvePoint(best);
+            return;
+          }
+          lastTapIdx = best;
+          lastTapTime = now;
+          selectedIdx = best;
+          draggingIdx = best;
+          drawCurve();
+        } else if (pos.x >= PAD && pos.x <= curveCanvas.width - PAD && pos.y >= PAD && pos.y <= curveCanvas.height - PAD) {
+          const val = canvasToCurve(pos.x, pos.y);
+          const inserted = insertCurvePoint(val.travel, val.force);
+          if (inserted >= 0) {
+            selectedIdx = inserted;
+            draggingIdx = inserted;
+          }
+        }
+      }
+
+      curveCanvas.addEventListener("contextmenu", (ev) => {
+        ev.preventDefault();
+        if (!currentConfig || !currentConfig.curve) return;
+        const pos = getCanvasPos(ev);
+        const count = Math.max(2, Math.min(11, currentConfig.curve.count || 6));
+        let best = -1, bestDist = 18;
+        for (let i = 1; i < count - 1; i++) {
+          const pt = curveToCanvas(currentConfig.curve.travel[i], currentConfig.curve.force[i]);
+          const d = Math.hypot(pt.x - pos.x, pt.y - pos.y);
+          if (d < bestDist) { bestDist = d; best = i; }
+        }
+        if (best > 0) removeCurvePoint(best);
+      });
+
+      function onCurveMove(ev) {
+        if (draggingIdx < 0 || !currentConfig || !currentConfig.curve) return;
+        ev.preventDefault();
+        const pos = getCanvasPos(ev);
+        const val = canvasToCurve(pos.x, pos.y);
+        const count = Math.max(2, Math.min(11, currentConfig.curve.count || 6));
+
+        // Keep travel monotonic between neighbors, endpoints pinned at 0 and 100
+        if (draggingIdx === 0) val.travel = 0;
+        else if (draggingIdx === count - 1) val.travel = 100;
+        else {
+          const minT = currentConfig.curve.travel[draggingIdx - 1] + 1;
+          const maxT = currentConfig.curve.travel[draggingIdx + 1] - 1;
+          val.travel = Math.max(minT, Math.min(maxT, val.travel));
+        }
+
+        currentConfig.curve.travel[draggingIdx] = val.travel;
+        currentConfig.curve.force[draggingIdx] = val.force;
+        drawCurve();
+        scheduleLiveSend();
+      }
+
+      function onCurveUp() {
+        if (draggingIdx >= 0) {
+          draggingIdx = -1;
+          drawCurve();
+        }
+      }
+
+      curveCanvas.addEventListener("mousedown", onCurveDown);
+      window.addEventListener("mousemove", onCurveMove);
+      window.addEventListener("mouseup", onCurveUp);
+      curveCanvas.addEventListener("touchstart", onCurveDown, { passive: false });
+      window.addEventListener("touchmove", onCurveMove, { passive: false });
+      window.addEventListener("touchend", onCurveUp);
+
+      // Interactive Joystick Mapping Canvas
+      const joyCanvas = document.getElementById("joyCanvas");
+      const joyCtx = joyCanvas.getContext("2d");
+      let joyDraggingIdx = -1;
+      let joySelectedIdx = -1;
+      let joyLastTapIdx = -1;
+      let joyLastTapTime = 0;
+
+      function joyToCanvas(orig, mapped) {
+        const w = joyCanvas.width - PAD * 2;
+        const h = joyCanvas.height - PAD * 2;
+        return { x: PAD + (orig / 100) * w, y: PAD + (1 - mapped / 100) * h };
+      }
+
+      function canvasToJoy(cx, cy) {
+        const w = joyCanvas.width - PAD * 2;
+        const h = joyCanvas.height - PAD * 2;
+        return {
+          orig: Math.round(Math.max(0, Math.min(100, ((cx - PAD) / w) * 100))),
+          mapped: Math.round(Math.max(0, Math.min(100, (1 - (cy - PAD) / h) * 100)))
+        };
+      }
+
+      function drawJoyCurve() {
+        const ctx = joyCtx;
+        const W = joyCanvas.width;
+        const H = joyCanvas.height;
+        ctx.clearRect(0, 0, W, H);
+
+        ctx.strokeStyle = "#222b3a";
+        ctx.lineWidth = 1;
+        ctx.fillStyle = "#8b9bb4";
+        ctx.font = "11px sans-serif";
+        for (let p = 0; p <= 100; p += 20) {
+          const pt = joyToCanvas(p, p);
+          ctx.beginPath(); ctx.moveTo(pt.x, PAD); ctx.lineTo(pt.x, H - PAD); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(PAD, pt.y); ctx.lineTo(W - PAD, pt.y); ctx.stroke();
+          ctx.fillText(p + "%", pt.x - 10, H - 12);
+          ctx.fillText(p + "%", 4, pt.y + 4);
+        }
+
+        if (!currentConfig || !currentConfig.joystickMapping) return;
+        const jm = currentConfig.joystickMapping;
+        const count = Math.max(2, Math.min(11, jm.count || 6));
+        document.getElementById("joyCountBadge").textContent = count + " / 11 pts";
+        document.getElementById("btnJoyAdd").disabled = count >= 11;
+        document.getElementById("btnJoyRemove").disabled = count <= 2;
+
+        ctx.strokeStyle = PEDAL_COLORS[activeTunePedal];
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (let i = 0; i < count; i++) {
+          const pt = joyToCanvas(jm.orig[i], jm.mapped[i]);
+          if (i === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.stroke();
+
+        for (let i = 0; i < count; i++) {
+          const pt = joyToCanvas(jm.orig[i], jm.mapped[i]);
+          if (i === joySelectedIdx) {
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 10, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.fillStyle = (i === joyDraggingIdx || i === joySelectedIdx) ? "#ffffff" : PEDAL_COLORS[activeTunePedal];
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#0f1218";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+
+      function insertJoyPoint(orig, mapped) {
+        if (!currentConfig || !currentConfig.joystickMapping) return -1;
+        const jm = currentConfig.joystickMapping;
+        const count = Math.max(2, Math.min(11, jm.count || 6));
+        if (count >= 11) { showToast("Maximum 11 control points"); return -1; }
+        let x = Math.max(1, Math.min(99, Math.round(orig)));
+        const y = Math.max(0, Math.min(100, Math.round(mapped)));
+        const pts = [];
+        for (let i = 0; i < count; i++) pts.push({ x: jm.orig[i], y: jm.mapped[i] });
+        while (pts.some(p => p.x === x) && x < 99) x++;
+        if (pts.some(p => p.x === x)) {
+          x = Math.max(1, Math.round(orig) - 1);
+          while (pts.some(p => p.x === x) && x > 1) x--;
+        }
+        if (pts.some(p => p.x === x)) { showToast("No space to insert point"); return -1; }
+        pts.push({ x, y });
+        pts.sort((a, b) => a.x - b.x);
+        const newIdx = pts.findIndex(p => p.x === x);
+        const newCount = pts.length;
+        for (let i = 0; i < 11; i++) {
+          jm.orig[i] = i < newCount ? pts[i].x : 0;
+          jm.mapped[i] = i < newCount ? pts[i].y : 0;
+        }
+        jm.count = newCount;
+        drawJoyCurve();
+        scheduleLiveSend();
+        return newIdx;
+      }
+
+      function removeJoyPoint(idx) {
+        if (!currentConfig || !currentConfig.joystickMapping) return;
+        const jm = currentConfig.joystickMapping;
+        const count = Math.max(2, Math.min(11, jm.count || 6));
+        if (count <= 2) { showToast("Minimum 2 control points"); return; }
+        if (idx <= 0 || idx >= count - 1) idx = count - 2;
+        const pts = [];
+        for (let i = 0; i < count; i++) {
+          if (i !== idx) pts.push({ x: jm.orig[i], y: jm.mapped[i] });
+        }
+        const newCount = pts.length;
+        for (let i = 0; i < 11; i++) {
+          jm.orig[i] = i < newCount ? pts[i].x : 0;
+          jm.mapped[i] = i < newCount ? pts[i].y : 0;
+        }
+        jm.count = newCount;
+        joySelectedIdx = -1;
+        joyDraggingIdx = -1;
+        drawJoyCurve();
+        scheduleLiveSend();
+      }
+
+      document.getElementById("btnJoyAdd").addEventListener("click", () => {
+        if (!currentConfig || !currentConfig.joystickMapping) return;
+        const jm = currentConfig.joystickMapping;
+        const count = Math.max(2, Math.min(11, jm.count || 6));
+        let bestGap = -1, midX = 50, midY = 50;
+        for (let i = 0; i < count - 1; i++) {
+          const gap = jm.orig[i + 1] - jm.orig[i];
+          if (gap > bestGap) {
+            bestGap = gap;
+            midX = Math.round((jm.orig[i] + jm.orig[i + 1]) / 2);
+            midY = Math.round((jm.mapped[i] + jm.mapped[i + 1]) / 2);
+          }
+        }
+        insertJoyPoint(midX, midY);
+      });
+
+      document.getElementById("btnJoyRemove").addEventListener("click", () => {
+        if (!currentConfig || !currentConfig.joystickMapping) return;
+        const count = Math.max(2, Math.min(11, currentConfig.joystickMapping.count || 6));
+        const targetIdx = (joySelectedIdx > 0 && joySelectedIdx < count - 1) ? joySelectedIdx : (count - 2);
+        removeJoyPoint(targetIdx);
+      });
+
+      function getJoyCanvasPos(ev) {
+        const rect = joyCanvas.getBoundingClientRect();
+        const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+        const clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+        return {
+          x: (clientX - rect.left) * (joyCanvas.width / rect.width),
+          y: (clientY - rect.top) * (joyCanvas.height / rect.height)
+        };
+      }
+
+      function onJoyDown(ev) {
+        if (ev.button === 2) return;
+        if (ev.type === "touchstart") ev.preventDefault();
+        if (!currentConfig || !currentConfig.joystickMapping) return;
+        const jm = currentConfig.joystickMapping;
+        const pos = getJoyCanvasPos(ev);
+        const count = Math.max(2, Math.min(11, jm.count || 6));
+        let best = -1, bestDist = 22;
+        for (let i = 0; i < count; i++) {
+          const pt = joyToCanvas(jm.orig[i], jm.mapped[i]);
+          const d = Math.hypot(pt.x - pos.x, pt.y - pos.y);
+          if (d < bestDist) { bestDist = d; best = i; }
+        }
+        if (best >= 0) {
+          const now = Date.now();
+          if (best === joyLastTapIdx && (now - joyLastTapTime) < 320 && best > 0 && best < count - 1) {
+            joyLastTapIdx = -1;
+            joyLastTapTime = 0;
+            removeJoyPoint(best);
+            return;
+          }
+          joyLastTapIdx = best;
+          joyLastTapTime = now;
+          joySelectedIdx = best;
+          joyDraggingIdx = best;
+          drawJoyCurve();
+        } else if (pos.x >= PAD && pos.x <= joyCanvas.width - PAD && pos.y >= PAD && pos.y <= joyCanvas.height - PAD) {
+          const val = canvasToJoy(pos.x, pos.y);
+          const inserted = insertJoyPoint(val.orig, val.mapped);
+          if (inserted >= 0) {
+            joySelectedIdx = inserted;
+            joyDraggingIdx = inserted;
+          }
+        }
+      }
+
+      function onJoyMove(ev) {
+        if (joyDraggingIdx < 0 || !currentConfig || !currentConfig.joystickMapping) return;
+        ev.preventDefault();
+        const jm = currentConfig.joystickMapping;
+        const pos = getJoyCanvasPos(ev);
+        const val = canvasToJoy(pos.x, pos.y);
+        const count = Math.max(2, Math.min(11, jm.count || 6));
+        if (joyDraggingIdx === 0) val.orig = 0;
+        else if (joyDraggingIdx === count - 1) val.orig = 100;
+        else {
+          const minX = jm.orig[joyDraggingIdx - 1] + 1;
+          const maxX = jm.orig[joyDraggingIdx + 1] - 1;
+          val.orig = Math.max(minX, Math.min(maxX, val.orig));
+        }
+        jm.orig[joyDraggingIdx] = val.orig;
+        jm.mapped[joyDraggingIdx] = val.mapped;
+        drawJoyCurve();
+        scheduleLiveSend();
+      }
+
+      function onJoyUp() {
+        if (joyDraggingIdx >= 0) {
+          joyDraggingIdx = -1;
+          drawJoyCurve();
+        }
+      }
+
+      joyCanvas.addEventListener("contextmenu", (ev) => {
+        ev.preventDefault();
+        if (!currentConfig || !currentConfig.joystickMapping) return;
+        const jm = currentConfig.joystickMapping;
+        const pos = getJoyCanvasPos(ev);
+        const count = Math.max(2, Math.min(11, jm.count || 6));
+        let best = -1, bestDist = 22;
+        for (let i = 1; i < count - 1; i++) {
+          const pt = joyToCanvas(jm.orig[i], jm.mapped[i]);
+          const d = Math.hypot(pt.x - pos.x, pt.y - pos.y);
+          if (d < bestDist) { bestDist = d; best = i; }
+        }
+        if (best > 0) removeJoyPoint(best);
+      });
+      joyCanvas.addEventListener("mousedown", onJoyDown);
+      window.addEventListener("mousemove", onJoyMove);
+      window.addEventListener("mouseup", onJoyUp);
+      joyCanvas.addEventListener("touchstart", onJoyDown, { passive: false });
+      window.addEventListener("touchmove", onJoyMove, { passive: false });
+      window.addEventListener("touchend", onJoyUp);
+
+      // Live Plot Canvas
+      const plotCanvas = document.getElementById("plotCanvas");
+      const plotCtx = plotCanvas.getContext("2d");
+      let plotDirty = false;
+      let scriptsKey = "";
+
+      function num(v) {
+        return typeof v === "number" && Number.isFinite(v) ? v : 0;
+      }
+
+      function drawPlot() {
+        const tab = document.getElementById("tab-scripts");
+        if (!tab || !tab.classList.contains("active")) return;
+
+        const ctx = plotCtx;
+        const W = plotCanvas.width;
+        const H = plotCanvas.height;
+        ctx.clearRect(0, 0, W, H);
+
+        ctx.strokeStyle = "#222b3a";
+        ctx.lineWidth = 1;
+        for (let p = 0; p <= 100; p += 25) {
+          const y = H - (p / 100) * (H - 16) - 8;
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+        }
+
+        for (let p = 0; p < 3; p++) {
+          const arr = plotHistory[p];
+          if (arr.length < 2) continue;
+          ctx.strokeStyle = PEDAL_COLORS[p];
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let i = 0; i < arr.length; i++) {
+            const x = (i / (MAX_PLOT_POINTS - 1)) * W;
+            const y = H - (Math.max(0, Math.min(100, num(arr[i]))) / 100) * (H - 16) - 8;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+      }
+
+      function plotLoop() {
+        if (plotDirty) {
+          plotDirty = false;
+          drawPlot();
+        }
+        requestAnimationFrame(plotLoop);
+      }
+      requestAnimationFrame(plotLoop);
+
+      function applyStateUpdate(state) {
+        latestState = state;
+        document.getElementById("hdrProfile").textContent = state.currentProfile || "-";
+        document.getElementById("hdrRudder").style.display = state.rudderMode ? "inline-flex" : "none";
+        document.getElementById("wpfNotice").style.display = state.wpfReady ? "none" : "block";
+
+        if (state.bridge) {
+          const b = state.bridge;
+          const bConnEl = document.getElementById("bConn");
+          bConnEl.textContent = b.connectionStatus || "Disconnected";
+          bConnEl.style.color = b.connected ? "var(--accent-2)" : "var(--muted)";
+          bConnEl.style.borderColor = b.connected ? "rgba(34, 197, 94, 0.45)" : "var(--border)";
+          document.getElementById("bDap").textContent = b.dapProtocol != null ? b.dapProtocol : "-";
+          document.getElementById("bVer").textContent = b.bridgeVersion || "No data";
+          document.getElementById("bPlugin").textContent = b.pluginVersion || "-";
+          document.getElementById("hdrPlugin").textContent = b.pluginVersion || "-";
+          document.getElementById("bHid").textContent = (b.hidRxRateHz || 0) + " / " + (b.hidTxRateHz || 0) + " Hz";
+        }
+
+        if (state.pedals) {
+          state.pedals.forEach((p, i) => {
+            const connEl = document.getElementById("pConn-" + i);
+            connEl.textContent = p.connectionStatus || "Disconnected";
+            connEl.style.color = p.connected ? "var(--accent-2)" : "var(--muted)";
+            connEl.style.borderColor = p.connected ? "rgba(34, 197, 94, 0.45)" : "var(--border)";
+            const travel = num(p.travelPercent);
+            const forceKg = num(p.forceKg);
+            const forcePct = num(p.forcePercent);
+            const angle = num(p.angleDeg);
+            document.getElementById("pTravel-" + i).textContent = travel.toFixed(1) + " %";
+            document.getElementById("pTravelBar-" + i).style.width = Math.max(0, Math.min(100, travel)) + "%";
+            document.getElementById("pForce-" + i).textContent = forceKg.toFixed(1) + " kg (" + forcePct.toFixed(1) + " %)";
+            document.getElementById("pForceBar-" + i).style.width = Math.max(0, Math.min(100, forcePct)) + "%";
+            document.getElementById("pAngle-" + i).textContent = angle.toFixed(1) + "°";
+            const servoEl = document.getElementById("pServo-" + i);
+            servoEl.textContent = p.servoState || "Servo: no connection";
+            servoEl.style.color = p.servoLevel === "ok" ? "var(--accent-2)" : (p.servoLevel === "error" ? "var(--danger)" : "var(--muted)");
+            document.getElementById("pDap-" + i).textContent = p.dapProtocol != null ? p.dapProtocol : "-";
+            document.getElementById("pVer-" + i).textContent = p.pedalVersion || "No data";
+            document.getElementById("pCfg-" + i).textContent = (p.configEditing || "-") + (p.modified ? " *" : "");
+            const cfgSel = document.getElementById("pCfgSel-" + i);
+            if (cfgSel && document.activeElement !== cfgSel && p.configEditing) {
+              const matchOpt = Array.from(cfgSel.options).find(o => o.dataset && o.dataset.name === p.configEditing);
+              if (matchOpt && cfgSel.value !== matchOpt.value) cfgSel.value = matchOpt.value;
+            }
+            if (i === activeTunePedal) {
+              const tuneSel = document.getElementById("tuneConfigSelect");
+              if (tuneSel && document.activeElement !== tuneSel && p.configEditing) {
+                const matchOpt = Array.from(tuneSel.options).find(o => o.dataset && o.dataset.name === p.configEditing);
+                if (matchOpt && tuneSel.value !== matchOpt.value) tuneSel.value = matchOpt.value;
+              }
+            }
+            document.getElementById("pAbs-" + i).checked = !!p.absEnabled;
+            document.getElementById("pBp-" + i).checked = !!p.bitePointEnabled;
+
+            plotHistory[i].push(travel);
+            if (plotHistory[i].length > MAX_PLOT_POINTS) plotHistory[i].shift();
+          });
+          plotDirty = true;
+        }
+
+        if (state.scripts) {
+          renderScriptsTable(state.scripts);
+        }
+      }
+
+      function renderScriptsTable(scriptsByPedal) {
+        const badge = document.getElementById("scriptsPedalBadge");
+        if (badge) {
+          badge.textContent = PEDAL_NAMES[activeTunePedal];
+          badge.style.color = PEDAL_COLORS[activeTunePedal];
+        }
+
+        const tbody = document.getElementById("scriptsTableBody");
+        const group = (scriptsByPedal || []).find(g => g.pedal === activeTunePedal);
+        const slots = group && group.slots ? group.slots : [];
+
+        const keyParts = slots.map(slot => activeTunePedal + ":" + slot.index + ":" + slot.name + ":" + slot.language);
+        const newKey = activeTunePedal + "|" + keyParts.join("|");
+
+        if (newKey !== scriptsKey) {
+          scriptsKey = newKey;
+          let html = "";
+          slots.forEach(slot => {
+            const rowId = `sr-${activeTunePedal}-${slot.index}`;
+            html += `<tr id="${rowId}">
+              <td>${escapeHtml(slot.name)}</td>
+              <td>${escapeHtml(slot.language)}</td>
+              <td id="${rowId}-g">${num(slot.gain).toFixed(2)}</td>
+              <td id="${rowId}-o">${num(slot.lastOutput).toFixed(3)}</td>
+              <td><input id="${rowId}-e" type="checkbox" ${slot.enabled ? "checked" : ""} onchange="window.__toggleScript(${activeTunePedal},${slot.index},this.checked)" /></td>
+            </tr>`;
+          });
+          if (!html) {
+            html = `<tr><td colspan="5" style="color:var(--muted);">No scripts mounted on ${PEDAL_NAMES[activeTunePedal]}.</td></tr>`;
+          }
+          tbody.innerHTML = html;
+          return;
+        }
+
+        slots.forEach(slot => {
+          const rowId = `sr-${activeTunePedal}-${slot.index}`;
+          const gEl = document.getElementById(rowId + "-g");
+          const oEl = document.getElementById(rowId + "-o");
+          const eEl = document.getElementById(rowId + "-e");
+          if (gEl) gEl.textContent = num(slot.gain).toFixed(2);
+          if (oEl) oEl.textContent = num(slot.lastOutput).toFixed(3);
+          if (eEl && eEl.checked !== !!slot.enabled) eEl.checked = !!slot.enabled;
+        });
+      }
+
+      window.__toggleScript = async function (pedal, index, enabled) {
+        await fetch("/api/scripts/toggle", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pedal, index, enabled })
+        });
+      };
+
+      function escapeHtml(s) {
+        return String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      }
+
+      function setWsStatus(cls, text) {
+        const dot = document.getElementById("wsDot");
+        dot.className = "dot " + cls;
+        document.getElementById("wsText").textContent = text;
+      }
+
+      function connectWs() {
+        const proto = location.protocol === "https:" ? "wss:" : "ws:";
+        try {
+          ws = new WebSocket(proto + "//" + location.host + "/ws");
+        } catch {
+          startPolling();
+          return;
+        }
+
+        ws.onopen = () => {
+          setWsStatus("ok", "WS Live");
+          stopPolling();
+        };
+        ws.onmessage = (ev) => {
+          try {
+            applyStateUpdate(JSON.parse(ev.data));
+          } catch { }
+        };
+        ws.onclose = () => {
+          setWsStatus("warn", "Polling");
+          startPolling();
+          setTimeout(connectWs, 3000);
+        };
+        ws.onerror = () => {
+          try { ws.close(); } catch { }
+        };
+      }
+
+      function startPolling() {
+        if (pollTimer) return;
+        pollTimer = setInterval(async () => {
+          try {
+            const res = await fetch("/api/state");
+            if (res.ok) applyStateUpdate(await res.json());
+          } catch {
+            setWsStatus("", "Disconnected");
+          }
+        }, 250);
+      }
+
+      function stopPolling() {
+        if (pollTimer) {
+          clearInterval(pollTimer);
+          pollTimer = null;
+        }
+      }
+
+      // Initial boot
+      loadProfiles();
+      loadConfigs();
+      fetch("/api/state").then(r => r.json()).then(applyStateUpdate).catch(() => { });
+      connectWs();
+    })();
+  </script>
+</body>
+</html>

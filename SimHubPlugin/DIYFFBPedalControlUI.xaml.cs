@@ -82,7 +82,8 @@ namespace DiyFfbPedal
         public uint indexOfSelectedPedal_u = 1;
         public uint profile_select = 0;
         public DIY_FFB_Pedal Plugin { get; }
-        public DAP_config_st[] dap_config_st = new DAP_config_st[3];
+        private DAP_config_st[] _fallbackDapConfigSt = new DAP_config_st[3];
+        public DAP_config_st[] dap_config_st => Plugin != null ? Plugin.dap_config_st : _fallbackDapConfigSt;
         public DAP_config_st dap_config_st_rudder;
 
 
@@ -292,8 +293,10 @@ namespace DiyFfbPedal
             }
             for (uint pedalIdx = 0; pedalIdx < 3; pedalIdx++)
             {
-                DAP_config_set_default(pedalIdx);
-
+                if (plugin == null || plugin.dap_config_initialized == null || !plugin.dap_config_initialized[pedalIdx])
+                {
+                    DAP_config_set_default(pedalIdx);
+                }
             }
 
             if (plugin?.Settings != null && plugin.Settings.ActiveWifiChannel >= 1 && plugin.Settings.ActiveWifiChannel <= 14)

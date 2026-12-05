@@ -186,10 +186,7 @@ namespace DiyFfbPedal
                     {
                         DAP_config_st tmpConfig = _plugin.ConfigService.ReadConfig(tmpProfile.ConfigPath[i]);
                         if (_plugin.HardwareGuard != null) tmpConfig = _plugin.HardwareGuard.Protect(i, tmpConfig);
-                        if (_plugin.wpfHandle != null)
-                        {
-                            _plugin.wpfHandle.dap_config_st[i] = tmpConfig;
-                        }
+                        _plugin.dap_config_st[i] = tmpConfig;
                         _plugin.SendConfigWithoutSaveToEEPROM(tmpConfig, (byte)i);
                         var matchedConfig = _plugin.ConfigService.ConfigList.FirstOrDefault(item =>
                             string.Equals(item.FullPath, tmpProfile.ConfigPath[i], StringComparison.OrdinalIgnoreCase));

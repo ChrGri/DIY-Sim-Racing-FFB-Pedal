@@ -105,10 +105,13 @@ namespace DiyFfbPedal
         public HardwareGuardService HardwareGuard;
         public ServoService ServoService;
         public HidDeviceController BridgeHidService;
+        public WebApiServer WebServer { get; private set; }
         // user effect scripts streamed as offset samples to the pedals
         public EffectPipelineEngine EffectPipelines;
         public string currentGame= null;
         public PedalStatus PedalStatusInstance = new PedalStatus();
+        public DAP_config_st[] dap_config_st = new DAP_config_st[3];
+        public bool[] dap_config_initialized = new bool[3];
         //public vJoyInterfaceWrap.vJoy joystick;
 
         //effect trigger timer
@@ -1202,6 +1205,7 @@ namespace DiyFfbPedal
             }
             // Save settings
             this.SaveCommonSettings("GeneralSettings", Settings);
+            try { WebServer?.Dispose(); } catch { }
             BridgeHidService.Dispose();
             // close serial communication
             if (wpfHandle != null)
@@ -1321,8 +1325,28 @@ namespace DiyFfbPedal
             HardwareGuard = new HardwareGuardService(this);
             ServoService = new ServoService(this);
             BridgeHidService = new HidDeviceController(Constants.VendorId, Constants.BridgePid, Constants.TargetUsagePage);
+            try
+            {
+                WebServer = new WebApiServer(this);
+                WebServer.Start();
+            }
+            catch (Exception ex)
+            {
+                SimHub.Logging.Current.Warn("Failed to start WebApiServer: " + ex.Message);
+            }
             EnsureFolderExistsAndProcess();
             DefaultConfigInitializing();
+            for (uint pedalIdx = 0; pedalIdx < 3; pedalIdx++)
+            {
+                dap_config_st[pedalIdx] = DefaultConfig;
+                dap_config_st[pedalIdx].payloadPedalConfig_.pedal_type = (byte)pedalIdx;
+                dap_config_st[pedalIdx].payloadHeader_.PedalTag = (byte)pedalIdx;
+                if (HardwareGuard != null)
+                {
+                    dap_config_st[pedalIdx] = HardwareGuard.Protect((int)pedalIdx, dap_config_st[pedalIdx], notify: false);
+                }
+                dap_config_initialized[pedalIdx] = true;
+            }
             DefaultProfile = new DAP_system_profile_cls();
 
             for (uint pedali = 0; pedali < 3; pedali++)

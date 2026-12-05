@@ -193,7 +193,8 @@
     <Compile Include="PluginCallback\PedalIoCallback.cs" />
     <Compile Include="PluginCallback\ConsoleEffectPolicy.cs" />
     <Compile Include="PluginCallback\PluginMiscHelper.cs" />
-    <Compile Include="PluginCallback\ProfileService.cs" />
+    <Compile Include="PluginCallback\ProfileService.cs" />
+    <Compile Include="PluginCallback\WebApiServer.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Properties\Resources.Designer.cs">
       <AutoGen>True</AutoGen>
@@ -621,7 +622,8 @@
       <Generator>TextTemplatingFileGenerator</Generator>
       <LastGenOutput>ServoTunedParameters.cs</LastGenOutput>
     </Content>
-    <EmbeddedResource Include="Resources\espota.exe" />
+    <EmbeddedResource Include="Resources\espota.exe" />
+    <EmbeddedResource Include="Web\index.html" />
     <Content Include="sdkmenuicon.png" />
   </ItemGroup>
   <ItemGroup>

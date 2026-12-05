@@ -1,0 +1,1548 @@
+using DiyFfbPedal.UIFunction;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Sockets;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace DiyFfbPedal
+{
+    /// <summary>
+    /// Built-in lightweight HTTP + WebSocket server over TcpListener that exposes
+    /// a browser-based control UI, SimHub Dash JSON endpoints, and script pipeline
+    /// outputs without requiring Windows http.sys URL ACLs or admin rights.
+    /// </summary>
+    public sealed class WebApiServer : IDisposable
+    {
+        private static readonly string[] PedalNames = new string[3] { "Clutch", "Brake", "Throttle" };
+        private const string WsMagicGuid = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
+        private const int MaxHeaderBytes = 32768;
+        private const int MaxBodyBytes = 1048576;
+
+        private readonly DIY_FFB_Pedal _plugin;
+        private readonly ConcurrentDictionary<Guid, WsClient> _wsClients = new ConcurrentDictionary<Guid, WsClient>();
+        private TcpListener _listener;
+        private CancellationTokenSource _cts;
+        private Task _acceptTask;
+        private Task _broadcastTask;
+        private bool _disposed;
+
+        public int Port { get; private set; }
+        public bool IsRunning { get; private set; }
+
+        public WebApiServer(DIY_FFB_Pedal plugin)
+        {
+            _plugin = plugin ?? throw new ArgumentNullException(nameof(plugin));
+        }
+
+        public void Start()
+        {
+            if (_disposed || IsRunning) return;
+
+            DIYFFBPedalSettings settings = _plugin.Settings;
+            if (settings != null && !settings.WebServerEnabled)
+            {
+                SimHub.Logging.Current.Info("DIY FFB Pedal WebApiServer is disabled in settings.");
+                return;
+            }
+
+            int port = (settings != null && settings.WebServerPort >= 1024 && settings.WebServerPort <= 65535)
+                ? settings.WebServerPort
+                : 8085;
+            bool allowLan = settings == null || !settings.WebServerLocalhostOnly;
+            Port = port;
+
+            if (!TryStartListener(port, allowLan))
+            {
+                return;
+            }
+
+            _cts = new CancellationTokenSource();
+            IsRunning = true;
+            _acceptTask = Task.Run(() => AcceptLoopAsync(_cts.Token));
+            _broadcastTask = Task.Run(() => BroadcastLoopAsync(_cts.Token));
+        }
+
+        private bool TryStartListener(int port, bool allowLan)
+        {
+            IPAddress primaryIp = allowLan ? IPAddress.Any : IPAddress.Loopback;
+            if (TryBind(primaryIp, port))
+            {
+                SimHub.Logging.Current.Info(string.Format("DIY FFB Pedal WebApiServer listening on {0}:{1}", primaryIp, port));
+                return true;
+            }
+
+            if (allowLan && TryBind(IPAddress.Loopback, port))
+            {
+                SimHub.Logging.Current.Warn(string.Format("DIY FFB Pedal WebApiServer fell back to {0}:{1}", IPAddress.Loopback, port));
+                return true;
+            }
+
+            return false;
+        }
+
+        private bool TryBind(IPAddress ip, int port)
+        {
+            TcpListener listener = null;
+            try
+            {
+                listener = new TcpListener(ip, port);
+                listener.Start();
+                _listener = listener;
+                return true;
+            }
+            catch (Exception ex)
+            {
+                SimHub.Logging.Current.Warn(string.Format("DIY FFB Pedal WebApiServer bind failed for {0}:{1}: {2}", ip, port, ex.Message));
+                try { listener?.Stop(); } catch { }
+                return false;
+            }
+        }
+
+        public void Stop()
+        {
+            if (!IsRunning) return;
+            IsRunning = false;
+
+            try { _cts?.Cancel(); } catch { }
+
+            foreach (KeyValuePair<Guid, WsClient> kv in _wsClients.ToArray())
+            {
+                WsClient removed;
+                if (_wsClients.TryRemove(kv.Key, out removed))
+                {
+                    removed.CloseQuietly();
+                }
+            }
+
+            try { _listener?.Stop(); } catch { }
+            _listener = null;
+
+            try { _cts?.Dispose(); } catch { }
+            _cts = null;
+        }
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            Stop();
+        }
+
+        private async Task AcceptLoopAsync(CancellationToken ct)
+        {
+            while (!ct.IsCancellationRequested && _listener != null)
+            {
+                TcpClient client = null;
+                try
+                {
+                    client = await _listener.AcceptTcpClientAsync().ConfigureAwait(false);
+                }
+                catch (ObjectDisposedException)
+                {
+                    break;
+                }
+                catch (SocketException)
+                {
+                    if (ct.IsCancellationRequested) break;
+                    continue;
+                }
+                catch (Exception ex)
+                {
+                    if (!ct.IsCancellationRequested)
+                    {
+                        SimHub.Logging.Current.Warn("WebApiServer accept error: " + ex.Message);
+                    }
+                    continue;
+                }
+
+                if (client != null)
+                {
+                    _ = Task.Run(() => HandleClientAsync(client, ct), ct);
+                }
+            }
+        }
+
+        private async Task HandleClientAsync(TcpClient tcpClient, CancellationToken ct)
+        {
+            bool keepClientOpenForWs = false;
+            try
+            {
+                tcpClient.NoDelay = true;
+                NetworkStream stream = tcpClient.GetStream();
+
+                HttpReq req = await ReadHttpRequestAsync(stream, ct).ConfigureAwait(false);
+                if (req == null)
+                {
+                    return;
+                }
+
+                string upgrade;
+                string wsKey;
+                if (string.Equals(req.Path, "/ws", StringComparison.OrdinalIgnoreCase) &&
+                    req.Headers.TryGetValue("Upgrade", out upgrade) &&
+                    string.Equals(upgrade, "websocket", StringComparison.OrdinalIgnoreCase) &&
+                    req.Headers.TryGetValue("Sec-WebSocket-Key", out wsKey) &&
+                    !string.IsNullOrWhiteSpace(wsKey))
+                {
+                    keepClientOpenForWs = true;
+                    await HandleWebSocketAsync(tcpClient, stream, wsKey.Trim(), ct).ConfigureAwait(false);
+                    return;
+                }
+
+                if (string.Equals(req.Method, "OPTIONS", StringComparison.OrdinalIgnoreCase))
+                {
+                    await WriteHttpResponseAsync(stream, 204, "No Content", "text/plain", new byte[0]).ConfigureAwait(false);
+                    return;
+                }
+
+                if (string.Equals(req.Method, "GET", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (req.Path == "/" || string.Equals(req.Path, "/index.html", StringComparison.OrdinalIgnoreCase))
+                    {
+                        byte[] htmlBytes = Encoding.UTF8.GetBytes(LoadIndexHtml());
+                        await WriteHttpResponseAsync(stream, 200, "OK", "text/html; charset=utf-8", htmlBytes).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/manifest.webmanifest", StringComparison.OrdinalIgnoreCase))
+                    {
+                        byte[] manifestBytes = Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(new
+                        {
+                            name = "Pedal Control Panel",
+                            short_name = "Pedal Control Panel",
+                            start_url = "/",
+                            display = "standalone",
+                            background_color = "#0f1218",
+                            theme_color = "#171c26"
+                        }));
+                        await WriteHttpResponseAsync(stream, 200, "OK", "application/manifest+json; charset=utf-8", manifestBytes).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/state", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await WriteJsonResponseAsync(stream, 200, "OK", BuildStatePayload()).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/config", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleGetConfigAsync(stream, req).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/profiles", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await WriteJsonResponseAsync(stream, 200, "OK", BuildProfilesPayload()).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/configs", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await WriteJsonResponseAsync(stream, 200, "OK", BuildConfigsPayload()).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/scripts/outputs", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await WriteJsonResponseAsync(stream, 200, "OK", BuildScriptsPayload()).ConfigureAwait(false);
+                        return;
+                    }
+                }
+                else if (string.Equals(req.Method, "POST", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (string.Equals(req.Path, "/api/config", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandlePostConfigAsync(stream, req).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/profiles/apply", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleApplyProfileAsync(stream, req.Body).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/configs/apply", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleApplyConfigFileAsync(stream, req.Body).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/scripts/toggle", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleToggleScriptAsync(stream, req.Body).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/pedal/restart", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleRestartPedalAsync(stream, req).ConfigureAwait(false);
+                        return;
+                    }
+                }
+
+                await WriteJsonResponseAsync(stream, 404, "Not Found", new { error = "Not found", path = req.Path }).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                if (!keepClientOpenForWs)
+                {
+                    try
+                    {
+                        NetworkStream stream = tcpClient.GetStream();
+                        await WriteJsonResponseAsync(stream, 500, "Internal Server Error", new { error = ex.Message }).ConfigureAwait(false);
+                    }
+                    catch { }
+                }
+            }
+            finally
+            {
+                if (!keepClientOpenForWs)
+                {
+                    try { tcpClient.Close(); } catch { }
+                }
+            }
+        }
+
+        private async Task HandleWebSocketAsync(TcpClient tcpClient, NetworkStream stream, string wsKey, CancellationToken ct)
+        {
+            string accept;
+            using (SHA1 sha1 = SHA1.Create())
+            {
+                byte[] hash = sha1.ComputeHash(Encoding.ASCII.GetBytes(wsKey + WsMagicGuid));
+                accept = Convert.ToBase64String(hash);
+            }
+
+            string handshake =
+                "HTTP/1.1 101 Switching Protocols\r\n" +
+                "Upgrade: websocket\r\n" +
+                "Connection: Upgrade\r\n" +
+                "Sec-WebSocket-Accept: " + accept + "\r\n\r\n";
+            byte[] handshakeBytes = Encoding.ASCII.GetBytes(handshake);
+            await stream.WriteAsync(handshakeBytes, 0, handshakeBytes.Length, ct).ConfigureAwait(false);
+
+            Guid id = Guid.NewGuid();
+            WsClient client = new WsClient(tcpClient, stream);
+            _wsClients[id] = client;
+
+            try
+            {
+                byte[] header2 = new byte[2];
+                while (!ct.IsCancellationRequested && client.IsOpen)
+                {
+                    if (!await ReadExactAsync(stream, header2, 0, 2, ct).ConfigureAwait(false))
+                        break;
+
+                    byte opcode = (byte)(header2[0] & 0x0F);
+                    bool masked = (header2[1] & 0x80) != 0;
+                    long payloadLen = header2[1] & 0x7F;
+
+                    if (payloadLen == 126)
+                    {
+                        byte[] ext = new byte[2];
+                        if (!await ReadExactAsync(stream, ext, 0, 2, ct).ConfigureAwait(false)) break;
+                        payloadLen = (ext[0] << 8) | ext[1];
+                    }
+                    else if (payloadLen == 127)
+                    {
+                        byte[] ext = new byte[8];
+                        if (!await ReadExactAsync(stream, ext, 0, 8, ct).ConfigureAwait(false)) break;
+                        payloadLen = 0;
+                        for (int i = 0; i < 8; i++) payloadLen = (payloadLen << 8) | ext[i];
+                    }
+
+                    if (payloadLen < 0 || payloadLen > 65536) break;
+
+                    byte[] mask = null;
+                    if (masked)
+                    {
+                        mask = new byte[4];
+                        if (!await ReadExactAsync(stream, mask, 0, 4, ct).ConfigureAwait(false)) break;
+                    }
+
+                    byte[] payload = new byte[payloadLen];
+                    if (payloadLen > 0)
+                    {
+                        if (!await ReadExactAsync(stream, payload, 0, (int)payloadLen, ct).ConfigureAwait(false)) break;
+                        if (masked)
+                        {
+                            for (int i = 0; i < payload.Length; i++)
+                            {
+                                payload[i] = (byte)(payload[i] ^ mask[i % 4]);
+                            }
+                        }
+                    }
+
+                    if (opcode == 0x8) // Close
+                    {
+                        await client.SendFrameAsync(0x8, new byte[0], CancellationToken.None).ConfigureAwait(false);
+                        break;
+                    }
+                    if (opcode == 0x9) // Ping -> Pong
+                    {
+                        await client.SendFrameAsync(0xA, payload, ct).ConfigureAwait(false);
+                    }
+                }
+            }
+            catch { }
+            finally
+            {
+                WsClient removed;
+                if (_wsClients.TryRemove(id, out removed))
+                {
+                    removed.CloseQuietly();
+                }
+            }
+        }
+
+        private async Task BroadcastLoopAsync(CancellationToken ct)
+        {
+            while (!ct.IsCancellationRequested)
+            {
+                try
+                {
+                    await Task.Delay(40, ct).ConfigureAwait(false);
+                    if (_wsClients.IsEmpty) continue;
+
+                    string json = JsonConvert.SerializeObject(BuildStatePayload());
+                    byte[] bytes = Encoding.UTF8.GetBytes(json);
+
+                    foreach (KeyValuePair<Guid, WsClient> kv in _wsClients.ToArray())
+                    {
+                        WsClient client = kv.Value;
+                        if (!client.IsOpen)
+                        {
+                            WsClient stale;
+                            if (_wsClients.TryRemove(kv.Key, out stale)) stale.CloseQuietly();
+                            continue;
+                        }
+
+                        bool sent = await client.SendFrameAsync(0x1, bytes, ct).ConfigureAwait(false);
+                        if (!sent)
+                        {
+                            WsClient broken;
+                            if (_wsClients.TryRemove(kv.Key, out broken)) broken.CloseQuietly();
+                        }
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
+                catch { }
+            }
+        }
+
+        private object BuildStatePayload()
+        {
+            PedalStatus status = _plugin.PedalStatusInstance;
+            CalculationVariables calc = _plugin._calculations;
+            DIYFFBPedalSettings settings = _plugin.Settings;
+            DIYFFBPedalControlUI wpf = _plugin.wpfHandle;
+
+            var pedals = new List<object>(3);
+            for (int i = 0; i < 3; i++)
+            {
+                bool absEnabled = settings?.ABS_enable_flag != null && settings.ABS_enable_flag.Length > i && settings.ABS_enable_flag[i] != 0;
+                bool bitePointEnabled = false;
+                if (_plugin.dap_config_st != null && _plugin.dap_config_st.Length > i)
+                {
+                    bitePointEnabled = _plugin.dap_config_st[i].payloadPedalConfig_.BP_trigger != 0;
+                }
+
+                bool isWirelessReady = calc?.pedalWirelessStatus != null && calc.pedalWirelessStatus.Length > i &&
+                                       calc.pedalWirelessStatus[i] == WirelessConnectStateEnum.PEDAL_WIRELESS_IS_READY;
+                bool isSerialReady = calc?.pedalSerialStatus != null && calc.pedalSerialStatus.Length > i &&
+                                     calc.pedalSerialStatus[i] == ConnectStateEnum.PEDAL_IS_READY;
+                bool isConnecting = !isWirelessReady && !isSerialReady && calc != null &&
+                    ((calc.pedalWirelessStatus != null && calc.pedalWirelessStatus.Length > i && calc.pedalWirelessStatus[i] != WirelessConnectStateEnum.PEDAL_DISCONNECT) ||
+                     (calc.pedalSerialStatus != null && calc.pedalSerialStatus.Length > i && calc.pedalSerialStatus[i] != ConnectStateEnum.PEDAL_DISCONNECT));
+
+                bool isConnected = isWirelessReady || isSerialReady;
+                string connText = isWirelessReady
+                    ? "Connected (Wireless)"
+                    : (isSerialReady ? "Connected (USB)" : (isConnecting ? "Connecting..." : "Disconnected"));
+
+                string pedalVersion = "No data";
+                if (calc?.PedalFirmwareVersion != null && calc.PedalFirmwareVersion[i, 2] != 0)
+                {
+                    pedalVersion = string.Format("{0}.{1}.{2:D2}",
+                        calc.PedalFirmwareVersion[i, 0],
+                        calc.PedalFirmwareVersion[i, 1],
+                        calc.PedalFirmwareVersion[i, 2]);
+                }
+
+                ServoLedIndicator.State servoLed = ServoLedIndicator.GetState(calc, i, isConnected);
+                string servoState = ServoLedIndicator.GetText(calc, i, isConnected, servoLed);
+                string servoLevel = servoLed == ServoLedIndicator.State.Ok
+                    ? "ok"
+                    : (servoLed == ServoLedIndicator.State.Error ? "error" : "off");
+
+                pedals.Add(new
+                {
+                    id = i,
+                    name = PedalNames[i],
+                    connected = isConnected,
+                    connectionStatus = connText,
+                    servoState = servoState,
+                    servoLevel = servoLevel,
+                    dapProtocol = Constants.pedalConfigPayload_version,
+                    pedalVersion = pedalVersion,
+                    forcePercent = status?.PedalForceInPercent != null && status.PedalForceInPercent.Length > i ? status.PedalForceInPercent[i] : 0.0,
+                    forceKg = status?.PedalForceInKg != null && status.PedalForceInKg.Length > i ? status.PedalForceInKg[i] : 0.0,
+                    minForce = status?.PedalMinForce != null && status.PedalMinForce.Length > i ? status.PedalMinForce[i] : 0.0,
+                    maxForce = status?.PedalMaxForce != null && status.PedalMaxForce.Length > i ? status.PedalMaxForce[i] : 0.0,
+                    travelPercent = status?.PedalTravelInPercent != null && status.PedalTravelInPercent.Length > i ? status.PedalTravelInPercent[i] : 0.0,
+                    angleDeg = status?.PedalAngleDeg != null && status.PedalAngleDeg.Length > i ? status.PedalAngleDeg[i] : 0.0,
+                    absEnabled = absEnabled,
+                    bitePointEnabled = bitePointEnabled,
+                    configEditing = calc?.ConfigEditing != null && calc.ConfigEditing.Length > i ? calc.ConfigEditing[i] : "",
+                    modified = calc?.IsModifiedConfigNotSave != null && calc.IsModifiedConfigNotSave.Length > i && calc.IsModifiedConfigNotSave[i]
+                });
+            }
+
+            string bridgeConnText = "Disconnected";
+            bool bridgeConnected = false;
+            if (calc != null)
+            {
+                int bIdx = (int)calc.bridgeConnectionStatus;
+                bridgeConnected = calc.bridgeConnectionStatus == BridgeConnectStateEnum.BRIDGE_IS_READY;
+                if (PedalConstStrings.BridgeConnectState != null && bIdx >= 0 && bIdx < PedalConstStrings.BridgeConnectState.Length)
+                {
+                    bridgeConnText = PedalConstStrings.BridgeConnectState[bIdx];
+                }
+            }
+
+            string bridgeVersion = "No data";
+            if (calc?.BridgeFirmwareVersion != null && calc.BridgeFirmwareVersion.Length >= 3 && calc.BridgeFirmwareVersion[2] != 0)
+            {
+                bridgeVersion = string.Format("{0}.{1}.{2:D2}",
+                    calc.BridgeFirmwareVersion[0],
+                    calc.BridgeFirmwareVersion[1],
+                    calc.BridgeFirmwareVersion[2]);
+            }
+
+            return new
+            {
+                timestampUtc = DateTime.UtcNow,
+                wpfReady = true,
+                wpfOpened = wpf != null,
+                currentProfile = calc?.ProfileSelected ?? "",
+                selectedPedal = settings != null ? (int)settings.table_selected : 1,
+                rudderMode = _plugin.Rudder_status,
+                bridge = new
+                {
+                    connected = bridgeConnected,
+                    connectionStatus = bridgeConnText,
+                    dapProtocol = Constants.pedalConfigPayload_version,
+                    pluginVersion = Constants.pluginVersion,
+                    bridgeVersion = bridgeVersion,
+                    hidRxRateHz = calc != null ? calc.HidRxRateHz : 0,
+                    hidTxRateHz = calc != null ? calc.HidTxRateHz : 0
+                },
+                pedals = pedals,
+                scripts = BuildScriptsList()
+            };
+        }
+
+        private object BuildScriptsPayload()
+        {
+            return new
+            {
+                timestampUtc = DateTime.UtcNow,
+                pedals = BuildScriptsList()
+            };
+        }
+
+        private List<object> BuildScriptsList()
+        {
+            var result = new List<object>(3);
+            EffectPipelineEngine engine = _plugin.EffectPipelines;
+            for (int pedal = 0; pedal < 3; pedal++)
+            {
+                var slotsOut = new List<object>();
+                if (engine != null)
+                {
+                    List<PipelineScriptSlot> slots = engine.GetSlots(pedal);
+                    for (int idx = 0; idx < slots.Count; idx++)
+                    {
+                        PipelineScriptSlot s = slots[idx];
+                        slotsOut.Add(new
+                        {
+                            index = idx,
+                            name = string.IsNullOrWhiteSpace(s.Name) ? ("Script " + (idx + 1)) : s.Name,
+                            enabled = s.Enabled,
+                            offsetType = s.OffsetType,
+                            gain = double.IsNaN(s.Gain) || double.IsInfinity(s.Gain) ? 0.0 : s.Gain,
+                            language = s.Language.ToString(),
+                            lastOutput = SanitizeDouble(engine.GetLastOutput(s))
+                        });
+                    }
+                }
+                result.Add(new
+                {
+                    pedal = pedal,
+                    pedalName = PedalNames[pedal],
+                    slots = slotsOut
+                });
+            }
+            return result;
+        }
+
+        private object BuildProfilesPayload()
+        {
+            var profiles = new List<object>();
+            DIY_FFB_Pedal.ProfileService ps = _plugin.ProfileServicePlugin;
+            if (ps != null && ps.ProfileList != null)
+            {
+                foreach (ProfileListItem item in ps.ProfileList.ToArray())
+                {
+                    profiles.Add(new
+                    {
+                        name = item.FileName,
+                        listName = item.ListName,
+                        fullPath = item.FullPath,
+                        isCurrent = item.IsCurrent,
+                        isDefault = item.IsDefault
+                    });
+                }
+            }
+
+            return new
+            {
+                currentProfile = _plugin._calculations?.ProfileSelected ?? "",
+                profiles = profiles
+            };
+        }
+
+        private object BuildConfigsPayload()
+        {
+            var configs = new List<object>();
+            DIY_FFB_Pedal.ConfigListService cs = _plugin.ConfigService;
+            if (cs != null && cs.ConfigList != null)
+            {
+                foreach (ConfigListItem item in cs.ConfigList.ToArray())
+                {
+                    configs.Add(new
+                    {
+                        name = item.FileName,
+                        listName = item.ListNameOrig ?? item.ListName,
+                        fullPath = item.FullPath
+                    });
+                }
+            }
+
+            return new
+            {
+                configs = configs
+            };
+        }
+
+        private async Task HandleApplyConfigFileAsync(NetworkStream stream, string body)
+        {
+            JObject payload;
+            try
+            {
+                payload = string.IsNullOrWhiteSpace(body) ? new JObject() : JObject.Parse(body);
+            }
+            catch (Exception ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid JSON: " + ex.Message }).ConfigureAwait(false);
+                return;
+            }
+
+            int pedal = payload["pedal"] != null ? payload["pedal"].Value<int>() : -1;
+            if (pedal < 0 || pedal > 2)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid pedal parameter (expected 0, 1, or 2)" }).ConfigureAwait(false);
+                return;
+            }
+
+            string name = payload["name"] != null ? payload["name"].Value<string>() : null;
+            string fullPath = payload["fullPath"] != null ? payload["fullPath"].Value<string>() : null;
+
+            DIY_FFB_Pedal.ConfigListService cs = _plugin.ConfigService;
+            if (cs == null || cs.ConfigList == null)
+            {
+                await WriteJsonResponseAsync(stream, 503, "Service Unavailable", new { error = "ConfigService not ready" }).ConfigureAwait(false);
+                return;
+            }
+
+            ConfigListItem matched = cs.ConfigList.FirstOrDefault(item =>
+                (!string.IsNullOrEmpty(fullPath) && string.Equals(item.FullPath, fullPath, StringComparison.OrdinalIgnoreCase)) ||
+                (!string.IsNullOrEmpty(name) && string.Equals(item.FileName, name, StringComparison.OrdinalIgnoreCase)));
+
+            if (matched == null || !File.Exists(matched.FullPath))
+            {
+                await WriteJsonResponseAsync(stream, 404, "Not Found", new { error = "Config not found" }).ConfigureAwait(false);
+                return;
+            }
+
+            Action applyAction = () =>
+            {
+                DAP_config_st cfg = cs.ReadConfig(matched.FullPath);
+                if (_plugin.HardwareGuard != null)
+                {
+                    cfg = _plugin.HardwareGuard.Protect(pedal, cfg, notify: false);
+                }
+                _plugin.dap_config_st[pedal] = cfg;
+                _plugin.SendConfigWithoutSaveToEEPROM(cfg, (byte)pedal);
+                if (_plugin._calculations != null)
+                {
+                    _plugin._calculations.ConfigEditing[pedal] = matched.FileName;
+                    _plugin._calculations.IsModifiedConfigNotSave[pedal] = false;
+                }
+                _plugin.ConfigLiveService?.BeginApplyConfig();
+                cs.UpdateConfigLabelDefaultAndEditing();
+
+                DIYFFBPedalControlUI wpfUi = _plugin.wpfHandle;
+                if (wpfUi != null && _plugin.Settings != null && _plugin.Settings.table_selected == (uint)pedal)
+                {
+                    wpfUi.updateTheGuiFromConfig();
+                }
+            };
+
+            DIYFFBPedalControlUI wpf = _plugin.wpfHandle;
+            if (wpf != null)
+            {
+                TaskCompletionSource<bool> tcs = new TaskCompletionSource<bool>();
+                _ = wpf.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    try { applyAction(); tcs.TrySetResult(true); }
+                    catch (Exception ex) { tcs.TrySetException(ex); }
+                }));
+                await tcs.Task.ConfigureAwait(false);
+            }
+            else
+            {
+                lock (_plugin.dap_config_st)
+                {
+                    applyAction();
+                }
+            }
+
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, pedal = pedal, applied = matched.FileName }).ConfigureAwait(false);
+        }
+
+        private async Task HandleGetConfigAsync(NetworkStream stream, HttpReq req)
+        {
+            int pedal;
+            if (!TryParsePedalParam(req, out pedal))
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid pedal parameter (expected 0, 1, or 2)" }).ConfigureAwait(false);
+                return;
+            }
+
+            DAP_config_st cfg = _plugin.dap_config_st[pedal];
+            await WriteJsonResponseAsync(stream, 200, "OK", ConfigToDto(pedal, cfg)).ConfigureAwait(false);
+        }
+
+        private async Task HandlePostConfigAsync(NetworkStream stream, HttpReq req)
+        {
+            int pedal;
+            if (!TryParsePedalParam(req, out pedal))
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid pedal parameter (expected 0, 1, or 2)" }).ConfigureAwait(false);
+                return;
+            }
+
+            JObject payload;
+            try
+            {
+                payload = string.IsNullOrWhiteSpace(req.Body) ? new JObject() : JObject.Parse(req.Body);
+            }
+            catch (Exception ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid JSON: " + ex.Message }).ConfigureAwait(false);
+                return;
+            }
+
+            Func<object> applyConfig = () =>
+            {
+                DAP_config_st cfg = _plugin.dap_config_st[pedal];
+                bool kinematicsModified;
+                ApplyDtoToConfig(pedal, payload, ref cfg, out kinematicsModified);
+
+                if (kinematicsModified && _plugin.HardwareGuard != null)
+                {
+                    _plugin.HardwareGuard.Capture(pedal, cfg);
+                }
+                else if (_plugin.HardwareGuard != null)
+                {
+                    cfg = _plugin.HardwareGuard.Protect(pedal, cfg, notify: false);
+                }
+
+                _plugin.dap_config_st[pedal] = cfg;
+
+                bool saveToEeprom = payload["saveToEeprom"] != null && payload["saveToEeprom"].Value<bool>();
+                if (saveToEeprom)
+                {
+                    _plugin.SendConfig(cfg, (byte)pedal);
+                    if (_plugin._calculations != null) _plugin._calculations.IsModifiedConfigNotSave[pedal] = false;
+                }
+                else
+                {
+                    _plugin.ConfigLiveService?.QueueDirect((byte)pedal, cfg);
+                    if (_plugin._calculations != null) _plugin._calculations.IsModifiedConfigNotSave[pedal] = true;
+                }
+
+                DIYFFBPedalControlUI wpfUi = _plugin.wpfHandle;
+                if (wpfUi != null && _plugin.Settings != null && _plugin.Settings.table_selected == (uint)pedal)
+                {
+                    wpfUi.updateTheGuiFromConfig();
+                }
+
+                return ConfigToDto(pedal, cfg);
+            };
+
+            object result;
+            DIYFFBPedalControlUI wpf = _plugin.wpfHandle;
+            if (wpf != null)
+            {
+                TaskCompletionSource<object> tcs = new TaskCompletionSource<object>();
+                _ = wpf.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    try { tcs.TrySetResult(applyConfig()); }
+                    catch (Exception ex) { tcs.TrySetException(ex); }
+                }));
+                result = await tcs.Task.ConfigureAwait(false);
+            }
+            else
+            {
+                lock (_plugin.dap_config_st)
+                {
+                    result = applyConfig();
+                }
+            }
+
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, config = result }).ConfigureAwait(false);
+        }
+
+        private async Task HandleApplyProfileAsync(NetworkStream stream, string body)
+        {
+            JObject payload;
+            try
+            {
+                payload = string.IsNullOrWhiteSpace(body) ? new JObject() : JObject.Parse(body);
+            }
+            catch (Exception ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid JSON: " + ex.Message }).ConfigureAwait(false);
+                return;
+            }
+
+            string name = payload["name"] != null ? payload["name"].Value<string>() : null;
+            string fullPath = payload["fullPath"] != null ? payload["fullPath"].Value<string>() : null;
+
+            DIY_FFB_Pedal.ProfileService ps = _plugin.ProfileServicePlugin;
+            if (ps == null || ps.ProfileList == null)
+            {
+                await WriteJsonResponseAsync(stream, 503, "Service Unavailable", new { error = "ProfileService not ready" }).ConfigureAwait(false);
+                return;
+            }
+
+            ProfileListItem matched = ps.ProfileList.FirstOrDefault(item =>
+                (!string.IsNullOrEmpty(fullPath) && string.Equals(item.FullPath, fullPath, StringComparison.OrdinalIgnoreCase)) ||
+                (!string.IsNullOrEmpty(name) && string.Equals(item.FileName, name, StringComparison.OrdinalIgnoreCase)));
+
+            if (matched == null)
+            {
+                await WriteJsonResponseAsync(stream, 404, "Not Found", new { error = "Profile not found" }).ConfigureAwait(false);
+                return;
+            }
+
+            DIYFFBPedalControlUI wpf = _plugin.wpfHandle;
+            if (wpf != null)
+            {
+                TaskCompletionSource<bool> tcs = new TaskCompletionSource<bool>();
+                _ = wpf.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    try
+                    {
+                        ps.ApplyProfile(matched.FullPath);
+                        if (_plugin._calculations != null)
+                        {
+                            _plugin._calculations.ProfileSelected = matched.FileName;
+                            _plugin._calculations.ProfileEditing = matched.FileName;
+                        }
+                        wpf.SystemProfile_TabNew?.ApplyProfileOnUiWithPath(matched.FullPath);
+                        wpf.updateTheGuiFromConfig();
+                        tcs.TrySetResult(true);
+                    }
+                    catch (Exception ex)
+                    {
+                        tcs.TrySetException(ex);
+                    }
+                }));
+                await tcs.Task.ConfigureAwait(false);
+            }
+            else
+            {
+                ps.ApplyProfile(matched.FullPath);
+                if (_plugin._calculations != null)
+                {
+                    _plugin._calculations.ProfileSelected = matched.FileName;
+                    _plugin._calculations.ProfileEditing = matched.FileName;
+                }
+            }
+
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, applied = matched.FileName }).ConfigureAwait(false);
+        }
+
+        private async Task HandleToggleScriptAsync(NetworkStream stream, string body)
+        {
+            JObject payload;
+            try
+            {
+                payload = string.IsNullOrWhiteSpace(body) ? new JObject() : JObject.Parse(body);
+            }
+            catch (Exception ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid JSON: " + ex.Message }).ConfigureAwait(false);
+                return;
+            }
+
+            int pedal = payload["pedal"] != null ? payload["pedal"].Value<int>() : -1;
+            int index = payload["index"] != null ? payload["index"].Value<int>() : -1;
+            if (pedal < 0 || pedal > 2 || index < 0)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid pedal or slot index" }).ConfigureAwait(false);
+                return;
+            }
+
+            EffectPipelineEngine engine = _plugin.EffectPipelines;
+            if (engine == null)
+            {
+                await WriteJsonResponseAsync(stream, 503, "Service Unavailable", new { error = "EffectPipelineEngine not ready" }).ConfigureAwait(false);
+                return;
+            }
+
+            List<PipelineScriptSlot> slots = engine.GetSlots(pedal);
+            if (index >= slots.Count)
+            {
+                await WriteJsonResponseAsync(stream, 404, "Not Found", new { error = "Script slot not found" }).ConfigureAwait(false);
+                return;
+            }
+
+            PipelineScriptSlot slot = slots[index];
+            if (payload["enabled"] != null) slot.Enabled = payload["enabled"].Value<bool>();
+            if (payload["gain"] != null) slot.Gain = Math.Max(0.0, Math.Min(10.0, payload["gain"].Value<double>()));
+
+            DIYFFBPedalControlUI wpf = _plugin.wpfHandle;
+            if (wpf != null)
+            {
+                _ = wpf.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    try
+                    {
+                        if (_plugin.Settings != null && _plugin.Settings.table_selected == (uint)pedal)
+                        {
+                            wpf.updateTheGuiFromConfig();
+                        }
+                    }
+                    catch { }
+                }));
+            }
+
+            await WriteJsonResponseAsync(stream, 200, "OK", new
+            {
+                ok = true,
+                pedal = pedal,
+                index = index,
+                enabled = slot.Enabled,
+                gain = slot.Gain
+            }).ConfigureAwait(false);
+        }
+
+        private async Task HandleRestartPedalAsync(NetworkStream stream, HttpReq req)
+        {
+            int pedal = -1;
+            if (!string.IsNullOrWhiteSpace(req.Body))
+            {
+                try
+                {
+                    JObject payload = JObject.Parse(req.Body);
+                    if (payload["pedal"] != null) pedal = payload["pedal"].Value<int>();
+                }
+                catch (Exception ex)
+                {
+                    await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid JSON: " + ex.Message }).ConfigureAwait(false);
+                    return;
+                }
+            }
+            if (pedal < 0 && !TryParsePedalParam(req, out pedal))
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid pedal parameter (expected 0, 1, or 2)" }).ConfigureAwait(false);
+                return;
+            }
+            if (pedal < 0 || pedal > 2)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid pedal parameter (expected 0, 1, or 2)" }).ConfigureAwait(false);
+                return;
+            }
+
+            DAP_action_st tmp = default(DAP_action_st);
+            tmp.payloadPedalAction_.system_action_u8 = (byte)PedalSystemAction.PEDAL_RESTART;
+            _plugin.SendPedalAction(tmp, (byte)pedal);
+
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, pedal = pedal, pedalName = PedalNames[pedal] }).ConfigureAwait(false);
+        }
+
+        private object ConfigToDto(int pedal, DAP_config_st cfg)
+        {
+            payloadPedalConfig p = cfg.payloadPedalConfig_;
+            bool absEnabled = _plugin.Settings?.ABS_enable_flag != null &&
+                              _plugin.Settings.ABS_enable_flag.Length > pedal &&
+                              _plugin.Settings.ABS_enable_flag[pedal] != 0;
+
+            return new
+            {
+                pedal = pedal,
+                pedalName = PedalNames[pedal],
+                pedalStartPosition = p.pedalStartPosition,
+                pedalEndPosition = p.pedalEndPosition,
+                maxForce = p.maxForce,
+                preloadForce = p.preloadForce,
+                virtualPedalDamping = p.virtualPedalDamping_u8,
+                dampingProgression = p.dampingProgression_u8,
+                coulombFriction = p.coulombFrictionIn0p1N_u8,
+                virtualPedalMass = p.virtualPedalMass_u8,
+                curve = new
+                {
+                    count = p.quantityOfControl,
+                    travel = new int[11]
+                    {
+                        p.relativeTravel00, p.relativeTravel01, p.relativeTravel02, p.relativeTravel03,
+                        p.relativeTravel04, p.relativeTravel05, p.relativeTravel06, p.relativeTravel07,
+                        p.relativeTravel08, p.relativeTravel09, p.relativeTravel10
+                    },
+                    force = new int[11]
+                    {
+                        p.relativeForce00, p.relativeForce01, p.relativeForce02, p.relativeForce03,
+                        p.relativeForce04, p.relativeForce05, p.relativeForce06, p.relativeForce07,
+                        p.relativeForce08, p.relativeForce09, p.relativeForce10
+                    }
+                },
+                abs = new
+                {
+                    enabled = absEnabled,
+                    frequency = p.absFrequency,
+                    amplitude = p.absAmplitude,
+                    pattern = p.absPattern,
+                    forceOrTravel = p.absForceOrTarvelBit
+                },
+                bitePoint = new
+                {
+                    enabled = p.BP_trigger != 0,
+                    triggerValue = p.BP_trigger_value,
+                    amplitude = p.BP_amp,
+                    frequency = p.BP_freq
+                },
+                joystickMapping = new
+                {
+                    travelAsOutput = p.travelAsJoystickOutput_u8 != 0,
+                    maxGameOutput = p.maxGameOutput,
+                    count = p.numOfJoystickMapControl,
+                    orig = new int[11]
+                    {
+                        p.joystickMapOrig00, p.joystickMapOrig01, p.joystickMapOrig02, p.joystickMapOrig03,
+                        p.joystickMapOrig04, p.joystickMapOrig05, p.joystickMapOrig06, p.joystickMapOrig07,
+                        p.joystickMapOrig08, p.joystickMapOrig09, p.joystickMapOrig10
+                    },
+                    mapped = new int[11]
+                    {
+                        p.joystickMapMapped00, p.joystickMapMapped01, p.joystickMapMapped02, p.joystickMapMapped03,
+                        p.joystickMapMapped04, p.joystickMapMapped05, p.joystickMapMapped06, p.joystickMapMapped07,
+                        p.joystickMapMapped08, p.joystickMapMapped09, p.joystickMapMapped10
+                    }
+                },
+                kinematics = new
+                {
+                    locked = _plugin.Settings?.HardwareLocked != null && _plugin.Settings.HardwareLocked.Length > pedal && _plugin.Settings.HardwareLocked[pedal],
+                    a = p.lengthPedal_a,
+                    b = p.lengthPedal_b,
+                    cHorizontal = p.lengthPedal_c_horizontal,
+                    cVertical = p.lengthPedal_c_vertical,
+                    d = p.lengthPedal_d,
+                    travel = p.lengthPedal_travel
+                }
+            };
+        }
+
+        private void ApplyDtoToConfig(int pedal, JObject dto, ref DAP_config_st cfg, out bool kinematicsModified)
+        {
+            kinematicsModified = false;
+            payloadPedalConfig p = cfg.payloadPedalConfig_;
+
+            if (dto["pedalStartPosition"] != null) p.pedalStartPosition = ClampByte(dto["pedalStartPosition"].Value<int>(), 0, 99);
+            if (dto["pedalEndPosition"] != null) p.pedalEndPosition = ClampByte(dto["pedalEndPosition"].Value<int>(), 1, 100);
+            if (p.pedalEndPosition <= p.pedalStartPosition)
+            {
+                p.pedalEndPosition = (byte)Math.Min(100, p.pedalStartPosition + 1);
+            }
+
+            if (dto["maxForce"] != null) p.maxForce = Math.Max(1.0f, Math.Min(250.0f, dto["maxForce"].Value<float>()));
+            if (dto["preloadForce"] != null) p.preloadForce = Math.Max(0.0f, Math.Min(p.maxForce, dto["preloadForce"].Value<float>()));
+
+            if (dto["virtualPedalDamping"] != null) p.virtualPedalDamping_u8 = ClampByte(dto["virtualPedalDamping"].Value<int>(), 0, 255);
+            if (dto["dampingProgression"] != null) p.dampingProgression_u8 = ClampByte(dto["dampingProgression"].Value<int>(), 0, 255);
+            if (dto["coulombFriction"] != null) p.coulombFrictionIn0p1N_u8 = ClampByte(dto["coulombFriction"].Value<int>(), 0, 255);
+            if (dto["virtualPedalMass"] != null) p.virtualPedalMass_u8 = ClampByte(dto["virtualPedalMass"].Value<int>(), 0, 255);
+
+            JObject curve = dto["curve"] as JObject;
+            if (curve != null)
+            {
+                if (curve["count"] != null) p.quantityOfControl = ClampByte(curve["count"].Value<int>(), 2, 11);
+                JArray travel = curve["travel"] as JArray;
+                if (travel != null) ApplyCurveArray(travel, ref p, true);
+                JArray force = curve["force"] as JArray;
+                if (force != null) ApplyCurveArray(force, ref p, false);
+            }
+
+            JObject abs = dto["abs"] as JObject;
+            if (abs != null)
+            {
+                if (abs["enabled"] != null && _plugin.Settings?.ABS_enable_flag != null && _plugin.Settings.ABS_enable_flag.Length > pedal)
+                {
+                    _plugin.Settings.ABS_enable_flag[pedal] = abs["enabled"].Value<bool>() ? 1 : 0;
+                }
+                if (abs["frequency"] != null) p.absFrequency = ClampByte(abs["frequency"].Value<int>(), 0, 255);
+                if (abs["amplitude"] != null) p.absAmplitude = ClampByte(abs["amplitude"].Value<int>(), 0, 255);
+                if (abs["pattern"] != null) p.absPattern = ClampByte(abs["pattern"].Value<int>(), 0, 1);
+                if (abs["forceOrTravel"] != null) p.absForceOrTarvelBit = ClampByte(abs["forceOrTravel"].Value<int>(), 0, 1);
+            }
+
+            JObject bp = dto["bitePoint"] as JObject;
+            if (bp != null)
+            {
+                if (bp["enabled"] != null) p.BP_trigger = (byte)(bp["enabled"].Value<bool>() ? 1 : 0);
+                if (bp["triggerValue"] != null) p.BP_trigger_value = ClampByte(bp["triggerValue"].Value<int>(), 0, 100);
+                if (bp["amplitude"] != null) p.BP_amp = ClampByte(bp["amplitude"].Value<int>(), 0, 255);
+                if (bp["frequency"] != null) p.BP_freq = ClampByte(bp["frequency"].Value<int>(), 0, 255);
+            }
+
+            JObject jm = dto["joystickMapping"] as JObject;
+            if (jm != null)
+            {
+                if (jm["travelAsOutput"] != null) p.travelAsJoystickOutput_u8 = (byte)(jm["travelAsOutput"].Value<bool>() ? 1 : 0);
+                if (jm["maxGameOutput"] != null) p.maxGameOutput = ClampByte(jm["maxGameOutput"].Value<int>(), 1, 100);
+                if (jm["count"] != null) p.numOfJoystickMapControl = ClampByte(jm["count"].Value<int>(), 2, 11);
+                JArray orig = jm["orig"] as JArray;
+                if (orig != null) ApplyJoystickArray(orig, ref p, true);
+                JArray mapped = jm["mapped"] as JArray;
+                if (mapped != null) ApplyJoystickArray(mapped, ref p, false);
+            }
+
+            JObject kin = dto["kinematics"] as JObject;
+            if (kin != null)
+            {
+                if (kin["locked"] != null && _plugin.Settings?.HardwareLocked != null && _plugin.Settings.HardwareLocked.Length > pedal)
+                {
+                    bool lockedVal = kin["locked"].Value<bool>();
+                    _plugin.Settings.HardwareLocked[pedal] = lockedVal;
+                    if (lockedVal) kinematicsModified = true;
+                }
+
+                bool isLocked = _plugin.Settings?.HardwareLocked != null && _plugin.Settings.HardwareLocked.Length > pedal && _plugin.Settings.HardwareLocked[pedal];
+                if (!isLocked)
+                {
+                    if (kin["a"] != null) { p.lengthPedal_a = ClampShort(kin["a"].Value<int>(), 1, 500); kinematicsModified = true; }
+                    if (kin["b"] != null) { p.lengthPedal_b = ClampShort(kin["b"].Value<int>(), 1, 500); kinematicsModified = true; }
+                    if (kin["cHorizontal"] != null) { p.lengthPedal_c_horizontal = ClampShort(kin["cHorizontal"].Value<int>(), -300, 500); kinematicsModified = true; }
+                    if (kin["cVertical"] != null) { p.lengthPedal_c_vertical = ClampShort(kin["cVertical"].Value<int>(), -300, 500); kinematicsModified = true; }
+                    if (kin["d"] != null) { p.lengthPedal_d = ClampShort(kin["d"].Value<int>(), 1, 500); kinematicsModified = true; }
+                    if (kin["travel"] != null) { p.lengthPedal_travel = ClampShort(kin["travel"].Value<int>(), 1, 500); kinematicsModified = true; }
+                }
+            }
+
+            cfg.payloadPedalConfig_ = p;
+        }
+
+        private static void ApplyJoystickArray(JArray arr, ref payloadPedalConfig p, bool isOrig)
+        {
+            byte[] vals = new byte[11];
+            vals[0] = isOrig ? p.joystickMapOrig00 : p.joystickMapMapped00;
+            vals[1] = isOrig ? p.joystickMapOrig01 : p.joystickMapMapped01;
+            vals[2] = isOrig ? p.joystickMapOrig02 : p.joystickMapMapped02;
+            vals[3] = isOrig ? p.joystickMapOrig03 : p.joystickMapMapped03;
+            vals[4] = isOrig ? p.joystickMapOrig04 : p.joystickMapMapped04;
+            vals[5] = isOrig ? p.joystickMapOrig05 : p.joystickMapMapped05;
+            vals[6] = isOrig ? p.joystickMapOrig06 : p.joystickMapMapped06;
+            vals[7] = isOrig ? p.joystickMapOrig07 : p.joystickMapMapped07;
+            vals[8] = isOrig ? p.joystickMapOrig08 : p.joystickMapMapped08;
+            vals[9] = isOrig ? p.joystickMapOrig09 : p.joystickMapMapped09;
+            vals[10] = isOrig ? p.joystickMapOrig10 : p.joystickMapMapped10;
+
+            int count = Math.Min(11, arr.Count);
+            for (int i = 0; i < count; i++)
+            {
+                vals[i] = ClampByte(arr[i].Value<int>(), 0, 100);
+            }
+
+            if (isOrig)
+            {
+                p.joystickMapOrig00 = vals[0]; p.joystickMapOrig01 = vals[1]; p.joystickMapOrig02 = vals[2];
+                p.joystickMapOrig03 = vals[3]; p.joystickMapOrig04 = vals[4]; p.joystickMapOrig05 = vals[5];
+                p.joystickMapOrig06 = vals[6]; p.joystickMapOrig07 = vals[7]; p.joystickMapOrig08 = vals[8];
+                p.joystickMapOrig09 = vals[9]; p.joystickMapOrig10 = vals[10];
+            }
+            else
+            {
+                p.joystickMapMapped00 = vals[0]; p.joystickMapMapped01 = vals[1]; p.joystickMapMapped02 = vals[2];
+                p.joystickMapMapped03 = vals[3]; p.joystickMapMapped04 = vals[4]; p.joystickMapMapped05 = vals[5];
+                p.joystickMapMapped06 = vals[6]; p.joystickMapMapped07 = vals[7]; p.joystickMapMapped08 = vals[8];
+                p.joystickMapMapped09 = vals[9]; p.joystickMapMapped10 = vals[10];
+            }
+        }
+
+        private static short ClampShort(int v, int min, int max)
+        {
+            if (v < min) return (short)min;
+            if (v > max) return (short)max;
+            return (short)v;
+        }
+
+        private static void ApplyCurveArray(JArray arr, ref payloadPedalConfig p, bool isTravel)
+        {
+            byte[] vals = new byte[11];
+            vals[0] = isTravel ? p.relativeTravel00 : p.relativeForce00;
+            vals[1] = isTravel ? p.relativeTravel01 : p.relativeForce01;
+            vals[2] = isTravel ? p.relativeTravel02 : p.relativeForce02;
+            vals[3] = isTravel ? p.relativeTravel03 : p.relativeForce03;
+            vals[4] = isTravel ? p.relativeTravel04 : p.relativeForce04;
+            vals[5] = isTravel ? p.relativeTravel05 : p.relativeForce05;
+            vals[6] = isTravel ? p.relativeTravel06 : p.relativeForce06;
+            vals[7] = isTravel ? p.relativeTravel07 : p.relativeForce07;
+            vals[8] = isTravel ? p.relativeTravel08 : p.relativeForce08;
+            vals[9] = isTravel ? p.relativeTravel09 : p.relativeForce09;
+            vals[10] = isTravel ? p.relativeTravel10 : p.relativeForce10;
+
+            int count = Math.Min(11, arr.Count);
+            for (int i = 0; i < count; i++)
+            {
+                vals[i] = ClampByte(arr[i].Value<int>(), 0, 100);
+            }
+
+            if (isTravel)
+            {
+                p.relativeTravel00 = vals[0]; p.relativeTravel01 = vals[1]; p.relativeTravel02 = vals[2];
+                p.relativeTravel03 = vals[3]; p.relativeTravel04 = vals[4]; p.relativeTravel05 = vals[5];
+                p.relativeTravel06 = vals[6]; p.relativeTravel07 = vals[7]; p.relativeTravel08 = vals[8];
+                p.relativeTravel09 = vals[9]; p.relativeTravel10 = vals[10];
+            }
+            else
+            {
+                p.relativeForce00 = vals[0]; p.relativeForce01 = vals[1]; p.relativeForce02 = vals[2];
+                p.relativeForce03 = vals[3]; p.relativeForce04 = vals[4]; p.relativeForce05 = vals[5];
+                p.relativeForce06 = vals[6]; p.relativeForce07 = vals[7]; p.relativeForce08 = vals[8];
+                p.relativeForce09 = vals[9]; p.relativeForce10 = vals[10];
+            }
+        }
+
+        private static double SanitizeDouble(double v)
+        {
+            return double.IsNaN(v) || double.IsInfinity(v) ? 0.0 : v;
+        }
+
+        private static byte ClampByte(int v, int min, int max)
+        {
+            if (v < min) return (byte)min;
+            if (v > max) return (byte)max;
+            return (byte)v;
+        }
+
+        private static bool TryParsePedalParam(HttpReq req, out int pedal)
+        {
+            pedal = 1;
+            string raw;
+            if (!req.Query.TryGetValue("pedal", out raw) || string.IsNullOrEmpty(raw)) return true;
+            if (!int.TryParse(raw, out pedal)) return false;
+            return pedal >= 0 && pedal <= 2;
+        }
+
+        private static string LoadIndexHtml()
+        {
+            try
+            {
+                string asmDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
+                if (!string.IsNullOrEmpty(asmDir))
+                {
+                    string diskPath = Path.Combine(asmDir, "Web", "index.html");
+                    if (File.Exists(diskPath))
+                    {
+                        return File.ReadAllText(diskPath, Encoding.UTF8);
+                    }
+                }
+            }
+            catch { }
+
+            try
+            {
+                Assembly asm = Assembly.GetExecutingAssembly();
+                string resName = asm.GetManifestResourceNames()
+                    .FirstOrDefault(n => n.EndsWith("Web.index.html", StringComparison.OrdinalIgnoreCase));
+                if (!string.IsNullOrEmpty(resName))
+                {
+                    using (Stream stream = asm.GetManifestResourceStream(resName))
+                    {
+                        if (stream != null)
+                        {
+                            using (StreamReader reader = new StreamReader(stream, Encoding.UTF8))
+                            {
+                                return reader.ReadToEnd();
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            return "<html><body><h2>DIY FFB Pedal Web UI resource not found.</h2></body></html>";
+        }
+
+        private static async Task<HttpReq> ReadHttpRequestAsync(NetworkStream stream, CancellationToken ct)
+        {
+            byte[] buf = new byte[4096];
+            using (MemoryStream ms = new MemoryStream())
+            {
+                int headerEnd = -1;
+                while (headerEnd < 0)
+                {
+                    int read = await stream.ReadAsync(buf, 0, buf.Length, ct).ConfigureAwait(false);
+                    if (read <= 0) return null;
+                    ms.Write(buf, 0, read);
+                    if (ms.Length > MaxHeaderBytes) return null;
+
+                    byte[] current = ms.GetBuffer();
+                    int len = (int)ms.Length;
+                    headerEnd = FindHeaderEnd(current, len);
+                }
+
+                byte[] all = ms.GetBuffer();
+                int totalLen = (int)ms.Length;
+                string headerText = Encoding.ASCII.GetString(all, 0, headerEnd);
+                string[] lines = headerText.Split(new string[] { "\r\n" }, StringSplitOptions.None);
+                if (lines.Length == 0) return null;
+
+                string[] reqLine = lines[0].Split(' ');
+                if (reqLine.Length < 2) return null;
+
+                string method = reqLine[0].Trim();
+                string target = reqLine[1].Trim();
+                string path = target;
+                var query = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+                int qIdx = target.IndexOf('?');
+                if (qIdx >= 0)
+                {
+                    path = target.Substring(0, qIdx);
+                    string qs = target.Substring(qIdx + 1);
+                    foreach (string part in qs.Split('&'))
+                    {
+                        if (string.IsNullOrEmpty(part)) continue;
+                        int eq = part.IndexOf('=');
+                        if (eq >= 0)
+                        {
+                            string k = Uri.UnescapeDataString(part.Substring(0, eq).Replace('+', ' '));
+                            string v = Uri.UnescapeDataString(part.Substring(eq + 1).Replace('+', ' '));
+                            query[k] = v;
+                        }
+                        else
+                        {
+                            query[Uri.UnescapeDataString(part.Replace('+', ' '))] = "";
+                        }
+                    }
+                }
+
+                path = path.TrimEnd('/');
+                if (string.IsNullOrEmpty(path)) path = "/";
+
+                var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                for (int i = 1; i < lines.Length; i++)
+                {
+                    int colon = lines[i].IndexOf(':');
+                    if (colon > 0)
+                    {
+                        string hk = lines[i].Substring(0, colon).Trim();
+                        string hv = lines[i].Substring(colon + 1).Trim();
+                        headers[hk] = hv;
+                    }
+                }
+
+                int bodyOffset = headerEnd + 4;
+                int leftoverLen = totalLen - bodyOffset;
+                string body = string.Empty;
+
+                string clStr;
+                int contentLen;
+                if (headers.TryGetValue("Content-Length", out clStr) && int.TryParse(clStr, out contentLen) && contentLen > 0)
+                {
+                    if (contentLen > MaxBodyBytes) return null;
+                    byte[] bodyBytes = new byte[contentLen];
+                    int copied = Math.Min(leftoverLen, contentLen);
+                    if (copied > 0)
+                    {
+                        Buffer.BlockCopy(all, bodyOffset, bodyBytes, 0, copied);
+                    }
+                    if (copied < contentLen)
+                    {
+                        if (!await ReadExactAsync(stream, bodyBytes, copied, contentLen - copied, ct).ConfigureAwait(false))
+                        {
+                            return null;
+                        }
+                    }
+                    body = Encoding.UTF8.GetString(bodyBytes);
+                }
+
+                return new HttpReq
+                {
+                    Method = method,
+                    Path = path,
+                    Query = query,
+                    Headers = headers,
+                    Body = body
+                };
+            }
+        }
+
+        private static int FindHeaderEnd(byte[] buf, int len)
+        {
+            for (int i = 0; i <= len - 4; i++)
+            {
+                if (buf[i] == 13 && buf[i + 1] == 10 && buf[i + 2] == 13 && buf[i + 3] == 10)
+                {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        private static async Task<bool> ReadExactAsync(NetworkStream stream, byte[] buf, int offset, int count, CancellationToken ct)
+        {
+            int total = 0;
+            while (total < count)
+            {
+                int n = await stream.ReadAsync(buf, offset + total, count - total, ct).ConfigureAwait(false);
+                if (n <= 0) return false;
+                total += n;
+            }
+            return true;
+        }
+
+        private static Task WriteJsonResponseAsync(NetworkStream stream, int code, string reason, object data)
+        {
+            byte[] bytes = Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(data));
+            return WriteHttpResponseAsync(stream, code, reason, "application/json; charset=utf-8", bytes);
+        }
+
+        private static async Task WriteHttpResponseAsync(NetworkStream stream, int code, string reason, string contentType, byte[] body)
+        {
+            string headers =
+                "HTTP/1.1 " + code + " " + reason + "\r\n" +
+                "Content-Type: " + contentType + "\r\n" +
+                "Content-Length: " + body.Length + "\r\n" +
+                "Access-Control-Allow-Origin: *\r\n" +
+                "Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n" +
+                "Access-Control-Allow-Headers: Content-Type\r\n" +
+                "Connection: close\r\n\r\n";
+            byte[] headerBytes = Encoding.ASCII.GetBytes(headers);
+            await stream.WriteAsync(headerBytes, 0, headerBytes.Length).ConfigureAwait(false);
+            if (body.Length > 0)
+            {
+                await stream.WriteAsync(body, 0, body.Length).ConfigureAwait(false);
+            }
+            await stream.FlushAsync().ConfigureAwait(false);
+        }
+
+        private sealed class HttpReq
+        {
+            public string Method;
+            public string Path;
+            public Dictionary<string, string> Query;
+            public Dictionary<string, string> Headers;
+            public string Body;
+        }
+
+        private sealed class WsClient
+        {
+            private readonly TcpClient _tcp;
+            private readonly NetworkStream _stream;
+            private readonly SemaphoreSlim _writeLock = new SemaphoreSlim(1, 1);
+            private volatile bool _closed;
+
+            public WsClient(TcpClient tcp, NetworkStream stream)
+            {
+                _tcp = tcp;
+                _stream = stream;
+            }
+
+            public bool IsOpen { get { return !_closed && _tcp.Connected; } }
+
+            public async Task<bool> SendFrameAsync(byte opcode, byte[] payload, CancellationToken ct)
+            {
+                if (_closed) return false;
+                byte[] frame = EncodeWsFrame(opcode, payload);
+                try
+                {
+                    await _writeLock.WaitAsync(ct).ConfigureAwait(false);
+                    try
+                    {
+                        if (_closed) return false;
+                        await _stream.WriteAsync(frame, 0, frame.Length, ct).ConfigureAwait(false);
+                        return true;
+                    }
+                    finally
+                    {
+                        _writeLock.Release();
+                    }
+                }
+                catch
+                {
+                    _closed = true;
+                    return false;
+                }
+            }
+
+            public void CloseQuietly()
+            {
+                _closed = true;
+                try { _tcp.Close(); } catch { }
+                try { _writeLock.Dispose(); } catch { }
+            }
+
+            private static byte[] EncodeWsFrame(byte opcode, byte[] payload)
+            {
+                int len = payload != null ? payload.Length : 0;
+                int headerLen = len < 126 ? 2 : (len <= 65535 ? 4 : 10);
+                byte[] frame = new byte[headerLen + len];
+                frame[0] = (byte)(0x80 | (opcode & 0x0F));
+                if (len < 126)
+                {
+                    frame[1] = (byte)len;
+                }
+                else if (len <= 65535)
+                {
+                    frame[1] = 126;
+                    frame[2] = (byte)((len >> 8) & 0xFF);
+                    frame[3] = (byte)(len & 0xFF);
+                }
+                else
+                {
+                    frame[1] = 127;
+                    ulong ulen = (ulong)len;
+                    for (int i = 0; i < 8; i++)
+                    {
+                        frame[9 - i] = (byte)(ulen & 0xFF);
+                        ulen >>= 8;
+                    }
+                }
+                if (len > 0)
+                {
+                    Buffer.BlockCopy(payload, 0, frame, headerLen, len);
+                }
+                return frame;
+            }
+        }
+    }
+}
