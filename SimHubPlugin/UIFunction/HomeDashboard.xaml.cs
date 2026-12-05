@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -230,5 +231,21 @@ namespace DiyFfbPedal.UIFunction
 
         private void OpenPedals_Click(object sender, RoutedEventArgs e) { parent.ShowHomeTarget(false); }
         private void OpenSystem_Click(object sender, RoutedEventArgs e) { parent.ShowHomeTarget(true); }
+
+        private void OpenWebUi_Click(object sender, RoutedEventArgs e)
+        {
+            int port = (plugin != null && plugin.WebServer != null && plugin.WebServer.Port > 0)
+                ? plugin.WebServer.Port
+                : 8085;
+            string url = string.Format("http://localhost:{0}/", port);
+            try
+            {
+                Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Could not open WebUI: " + ex.Message, "Open WebUI", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
     }
 }

@@ -31,6 +31,7 @@ namespace DiyFfbPedal
         private readonly DIY_FFB_Pedal _plugin;
         private readonly ConcurrentDictionary<Guid, WsClient> _wsClients = new ConcurrentDictionary<Guid, WsClient>();
         private TcpListener _listener;
+        private MdnsResponder _mdns;
         private CancellationTokenSource _cts;
         private Task _acceptTask;
         private Task _broadcastTask;
@@ -70,6 +71,15 @@ namespace DiyFfbPedal
             IsRunning = true;
             _acceptTask = Task.Run(() => AcceptLoopAsync(_cts.Token));
             _broadcastTask = Task.Run(() => BroadcastLoopAsync(_cts.Token));
+
+            if (allowLan)
+            {
+                string mdnsHost = settings != null && !string.IsNullOrWhiteSpace(settings.WebServerMdnsHost)
+                    ? settings.WebServerMdnsHost
+                    : "pedal.local";
+                _mdns = new MdnsResponder(mdnsHost, port);
+                _mdns.Start();
+            }
         }
 
         private bool TryStartListener(int port, bool allowLan)
@@ -123,6 +133,9 @@ namespace DiyFfbPedal
                     removed.CloseQuietly();
                 }
             }
+
+            try { _mdns?.Dispose(); } catch { }
+            _mdns = null;
 
             try { _listener?.Stop(); } catch { }
             _listener = null;

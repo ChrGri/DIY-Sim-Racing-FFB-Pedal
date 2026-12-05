@@ -38,12 +38,13 @@
             <RowDefinition Height="115"/>
         </Grid.RowDefinitions>
         <Grid Margin="6,4">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <StackPanel VerticalAlignment="Center">
                 <TextBlock Text="PEDAL OVERVIEW" Foreground="White" FontSize="30" FontWeight="Bold" FontFamily="Arial Black"/>
                 <TextBlock Text="Live output and current profile at a glance" Foreground="#FFABB4BE" FontSize="12" Margin="0,5,0,0" FontFamily="Arial"/>
             </StackPanel>
-            <Border Grid.Column="1" Background="#1E1E1E" BorderBrush="#333333" BorderThickness="1" CornerRadius="5" Padding="14,8" VerticalAlignment="Center">
+            <Button x:Name="BtnOpenWebUi" Grid.Column="1" Content="Open WebUI" Style="{StaticResource ModernPillButton}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="20,0,0,0" Padding="18,10" MinHeight="44" MinWidth="140" FontSize="16" FontWeight="SemiBold" Click="OpenWebUi_Click"/>
+            <Border Grid.Column="2" Background="#1E1E1E" BorderBrush="#333333" BorderThickness="1" CornerRadius="5" Padding="14,8" VerticalAlignment="Center">
                 <StackPanel><TextBlock Text="ACTIVE PROFILE" Foreground="#FFABB4BE" FontSize="10" FontFamily="Arial"/><TextBlock x:Name="ActiveProfile" Text="None" Foreground="White" FontSize="16" FontWeight="SemiBold" FontFamily="Arial Black"/></StackPanel>
             </Border>
         </Grid>

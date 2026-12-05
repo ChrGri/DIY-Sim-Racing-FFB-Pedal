@@ -146,6 +146,7 @@ namespace DiyFfbPedal
         public bool WebServerEnabled = true;
         public int WebServerPort = 8085;
         public bool WebServerLocalhostOnly = false;
+        public string WebServerMdnsHost = "pedal.local";
 
     }
         
