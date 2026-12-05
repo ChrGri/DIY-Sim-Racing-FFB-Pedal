@@ -295,7 +295,8 @@ void TinyusbJoystick::ProcessFullData(uint8_t *rxBuffer, uint8_t totalLen)
             packetQueued = true;
         }
     }
-    else if(totalLen== sizeof(DapBridgeState_t))
+    // DapBridgeState_t and DapMacAddresses_t are both 48 bytes; disambiguate via payloadType_u8 (byte 2).
+    else if(totalLen == sizeof(DapBridgeState_t) && rxBuffer[2] == DAP_PAYLOAD_TYPE_BRIDGE_STATE_U8)
     {
         DapBridgeState_t tmp;
         memcpy(&tmp, rxBuffer, totalLen);
@@ -311,7 +312,7 @@ void TinyusbJoystick::ProcessFullData(uint8_t *rxBuffer, uint8_t totalLen)
             packetQueued = true;
         }
     }
-    else if(totalLen == sizeof(DapMacAddresses_t))
+    else if(totalLen == sizeof(DapMacAddresses_t) && rxBuffer[2] == DAP_PAYLOAD_TYPE_MAC_ADDRESSES_U8)
     {
         DapMacAddresses_t tmp;
         memcpy(&tmp, rxBuffer, totalLen);

@@ -486,7 +486,8 @@ namespace DiyFfbPedal
                     }
                     return;
                 }
-                else if (length == sizeof(DAP_bridge_state_st))
+                // DAP_bridge_state_st and DAP_mac_addresses_st are both 48 bytes; disambiguate via payloadType (byte 2).
+                else if (length == sizeof(DAP_bridge_state_st) && data[2] == (byte)Constants.bridgeStatePayloadType)
                 {
                     // parse byte array as config struct directly on ReadLoop thread
                     DAP_bridge_state_st bridge_state = getStateBridgeFromBytes(data);
@@ -717,7 +718,7 @@ namespace DiyFfbPedal
                             TextBox_serialMonitor_bridge.Text += "[" + timestamp + "] Pedal:" + pedalSelected + " CRC expected" + Plugin.checksumCalc(p_config, sizeof(payloadHeader) + sizeof(payloadPedalConfig)) + " CRC Get:" + pedalConfig_read_st.payloadFooter_.checkSum + "\n";
                         }
                     }
-                    else if (length == sizeof(DAP_mac_addresses_st))
+                    else if (length == sizeof(DAP_mac_addresses_st) && uiPacket[2] == (byte)Constants.macAddressesPayload_type)
                     {
                         DAP_mac_addresses_st macs = getMacAddressesFromBytes(uiPacket);
                         DAP_mac_addresses_st* pMacs = &macs;
