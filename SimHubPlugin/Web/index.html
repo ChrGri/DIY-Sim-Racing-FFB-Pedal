@@ -1082,6 +1082,19 @@
           <a href="https://github.com/pyserial/pyserial/blob/master/LICENSE.txt" target="_blank" rel="noopener noreferrer">BSD 3-Clause License</a>.
         </p>
       </div>
+
+      <div class="card license-text">
+        <h3>Need help?</h3>
+        <p class="row" style="gap:14px;flex-wrap:wrap;">
+          <a href="https://discord.gg/zTfQaxpAUz" target="_blank" rel="noopener noreferrer">💬 Discord</a>
+          <span style="color:var(--muted);">·</span>
+          <a href="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/wiki" target="_blank" rel="noopener noreferrer">📖 Wiki</a>
+          <span style="color:var(--muted);">·</span>
+          <a href="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/issues" target="_blank" rel="noopener noreferrer">🐞 Report an issue</a>
+          <span style="color:var(--muted);">·</span>
+          <a href="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal#-support-the-team" target="_blank" rel="noopener noreferrer">☕ Support the team</a>
+        </p>
+      </div>
     </section>
   </main>
 
@@ -1612,6 +1625,34 @@
             <span>Bite Point</span>
             <input type="checkbox" id="pBp-${i}" data-pedal="${i}" class="quick-bp" />
           </div>
+          <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+            <div style="font-size:0.82rem;font-weight:600;color:var(--muted);margin-bottom:6px;">Pedal Settings</div>
+            <div class="toggle-row">
+              <span>Effect update rate</span>
+              <select id="pRate-${i}" data-pedal="${i}" class="pedal-rate" style="padding:3px 8px;font-size:0.82rem;">
+                <option value="15">15 Hz</option>
+                <option value="20">20 Hz</option>
+                <option value="30">30 Hz</option>
+                <option value="60">60 Hz</option>
+              </select>
+            </div>
+            <div class="toggle-row">
+              <span>Debug flags</span>
+              <input type="number" id="pDbg-${i}" data-pedal="${i}" class="pedal-dbg" min="0" max="255" value="0" style="width:72px;padding:3px 8px;font-size:0.82rem;text-align:right;" />
+            </div>
+            <div class="toggle-row">
+              <span>Auto-connect pedal</span>
+              <input type="checkbox" id="pAuto-${i}" data-pedal="${i}" class="pedal-auto" />
+            </div>
+            <div class="toggle-row">
+              <span>Wireless Communication</span>
+              <input type="checkbox" id="pWl-${i}" data-pedal="${i}" class="pedal-wl" />
+            </div>
+            <div class="toggle-row">
+              <span>Record pedal trace <a href="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/blob/develop/Validation/README_visualizePedalLogs.md" target="_blank" rel="noopener noreferrer" style="color:#60a5fa;font-size:0.78rem;text-decoration:none;">(docs)</a></span>
+              <input type="checkbox" id="pTrace-${i}" data-pedal="${i}" class="pedal-trace" />
+            </div>
+          </div>
           <div style="margin-top:10px;display:flex;justify-content:flex-end;">
             <button class="btn secondary btn-restart" data-pedal="${i}" style="padding:6px 12px;font-size:0.82rem;">↻ Restart</button>
           </div>
@@ -1623,6 +1664,33 @@
         btn.addEventListener("click", (e) => {
           openEditModal(parseInt(e.currentTarget.dataset.pedal, 10));
         });
+      });
+
+      async function postPedalSetting(pedal, patch) {
+        try {
+          const res = await fetch("/api/pedal/settings", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ pedal, ...patch })
+          });
+          if (res.ok) showToast(PEDAL_NAMES[pedal] + " setting updated");
+          else showToast("Failed to update setting");
+        } catch { showToast("Network error"); }
+      }
+      document.querySelectorAll(".pedal-rate").forEach(el => {
+        el.addEventListener("change", e => postPedalSetting(parseInt(e.target.dataset.pedal, 10), { effectUpdateRate: parseInt(e.target.value, 10) || 30 }));
+      });
+      document.querySelectorAll(".pedal-dbg").forEach(el => {
+        el.addEventListener("change", e => postPedalSetting(parseInt(e.target.dataset.pedal, 10), { debugFlags: Math.max(0, Math.min(255, parseInt(e.target.value, 10) || 0)) }));
+      });
+      document.querySelectorAll(".pedal-auto").forEach(el => {
+        el.addEventListener("change", e => postPedalSetting(parseInt(e.target.dataset.pedal, 10), { autoConnect: e.target.checked }));
+      });
+      document.querySelectorAll(".pedal-wl").forEach(el => {
+        el.addEventListener("change", e => postPedalSetting(parseInt(e.target.dataset.pedal, 10), { wirelessComm: e.target.checked }));
+      });
+      document.querySelectorAll(".pedal-trace").forEach(el => {
+        el.addEventListener("change", e => postPedalSetting(parseInt(e.target.dataset.pedal, 10), { recordTrace: e.target.checked }));
       });
 
       document.querySelectorAll(".btn-restart").forEach(btn => {
@@ -3161,6 +3229,16 @@
             }
             document.getElementById("pAbs-" + i).checked = !!p.absEnabled;
             document.getElementById("pBp-" + i).checked = !!p.bitePointEnabled;
+            const rateEl = document.getElementById("pRate-" + i);
+            if (rateEl && document.activeElement !== rateEl && p.effectUpdateRate != null) rateEl.value = String(p.effectUpdateRate);
+            const dbgEl = document.getElementById("pDbg-" + i);
+            if (dbgEl && document.activeElement !== dbgEl && p.debugFlags != null) dbgEl.value = String(p.debugFlags);
+            const autoEl = document.getElementById("pAuto-" + i);
+            if (autoEl) autoEl.checked = !!p.autoConnect;
+            const wlEl = document.getElementById("pWl-" + i);
+            if (wlEl) wlEl.checked = !!p.wirelessComm;
+            const traceEl = document.getElementById("pTrace-" + i);
+            if (traceEl) traceEl.checked = !!p.recordTrace;
 
             plotHistory[i].push(travel);
             if (plotHistory[i].length > MAX_PLOT_POINTS) plotHistory[i].shift();

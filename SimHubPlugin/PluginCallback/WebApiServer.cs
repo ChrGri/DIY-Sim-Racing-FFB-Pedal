@@ -369,6 +369,11 @@ namespace DiyFfbPedal
                         await HandleRestartPedalAsync(stream, req).ConfigureAwait(false);
                         return;
                     }
+                    if (string.Equals(req.Path, "/api/pedal/settings", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandlePostPedalSettingsAsync(stream, req.Body).ConfigureAwait(false);
+                        return;
+                    }
                     if (string.Equals(req.Path, "/api/system/settings", StringComparison.OrdinalIgnoreCase))
                     {
                         await HandlePostSystemSettingsAsync(stream, req.Body).ConfigureAwait(false);
@@ -696,7 +701,12 @@ namespace DiyFfbPedal
                     bitePointEnabled = bitePointEnabled,
                     configEditing = calc?.ConfigEditing != null && calc.ConfigEditing.Length > i ? calc.ConfigEditing[i] : "",
                     defaultConfig = settings?.DefaultConfig != null && settings.DefaultConfig.Length > i ? settings.DefaultConfig[i] : "",
-                    modified = calc?.IsModifiedConfigNotSave != null && calc.IsModifiedConfigNotSave.Length > i && calc.IsModifiedConfigNotSave[i]
+                    modified = calc?.IsModifiedConfigNotSave != null && calc.IsModifiedConfigNotSave.Length > i && calc.IsModifiedConfigNotSave[i],
+                    effectUpdateRate = settings?.Pedal_action_fps != null && settings.Pedal_action_fps.Length > i ? (int)settings.Pedal_action_fps[i] : 30,
+                    debugFlags = (_plugin.dap_config_st != null && _plugin.dap_config_st.Length > i) ? (int)_plugin.dap_config_st[i].payloadPedalConfig_.debug_flags_0 : 0,
+                    autoConnect = settings?.auto_connect_flag != null && settings.auto_connect_flag.Length > i && settings.auto_connect_flag[i] != 0,
+                    wirelessComm = settings?.Pedal_ESPNow_Sync_flag != null && settings.Pedal_ESPNow_Sync_flag.Length > i && settings.Pedal_ESPNow_Sync_flag[i],
+                    recordTrace = calc?.dumpPedalToResponseFile != null && calc.dumpPedalToResponseFile.Length > i && calc.dumpPedalToResponseFile[i]
                 });
             }
 
@@ -1698,6 +1708,65 @@ namespace DiyFfbPedal
             _plugin.SendPedalAction(tmp, (byte)pedal);
 
             await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, pedal = pedal, pedalName = PedalNames[pedal] }).ConfigureAwait(false);
+        }
+
+        private async Task HandlePostPedalSettingsAsync(NetworkStream stream, string body)
+        {
+            JObject payload;
+            try
+            {
+                payload = string.IsNullOrWhiteSpace(body) ? new JObject() : JObject.Parse(body);
+            }
+            catch (Exception ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid JSON: " + ex.Message }).ConfigureAwait(false);
+                return;
+            }
+
+            int pedal = payload["pedal"] != null ? payload["pedal"].Value<int>() : -1;
+            if (pedal < 0 || pedal > 2)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid pedal parameter (expected 0, 1, or 2)" }).ConfigureAwait(false);
+                return;
+            }
+
+            DIYFFBPedalSettings s = _plugin.Settings;
+            CalculationVariables calc = _plugin._calculations;
+
+            if (payload["effectUpdateRate"] != null && s?.Pedal_action_fps != null && s.Pedal_action_fps.Length > pedal)
+            {
+                int rate = Math.Max(15, Math.Min(60, payload["effectUpdateRate"].Value<int>()));
+                s.Pedal_action_fps[pedal] = (byte)rate;
+            }
+            if (payload["autoConnect"] != null && s?.auto_connect_flag != null && s.auto_connect_flag.Length > pedal)
+            {
+                s.auto_connect_flag[pedal] = (byte)(payload["autoConnect"].Value<bool>() ? 1 : 0);
+            }
+            if (payload["wirelessComm"] != null && s?.Pedal_ESPNow_Sync_flag != null && s.Pedal_ESPNow_Sync_flag.Length > pedal)
+            {
+                s.Pedal_ESPNow_Sync_flag[pedal] = payload["wirelessComm"].Value<bool>();
+            }
+            if (payload["recordTrace"] != null && calc?.dumpPedalToResponseFile != null && calc.dumpPedalToResponseFile.Length > pedal)
+            {
+                calc.dumpPedalToResponseFile[pedal] = payload["recordTrace"].Value<bool>();
+            }
+            if (payload["debugFlags"] != null && _plugin.dap_config_st != null && _plugin.dap_config_st.Length > pedal)
+            {
+                byte df = (byte)Math.Max(0, Math.Min(255, payload["debugFlags"].Value<int>()));
+                _plugin.dap_config_st[pedal].payloadPedalConfig_.debug_flags_0 = df;
+                _plugin.SendConfigWithoutSaveToEEPROM(_plugin.dap_config_st[pedal], (byte)pedal);
+            }
+
+            DIYFFBPedalControlUI wpf = _plugin.wpfHandle;
+            if (wpf != null)
+            {
+                _ = wpf.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    try { wpf.updateTheGuiFromConfig(); } catch { }
+                }));
+            }
+
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, pedal = pedal }).ConfigureAwait(false);
         }
 
         private object BuildSystemPayload()
