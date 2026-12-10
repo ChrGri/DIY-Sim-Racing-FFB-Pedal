@@ -421,6 +421,109 @@
       background: var(--panel);
       border-top: 1px solid var(--border);
     }
+    .subnav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 2px;
+    }
+    .subnav button {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 8px 14px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border-bottom: 2px solid transparent;
+    }
+    .subnav button.active {
+      color: var(--text);
+      border-bottom-color: var(--accent);
+    }
+    .sys-pane { display: none; }
+    .sys-pane.active { display: block; }
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(42, 51, 68, 0.55);
+    }
+    .switch-row:last-child { border-bottom: none; }
+    .switch-row label {
+      font-size: 0.9rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .profile-list {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel-2);
+      max-height: 320px;
+      overflow-y: auto;
+    }
+    .profile-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(42, 51, 68, 0.45);
+      font-size: 0.88rem;
+    }
+    .profile-item:last-child { border-bottom: none; }
+    .profile-item:hover { background: rgba(59, 130, 246, 0.12); }
+    .profile-item.active {
+      background: rgba(59, 130, 246, 0.24);
+      color: #fff;
+      font-weight: 600;
+    }
+    .tbl-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel-2);
+    }
+    table.tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    table.tbl th, table.tbl td {
+      padding: 8px 10px;
+      text-align: left;
+      border-bottom: 1px solid rgba(42, 51, 68, 0.55);
+      vertical-align: middle;
+    }
+    table.tbl th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      background: rgba(15, 18, 24, 0.45);
+    }
+    table.tbl tr:last-child td { border-bottom: none; }
+    .mac-input {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.84rem;
+      width: 165px;
+    }
+    .license-text p {
+      margin: 8px 0;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+    .license-text a {
+      color: #60a5fa;
+      text-decoration: none;
+    }
+    .license-text a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
@@ -437,8 +540,11 @@
   </header>
 
   <nav>
-    <button class="active" data-tab="dashboard">Dashboard</button>
+    <button class="active" data-tab="dashboard">Pedal</button>
+    <button data-tab="rudder">Rudder</button>
+    <button data-tab="system">System</button>
     <button data-tab="scripts">Live Plot</button>
+    <button data-tab="license">License</button>
   </nav>
 
   <main>
@@ -457,18 +563,7 @@
         </div>
       </div>
 
-      <div class="grid-4" id="pedalCards">
-        <div class="card" id="bridgeCard">
-          <h3>
-            <span style="color:var(--warn)">Bridge</span>
-            <span class="badge" id="bConn">Disconnected</span>
-          </h3>
-          <div class="kv"><span>DAP Protocol</span><strong id="bDap">-</strong></div>
-          <div class="kv"><span>Bridge Version</span><strong id="bVer">-</strong></div>
-          <div class="kv"><span>Plugin Version</span><strong id="bPlugin">-</strong></div>
-          <div class="kv"><span>HID In / Out</span><strong id="bHid">0 / 0 Hz</strong></div>
-        </div>
-      </div>
+      <div class="grid-3" id="pedalCards"></div>
     </section>
 
     <!-- TAB 2: LIVE PLOT -->
@@ -483,6 +578,509 @@
           </span>
         </h3>
         <canvas id="plotCanvas" width="960" height="240"></canvas>
+      </div>
+    </section>
+
+    <!-- TAB 2: RUDDER -->
+    <section id="tab-rudder" class="tab">
+      <div class="card">
+        <h3>
+          <span>Rudder Control</span>
+          <div class="row" style="gap:8px;">
+            <span class="badge" id="rudderStatusBadge">Inactive</span>
+            <a href="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/blob/develop/docs/rudder_modes_flight_dynamics.md" target="_blank" rel="noopener noreferrer" style="font-size:0.78rem;color:#60a5fa;">Flight Docs</a>
+          </div>
+        </h3>
+        <div class="row" style="justify-content:space-between;">
+          <div class="row" style="gap:8px;">
+            <label style="font-size:0.86rem;color:var(--muted);">Rudder Mode:
+              <select id="rudderModeSelect">
+                <option value="0">Airplane</option>
+                <option value="1">Helicopter</option>
+                <option value="2">Airplane with Toe Brake</option>
+                <option value="3">Toe Brake</option>
+              </select>
+            </label>
+            <button id="btnRudderToggle" class="btn">Enable Rudder</button>
+            <button id="btnRudderToeBrake" class="btn secondary" style="display:none;">Toe Brake: OFF (Yaw)</button>
+          </div>
+          <div class="row" style="gap:8px;">
+            <button id="btnRudderRefresh" class="btn secondary">Refresh</button>
+            <button id="btnRudderSave" class="btn">Save Rudder Settings</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="subnav" id="rudderSubnav">
+        <button class="active" data-rpane="curves">Force &amp; Joystick Curves</button>
+        <button data-rpane="dynamics">Flight Dynamics</button>
+        <button data-rpane="effects">Effects (RPM &amp; ACC)</button>
+      </div>
+
+      <!-- RUDDER PANE 1: CURVES -->
+      <div id="rpane-curves" class="sys-pane active">
+        <div class="grid-2">
+          <div class="card">
+            <h3>
+              <span>Rudder Force vs. Travel (Bilateral)</span>
+              <span class="badge" id="rForceProfileBadge">Linear</span>
+            </h3>
+            <canvas id="rForceCanvas" width="520" height="240"></canvas>
+            <div class="grid-2" style="gap:8px;margin-top:10px;">
+              <label style="font-size:0.82rem;color:var(--muted);">Min Force (kg)
+                <input id="rMinForce" type="number" step="0.5" min="0" max="200" style="width:100%;margin-top:3px;" />
+              </label>
+              <label style="font-size:0.82rem;color:var(--muted);">Max Force (kg)
+                <input id="rMaxForce" type="number" step="0.5" min="1" max="200" style="width:100%;margin-top:3px;" />
+              </label>
+              <label style="font-size:0.82rem;color:var(--muted);">Min Travel (%)
+                <input id="rMinTravel" type="number" step="1" min="0" max="99" style="width:100%;margin-top:3px;" />
+              </label>
+              <label style="font-size:0.82rem;color:var(--muted);">Max Travel (%)
+                <input id="rMaxTravel" type="number" step="1" min="1" max="100" style="width:100%;margin-top:3px;" />
+              </label>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>
+              <span>Rudder Joystick Mapping</span>
+              <span class="row" style="gap:6px;">
+                <select id="rJoyMapType" style="font-size:0.78rem;padding:4px 8px;">
+                  <option value="std">Standard</option>
+                  <option value="yaw">Yaw (50-100%)</option>
+                  <option value="toe">Toe Brake</option>
+                </select>
+                <span class="badge" id="rJoyCountBadge">6 / 11</span>
+                <button id="btnRJoyAdd" class="btn secondary" style="padding:4px 8px;font-size:0.78rem;">+ Add</button>
+                <button id="btnRJoyRem" class="btn secondary" style="padding:4px 8px;font-size:0.78rem;">- Remove</button>
+              </span>
+            </h3>
+            <canvas id="rJoyCanvas" width="520" height="240"></canvas>
+            <div style="font-size:0.78rem;color:var(--muted);margin-top:8px;">Drag points · Tap area to add · Tap point + Remove (2–11 pts)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RUDDER PANE 2: FLIGHT DYNAMICS -->
+      <div id="rpane-dynamics" class="sys-pane">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Flight Dynamics &amp; Bilateral Coupling</h3>
+            <div class="grid-2" style="gap:8px;">
+              <label style="font-size:0.82rem;color:var(--muted);">Centering Force (N)
+                <input id="rDynCenterForce" type="number" step="0.5" min="0" max="100" style="width:100%;margin-top:3px;" />
+              </label>
+              <label style="font-size:0.82rem;color:var(--muted);">Centering Profile
+                <select id="rDynCenterProfile" style="width:100%;margin-top:3px;">
+                  <option value="0">Linear</option>
+                  <option value="1">Progressive</option>
+                  <option value="2">S-Curve</option>
+                </select>
+              </label>
+              <label style="font-size:0.82rem;color:var(--muted);">Centering Deadzone (%)
+                <input id="rDynDeadzone" type="number" step="0.1" min="0" max="5" style="width:100%;margin-top:3px;" />
+              </label>
+              <label style="font-size:0.82rem;color:var(--muted);">Rudder Trim Offset (%)
+                <input id="rDynTrim" type="number" step="0.5" min="-50" max="50" style="width:100%;margin-top:3px;" />
+              </label>
+              <label style="font-size:0.82rem;color:var(--muted);">Bilateral Sync Force (N)
+                <input id="rDynBilateral" type="number" step="1" min="20" max="150" style="width:100%;margin-top:3px;" />
+              </label>
+              <label style="font-size:0.82rem;color:var(--muted);">Aero Q-Gain (%)
+                <input id="rDynAeroQGain" type="number" step="1" min="0" max="100" style="width:100%;margin-top:3px;" />
+              </label>
+              <label style="font-size:0.82rem;color:var(--muted);">Heli Friction (N)
+                <input id="rDynHeliFric" type="number" step="0.5" min="0" max="10" style="width:100%;margin-top:3px;" />
+              </label>
+              <label style="font-size:0.82rem;color:var(--muted);">Heli Damping (%)
+                <input id="rDynHeliDamp" type="number" step="1" min="0" max="100" style="width:100%;margin-top:3px;" />
+              </label>
+            </div>
+            <div class="switch-row" style="margin-top:8px;">
+              <label for="rDynAeroQ">Dynamic Aero Q-Scaling (Airspeed)</label>
+              <input id="rDynAeroQ" type="checkbox" />
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Mechanical Feel &amp; Endstop</h3>
+            <div class="grid-2" style="gap:8px;">
+              <label style="font-size:0.82rem;color:var(--muted);">Virtual Pedal Mass
+                <input id="rDynMass" type="number" step="1" min="1" max="255" style="width:100%;margin-top:3px;" />
+              </label>
+              <label style="font-size:0.82rem;color:var(--muted);">Coulomb Friction
+                <input id="rDynFriction" type="number" step="1" min="0" max="255" style="width:100%;margin-top:3px;" />
+              </label>
+              <label style="font-size:0.82rem;color:var(--muted);">Virtual Damping
+                <input id="rDynDamping" type="number" step="1" min="0" max="255" style="width:100%;margin-top:3px;" />
+              </label>
+              <label style="font-size:0.82rem;color:var(--muted);">Damping Progression
+                <input id="rDynDampProg" type="number" step="1" min="0" max="100" style="width:100%;margin-top:3px;" />
+              </label>
+              <label style="font-size:0.82rem;color:var(--muted);">Endstop Travel Range (%)
+                <input id="rDynEndRange" type="number" step="1" min="0" max="50" style="width:100%;margin-top:3px;" />
+              </label>
+              <label style="font-size:0.82rem;color:var(--muted);">Endstop Stiffness (%)
+                <input id="rDynEndStiff" type="number" step="1" min="0" max="100" style="width:100%;margin-top:3px;" />
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RUDDER PANE 3: EFFECTS -->
+      <div id="rpane-effects" class="sys-pane">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Engine RPM Effect</h3>
+            <div class="switch-row">
+              <label for="rEffRpmEn">Enable RPM Vibration</label>
+              <input id="rEffRpmEn" type="checkbox" />
+            </div>
+            <div class="grid-3" style="gap:8px;margin-top:8px;">
+              <label style="font-size:0.82rem;color:var(--muted);">Amplitude
+                <input id="rEffRpmAmp" type="number" step="1" min="0" max="255" style="width:100%;margin-top:3px;" />
+              </label>
+              <label style="font-size:0.82rem;color:var(--muted);">Min Freq (Hz)
+                <input id="rEffRpmMinF" type="number" step="1" min="1" max="255" style="width:100%;margin-top:3px;" />
+              </label>
+              <label style="font-size:0.82rem;color:var(--muted);">Max Freq (Hz)
+                <input id="rEffRpmMaxF" type="number" step="1" min="1" max="255" style="width:100%;margin-top:3px;" />
+              </label>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Acceleration &amp; Wind</h3>
+            <div class="switch-row">
+              <label for="rEffAccEn">Enable Acceleration Effect</label>
+              <input id="rEffAccEn" type="checkbox" />
+            </div>
+            <div class="switch-row">
+              <label for="rEffWindEn">Enable Wind Force</label>
+              <input id="rEffWindEn" type="checkbox" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SYSTEM -->
+    <section id="tab-system" class="tab">
+      <div class="subnav" id="sysSubnav">
+        <button class="active" data-syspane="settings">Settings &amp; Info</button>
+        <button data-syspane="profiles">Profiles</button>
+        <button data-syspane="shortcut">Shortcut</button>
+        <button data-syspane="wireless">Wireless</button>
+      </div>
+
+      <!-- SYSTEM PANE 1: SETTINGS & INFO -->
+      <div id="syspane-settings" class="sys-pane active">
+        <div class="grid-2">
+          <div class="card">
+            <h3>System Settings</h3>
+            <div class="switch-row">
+              <label for="sysFanatecPico">Fanatec / Pico support</label>
+              <input type="checkbox" id="sysFanatecPico" />
+            </div>
+            <div class="switch-row">
+              <label for="sysBridgeAuto">Auto-connect COM ports</label>
+              <input type="checkbox" id="sysBridgeAuto" />
+            </div>
+            <div class="switch-row">
+              <label for="sysAutoProfile">Auto profile switch</label>
+              <input type="checkbox" id="sysAutoProfile" />
+            </div>
+            <div class="switch-row">
+              <label for="sysAdvancedMode">Advanced Mode</label>
+              <input type="checkbox" id="sysAdvancedMode" />
+            </div>
+            <div class="switch-row">
+              <label for="sysVjoyOut">vJoy Output</label>
+              <div class="row" style="gap:8px;">
+                <input type="checkbox" id="sysVjoyOut" />
+                <span style="font-size:0.82rem;color:var(--muted);">Device #</span>
+                <input type="number" id="sysVjoyOrder" min="1" max="16" value="1" style="width:64px;" />
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>
+              <span>System Info &amp; Actions</span>
+              <span class="badge" id="sysBridgeConnBadge">Disconnected</span>
+            </h3>
+            <div class="kv"><span>Plugin Version</span><strong id="sysPluginVer">-</strong></div>
+            <div class="kv"><span>DAP Protocol</span><strong id="sysDapProto">-</strong></div>
+            <div class="kv"><span>Bridge Version</span><strong id="sysBridgeVer">-</strong></div>
+            <div class="kv"><span>HID In / Out</span><strong id="sysHidRate">0 / 0 Hz</strong></div>
+            <div class="kv"><span>Detected Game</span><strong id="sysCurrentGame">-</strong></div>
+            <div class="kv"><span>Detected Car</span><strong id="sysCurrentCar">-</strong></div>
+            <div class="row" style="margin-top:14px;">
+              <button id="btnSysRestartBridge" class="btn secondary">Restart Bridge</button>
+              <button id="btnSysRefresh" class="btn secondary">Refresh</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px;">
+          <h3>
+            <span>Bridge Log Monitor</span>
+            <div class="row" style="gap:10px;font-size:0.82rem;font-weight:400;">
+              <label class="row" style="gap:5px;cursor:pointer;"><input type="checkbox" id="sysBridgeLogLive" checked /> Live</label>
+              <label class="row" style="gap:5px;cursor:pointer;"><input type="checkbox" id="sysBridgeLogAutoClear" /> Auto Clear</label>
+              <button id="btnBridgeLogClear" class="btn secondary" style="padding:4px 10px;font-size:0.78rem;">Clear</button>
+            </div>
+          </h3>
+          <pre id="bridgeLogBox" style="margin:0;padding:10px;height:240px;overflow-y:auto;background:#0b0e14;border:1px solid var(--border);border-radius:8px;font-family:Consolas,ui-monospace,monospace;font-size:0.8rem;color:#cbd5e1;white-space:pre-wrap;word-break:break-word;">Waiting for Bridge log...</pre>
+        </div>
+      </div>
+
+      <!-- SYSTEM PANE 2: PROFILES -->
+      <div id="syspane-profiles" class="sys-pane">
+        <div class="grid-2" style="grid-template-columns: minmax(240px, 1fr) minmax(320px, 1.6fr);">
+          <div class="card">
+            <h3>
+              <span>Profile List</span>
+              <button id="btnProfRefresh" class="btn secondary" style="padding:4px 10px;font-size:0.78rem;">Refresh</button>
+            </h3>
+            <div id="sysProfileList" class="profile-list"></div>
+            <div class="row" style="margin-top:12px;">
+              <button id="btnProfApply" class="btn">Apply</button>
+              <button id="btnProfNew" class="btn secondary">New</button>
+              <button id="btnProfSaveAs" class="btn secondary">Save As</button>
+              <button id="btnProfRename" class="btn secondary">Rename</button>
+              <button id="btnProfDelete" class="btn danger">Delete</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>
+              <span>Profile Editor: <span id="profEditorTitle" style="color:var(--accent);">-</span></span>
+              <a href="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/blob/develop/docs/profile_usage_guide.md" target="_blank" rel="noopener noreferrer" style="font-size:0.78rem;color:#60a5fa;">Profile Guide</a>
+            </h3>
+
+            <div class="field">
+              <div class="field-head"><span>Game or Car ID</span></div>
+              <div class="row">
+                <input type="text" id="profBindGameOrCar" placeholder="Exact SimHub game code or car ID" style="flex:1;min-width:160px;" />
+                <button id="btnProfBindGame" class="btn secondary" style="padding:6px 10px;font-size:0.8rem;">Current Game</button>
+                <button id="btnProfBindCar" class="btn secondary" style="padding:6px 10px;font-size:0.8rem;">Current Car</button>
+                <button id="btnProfClearBind" class="btn secondary" style="padding:6px 10px;font-size:0.8rem;">Clear</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="field-head"><span>Clutch Config</span></div>
+              <div class="row">
+                <select id="profCfg0" style="flex:1;min-width:180px;"></select>
+                <button id="btnProfClear0" class="btn secondary" style="padding:6px 10px;font-size:0.8rem;">Clear</button>
+                <label class="row" style="gap:5px;font-size:0.84rem;"><input type="checkbox" id="profAbs0" /> ABS</label>
+                <button id="btnProfScripts0" class="btn secondary" style="padding:6px 10px;font-size:0.8rem;">Scripts (0)</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="field-head"><span>Brake Config</span></div>
+              <div class="row">
+                <select id="profCfg1" style="flex:1;min-width:180px;"></select>
+                <button id="btnProfClear1" class="btn secondary" style="padding:6px 10px;font-size:0.8rem;">Clear</button>
+                <label class="row" style="gap:5px;font-size:0.84rem;"><input type="checkbox" id="profAbs1" /> ABS</label>
+                <button id="btnProfScripts1" class="btn secondary" style="padding:6px 10px;font-size:0.8rem;">Scripts (0)</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="field-head"><span>Throttle Config</span></div>
+              <div class="row">
+                <select id="profCfg2" style="flex:1;min-width:180px;"></select>
+                <button id="btnProfClear2" class="btn secondary" style="padding:6px 10px;font-size:0.8rem;">Clear</button>
+                <label class="row" style="gap:5px;font-size:0.84rem;"><input type="checkbox" id="profAbs2" /> TC</label>
+                <button id="btnProfScripts2" class="btn secondary" style="padding:6px 10px;font-size:0.8rem;">Scripts (0)</button>
+              </div>
+            </div>
+
+            <div id="profScriptsPanel" style="display:none;margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--panel-2);">
+              <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+                <strong id="profScriptsTitle" style="font-size:0.9rem;">Mounted Effects</strong>
+                <button id="btnProfScriptsClose" class="btn secondary" style="padding:4px 8px;font-size:0.78rem;">Close</button>
+              </div>
+              <div class="row" style="margin-bottom:8px;">
+                <select id="profScriptSelect" style="flex:1;min-width:180px;"></select>
+                <button id="btnProfScriptAdd" class="btn" style="padding:6px 10px;font-size:0.8rem;">+ Add</button>
+                <button id="btnProfScriptReload" class="btn secondary" style="padding:6px 10px;font-size:0.8rem;">Reload</button>
+              </div>
+              <div id="profScriptRows" style="display:flex;flex-direction:column;gap:6px;"></div>
+            </div>
+
+            <div class="row" style="justify-content:flex-end;margin-top:12px;">
+              <button id="btnProfSave" class="btn">Save Profile</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SYSTEM PANE 3: SHORTCUT -->
+      <div id="syspane-shortcut" class="sys-pane">
+        <div class="card">
+          <h3>
+            <span>Profile Shortcut</span>
+            <span style="font-size:0.78rem;color:var(--muted);font-weight:400;">*Changes to the custom action name take effect after restarting SimHub.</span>
+          </h3>
+          <div class="tbl-wrap">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th style="width:90px;">#</th>
+                  <th>Custom Action Name</th>
+                  <th>Profile Binding</th>
+                  <th style="width:80px;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="shortcutTbody"></tbody>
+            </table>
+          </div>
+          <div class="row" style="justify-content:flex-end;margin-top:12px;">
+            <button id="btnShortcutRefresh" class="btn secondary">Refresh</button>
+            <button id="btnShortcutSave" class="btn">Save Shortcuts</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SYSTEM PANE 4: WIRELESS -->
+      <div id="syspane-wireless" class="sys-pane">
+        <div class="card">
+          <h3>
+            <span>Wireless Management (Unicast)</span>
+            <div class="row" style="gap:8px;">
+              <label style="font-size:0.82rem;color:var(--muted);">Wi-Fi Ch:
+                <select id="wirelessChannel">
+                  <option value="1">Ch 1</option>
+                  <option value="2">Ch 2</option>
+                  <option value="3">Ch 3</option>
+                  <option value="4">Ch 4</option>
+                  <option value="5">Ch 5</option>
+                  <option value="6">Ch 6</option>
+                  <option value="7">Ch 7</option>
+                  <option value="8">Ch 8</option>
+                  <option value="9">Ch 9</option>
+                  <option value="10">Ch 10</option>
+                  <option value="11">Ch 11</option>
+                  <option value="12">Ch 12</option>
+                  <option value="13">Ch 13</option>
+                </select>
+              </label>
+            </div>
+          </h3>
+
+          <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+            <div class="row">
+              <button id="btnWirelessDetect" class="btn">Auto-Detect</button>
+              <button id="btnWirelessRefresh" class="btn secondary">Read Status</button>
+              <a href="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/blob/develop/docs/pedal_pairing_and_assignment_guide.md" target="_blank" rel="noopener noreferrer" class="btn secondary" style="text-decoration:none;">Pairing Guide</a>
+            </div>
+            <div class="row">
+              <button id="btnWirelessClear" class="btn danger">Clear MAC List</button>
+              <button id="btnWirelessSync" class="btn" style="background:var(--accent-2);">Sync to All Devices</button>
+            </div>
+          </div>
+
+          <div id="wirelessStatusBanner" style="font-size:0.82rem;color:var(--muted);padding:6px 10px;background:rgba(0,0,0,0.22);border:1px solid var(--border);border-radius:6px;margin-bottom:10px;">
+            Ready. Connect pedals / bridge via USB to detect or write MAC address mapping.
+          </div>
+
+          <div class="tbl-wrap">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th>Role</th>
+                  <th>USB Status</th>
+                  <th>MAC Address</th>
+                  <th>Channel</th>
+                  <th>Wireless / RSSI</th>
+                  <th>Identify</th>
+                </tr>
+              </thead>
+              <tbody id="wirelessTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>
+            <span>ESP-NOW Wireless Telemetry &amp; Sync</span>
+            <div class="row" style="gap:6px;">
+              <span class="badge" id="wlSyncDelay">Delay: -- ms</span>
+              <span class="badge" id="wlSyncRate">Rate: 0 Hz</span>
+              <span class="badge" id="wlSyncJitter">Jitter: ±-- ms</span>
+            </div>
+          </h3>
+          <div style="font-size:0.76rem;color:var(--muted);margin:-4px 0 6px;">LATENCY (0–30 ms, 5s window)</div>
+          <canvas id="wlLatencyCanvas" width="900" height="90" style="margin-bottom:10px;"></canvas>
+          <div class="row" style="justify-content:space-between;font-size:0.76rem;color:var(--muted);margin-bottom:6px;">
+            <span>PEDAL RSSI (-100 to -30 dBm)</span>
+            <span>
+              <span style="color:var(--clutch);">■ Clutch: <span id="wlRssiC">--</span></span> &nbsp;
+              <span style="color:var(--brake);">■ Brake: <span id="wlRssiB">--</span></span> &nbsp;
+              <span style="color:var(--throttle);">■ Throttle: <span id="wlRssiT">--</span></span>
+            </span>
+          </div>
+          <canvas id="wlRssiCanvas" width="900" height="90"></canvas>
+        </div>
+
+        <div class="card">
+          <h3>
+            <span>Wi-Fi Spectrum &amp; Channel Optimizer</span>
+            <div class="row" style="gap:8px;">
+              <button id="btnWifiScan" class="btn">Scan Spectrum</button>
+              <span class="badge" id="wifiChActive">Active: Ch 11</span>
+              <span class="badge" id="wifiChRec">Rec: --</span>
+            </div>
+          </h3>
+          <div id="wifiSpectrumBars" style="display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:6px;align-items:end;height:78px;padding:10px 8px 6px;background:var(--panel-2);border:1px solid var(--border);border-radius:8px;margin-bottom:8px;"></div>
+          <div id="wifiScanStatus" style="font-size:0.82rem;color:var(--muted);">Ready. Click 'Scan Spectrum' to detect local Wi-Fi congestion and find the cleanest frequency.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: LICENSE -->
+    <section id="tab-license" class="tab">
+      <div class="card license-text">
+        <h3>License</h3>
+        <p>
+          This work is licensed under a
+          <a href="http://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License</a>.
+        </p>
+        <p>
+          Please check GitHub repo for detail:
+          <a href="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/" target="_blank" rel="noopener noreferrer">https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/</a>
+        </p>
+      </div>
+
+      <div class="card license-text">
+        <h3>Third-Party Software</h3>
+        <p style="color:var(--muted);">
+          The plugin bundles the following tools as separate, unmodified executables. They are not covered by the license above;
+          each is distributed under its own license, and its source code is available at the linked repository.
+        </p>
+        <p>
+          <strong>esptool</strong> (USB firmware flashing) - Copyright (C) Espressif Systems and contributors.
+          Licensed under the <a href="https://github.com/espressif/esptool/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">GNU General Public License v2.0 or later</a>.
+          Source: <a href="https://github.com/espressif/esptool" target="_blank" rel="noopener noreferrer">https://github.com/espressif/esptool</a>
+        </p>
+        <p>
+          <strong>espota</strong> (wireless OTA flashing) - part of the Arduino core for ESP32, Copyright (C) Ivan Grokhotkov, Espressif Systems and contributors.
+          Licensed under the <a href="https://github.com/espressif/arduino-esp32/blob/master/LICENSE.md" target="_blank" rel="noopener noreferrer">GNU Lesser General Public License v2.1</a>.
+          Source: <a href="https://github.com/espressif/arduino-esp32/blob/master/tools/espota.py" target="_blank" rel="noopener noreferrer">https://github.com/espressif/arduino-esp32</a>
+        </p>
+        <p>
+          Both executables are packaged with <a href="https://pyinstaller.org/en/stable/license.html" target="_blank" rel="noopener noreferrer">PyInstaller</a>
+          and contain the Python runtime, Copyright (C) Python Software Foundation, licensed under the
+          <a href="https://docs.python.org/3/license.html" target="_blank" rel="noopener noreferrer">PSF License Agreement</a>,
+          as well as pySerial, Copyright (C) Chris Liechti, licensed under the
+          <a href="https://github.com/pyserial/pyserial/blob/master/LICENSE.txt" target="_blank" rel="noopener noreferrer">BSD 3-Clause License</a>.
+        </p>
       </div>
     </section>
   </main>
@@ -973,7 +1571,13 @@
           document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
           if (btn.dataset.tab === "scripts") {
             plotDirty = true;
+          } else if (btn.dataset.tab === "system") {
+            loadActiveSystemPane();
+          } else if (btn.dataset.tab === "rudder") {
+            if (rudderData) { drawRudderForceCurve(); drawRudderJoyCurve(); }
+            loadRudder();
           }
+          updateBridgeLogPolling();
         });
       });
 
@@ -1001,7 +1605,7 @@
             <button class="btn btn-edit" data-pedal="${i}" style="padding:7px 12px;font-size:0.82rem;white-space:nowrap;">✎ Edit</button>
           </div>
           <div class="toggle-row">
-            <span>ABS Effect</span>
+            <span>${i === 2 ? "TC Effect" : "ABS Effect"}</span>
             <input type="checkbox" id="pAbs-${i}" data-pedal="${i}" class="quick-abs" />
           </div>
           <div class="toggle-row">
@@ -1100,7 +1704,10 @@
           const targets = [
             document.getElementById("pCfgSel-0"),
             document.getElementById("pCfgSel-1"),
-            document.getElementById("pCfgSel-2")
+            document.getElementById("pCfgSel-2"),
+            document.getElementById("profCfg0"),
+            document.getElementById("profCfg1"),
+            document.getElementById("profCfg2")
           ];
           targets.forEach(sel => {
             if (!sel) return;
@@ -1121,19 +1728,22 @@
       }
 
       // Profiles
+      let availableProfiles = [];
       async function loadProfiles() {
         try {
           const res = await fetch("/api/profiles");
           const data = await res.json();
+          availableProfiles = data.profiles || [];
           const sel = document.getElementById("profileSelect");
           sel.innerHTML = "";
-          (data.profiles || []).forEach(p => {
+          availableProfiles.forEach(p => {
             const opt = document.createElement("option");
             opt.value = p.fullPath || p.name;
             opt.textContent = p.listName || p.name;
             if (p.name === data.currentProfile || p.isCurrent) opt.selected = true;
             sel.appendChild(opt);
           });
+          renderSysProfileList();
         } catch (err) {
           console.error(err);
         }
@@ -2506,19 +3116,17 @@
         }
         document.getElementById("hdrProfile").textContent = state.currentProfile || "-";
         document.getElementById("hdrRudder").style.display = state.rudderMode ? "inline-flex" : "none";
+        const rBadge = document.getElementById("rudderStatusBadge");
+        const rBtn = document.getElementById("btnRudderToggle");
+        if (rBadge) {
+          rBadge.textContent = state.rudderMode ? "Active" : "Inactive";
+          rBadge.style.color = state.rudderMode ? "var(--accent-2)" : "var(--muted)";
+        }
+        if (rBtn) rBtn.textContent = state.rudderMode ? "Disable Rudder" : "Enable Rudder";
         document.getElementById("wpfNotice").style.display = state.wpfReady ? "none" : "block";
 
         if (state.bridge) {
-          const b = state.bridge;
-          const bConnEl = document.getElementById("bConn");
-          bConnEl.textContent = b.connectionStatus || "Disconnected";
-          bConnEl.style.color = b.connected ? "var(--accent-2)" : "var(--muted)";
-          bConnEl.style.borderColor = b.connected ? "rgba(34, 197, 94, 0.45)" : "var(--border)";
-          document.getElementById("bDap").textContent = b.dapProtocol != null ? b.dapProtocol : "-";
-          document.getElementById("bVer").textContent = b.bridgeVersion || "No data";
-          document.getElementById("bPlugin").textContent = b.pluginVersion || "-";
-          document.getElementById("hdrPlugin").textContent = b.pluginVersion || "-";
-          document.getElementById("bHid").textContent = (b.hidRxRateHz || 0) + " / " + (b.hidTxRateHz || 0) + " Hz";
+          document.getElementById("hdrPlugin").textContent = state.bridge.pluginVersion || "-";
         }
 
         if (state.pedals) {
@@ -2567,21 +3175,24 @@
 
       let editingScriptIndex = -1;
 
+      let availableScriptPresets = [];
       async function loadScriptLibrary() {
         try {
           const res = await fetch("/api/scripts/library");
           const data = await res.json();
-          const sel = document.getElementById("scriptLibrarySelect");
-          if (!sel) return;
-          const prev = sel.value;
-          sel.innerHTML = '<option value="">-- Select Script Preset --</option>';
-          (data.presets || []).forEach(p => {
-            const opt = document.createElement("option");
-            opt.value = p.fileName;
-            opt.textContent = (p.category ? "[" + p.category + "] " : "") + p.name + " (" + p.language + ")";
-            sel.appendChild(opt);
+          availableScriptPresets = data.presets || [];
+          [document.getElementById("scriptLibrarySelect"), document.getElementById("profScriptSelect")].forEach(sel => {
+            if (!sel) return;
+            const prev = sel.value;
+            sel.innerHTML = '<option value="">-- Select Script Preset --</option>';
+            availableScriptPresets.forEach(p => {
+              const opt = document.createElement("option");
+              opt.value = p.fileName;
+              opt.textContent = (p.category ? "[" + p.category + "] " : "") + p.name + " (" + p.language + ")";
+              sel.appendChild(opt);
+            });
+            if (prev) sel.value = prev;
           });
-          if (prev) sel.value = prev;
         } catch (err) {
           console.error(err);
         }
@@ -2819,12 +3430,16 @@
         document.getElementById("wsText").textContent = text;
       }
 
+      let wsReconnectTimer = null;
       function connectWs() {
+        if (wsReconnectTimer) { clearTimeout(wsReconnectTimer); wsReconnectTimer = null; }
+        if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
         const proto = location.protocol === "https:" ? "wss:" : "ws:";
         try {
           ws = new WebSocket(proto + "//" + location.host + "/ws");
         } catch {
           startPolling();
+          wsReconnectTimer = setTimeout(connectWs, 3000);
           return;
         }
 
@@ -2840,7 +3455,7 @@
         ws.onclose = () => {
           setWsStatus("warn", "Polling");
           startPolling();
-          setTimeout(connectWs, 3000);
+          if (!wsReconnectTimer) wsReconnectTimer = setTimeout(connectWs, 3000);
         };
         ws.onerror = () => {
           try { ws.close(); } catch { }
@@ -2852,7 +3467,12 @@
         pollTimer = setInterval(async () => {
           try {
             const res = await fetch("/api/state");
-            if (res.ok) applyStateUpdate(await res.json());
+            if (res.ok) {
+              if (!ws || ws.readyState !== WebSocket.OPEN) setWsStatus("warn", "Polling");
+              applyStateUpdate(await res.json());
+            } else {
+              setWsStatus("", "Disconnected");
+            }
           } catch {
             setWsStatus("", "Disconnected");
           }
@@ -2865,6 +3485,1123 @@
           pollTimer = null;
         }
       }
+
+      // ============================================================
+      // RUDDER TAB
+      // ============================================================
+      let rudderData = null;
+      let rForceSelIdx = -1;
+      let rJoySelIdx = -1;
+
+      document.querySelectorAll("#rudderSubnav button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#rudderSubnav button").forEach(b => b.classList.remove("active"));
+          document.querySelectorAll("#tab-rudder .sys-pane").forEach(p => p.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById("rpane-" + btn.dataset.rpane).classList.add("active");
+          if (btn.dataset.rpane === "curves") { drawRudderForceCurve(); drawRudderJoyCurve(); }
+        });
+      });
+
+      function getRudderJoyTarget() {
+        const t = document.getElementById("rJoyMapType").value;
+        if (!rudderData || !rudderData.joystick) return { countKey: "count", origKey: "orig", mapKey: "mapped", minX: 0 };
+        if (t === "yaw") return { countKey: "yawCount", origKey: "yawOrig", mapKey: "yawMapped", minX: 50 };
+        if (t === "toe") return { countKey: "toeCount", origKey: "toeOrig", mapKey: "toeMapped", minX: 0 };
+        return { countKey: "count", origKey: "orig", mapKey: "mapped", minX: 0 };
+      }
+
+      function drawRudderForceCurve() {
+        const canvas = document.getElementById("rForceCanvas");
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        const w = canvas.width, h = canvas.height;
+        const pad = { l: 38, r: 16, t: 16, b: 28 };
+        const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = "#10141c";
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = "#222b3a";
+        ctx.lineWidth = 1;
+        for (let g = 0; g <= 4; g++) {
+          const gy = pad.t + (ph * g) / 4;
+          const gx = pad.l + (pw * g) / 4;
+          ctx.beginPath(); ctx.moveTo(pad.l, gy); ctx.lineTo(w - pad.r, gy); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(gx, pad.t); ctx.lineTo(gx, h - pad.b); ctx.stroke();
+        }
+
+        const mode = parseInt(document.getElementById("rudderModeSelect")?.value, 10) || 0;
+        const minForce = Math.max(0, parseFloat(document.getElementById("rMinForce")?.value) || 0);
+        const centerForce = Math.max(parseFloat(document.getElementById("rDynCenterForce")?.value) || 10, 1.0);
+        const deadzone = (parseFloat(document.getElementById("rDynDeadzone")?.value) || 0) / 100.0;
+        const trimOffset = (parseFloat(document.getElementById("rDynTrim")?.value) || 0) / 100.0;
+        const profile = parseInt(document.getElementById("rDynCenterProfile")?.value, 10) || 0;
+        const profileNames = ["Linear", "Progressive", "S-Curve"];
+        const badge = document.getElementById("rForceProfileBadge");
+        if (badge) badge.textContent = mode === 1 ? "Helicopter (Flat)" : (profileNames[profile] || "Linear");
+
+        const halfW = pw / 2.0;
+        const effectiveCenterX = Math.max(pad.l + 12, Math.min(w - pad.r - 12, pad.l + halfW + trimOffset * pw));
+
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = "rgba(250, 204, 21, 0.55)";
+        ctx.beginPath();
+        ctx.moveTo(effectiveCenterX, pad.t);
+        ctx.lineTo(effectiveCenterX, h - pad.b);
+        ctx.stroke();
+        ctx.restore();
+
+        const pts = [];
+        if (mode === 1) {
+          pts.push([pad.l, h - pad.b - 2]);
+          pts.push([w - pad.r, h - pad.b - 2]);
+        } else {
+          const samplePoints = 200;
+          const xs = [];
+          for (let i = 0; i <= samplePoints; i++) xs.push(pad.l + (i / samplePoints) * pw);
+          xs.push(effectiveCenterX);
+          const dzPx = deadzone * halfW;
+          if (dzPx > 0.5) {
+            xs.push(Math.max(pad.l, effectiveCenterX - dzPx));
+            xs.push(Math.min(w - pad.r, effectiveCenterX + dzPx));
+          }
+          xs.sort((a, b) => a - b);
+          let prevX = -1;
+          for (const x of xs) {
+            if (Math.abs(x - prevX) < 0.25) continue;
+            prevX = x;
+            const normX = (x - effectiveCenterX) / halfW;
+            const absNormX = Math.abs(normX);
+            let effectiveU = 0;
+            if (absNormX > deadzone) {
+              effectiveU = Math.min(1, Math.max(0, (absNormX - deadzone) / Math.max(0.001, 1 - deadzone)));
+            }
+            let shapeFactor = effectiveU;
+            if (profile === 1) shapeFactor = Math.pow(effectiveU, 1.8);
+            else if (profile === 2) shapeFactor = 0.5 * (1 - Math.cos(effectiveU * Math.PI));
+            const actualForce = minForce + shapeFactor * Math.max(0, centerForce - minForce);
+            const forceFrac = Math.min(1, actualForce / centerForce);
+            const y = h - pad.b - forceFrac * ph;
+            pts.push([x, y]);
+          }
+        }
+
+        if (pts.length > 0) {
+          ctx.beginPath();
+          ctx.moveTo(pts[0][0], h - pad.b);
+          pts.forEach(([x, y]) => ctx.lineTo(x, y));
+          ctx.lineTo(pts[pts.length - 1][0], h - pad.b);
+          ctx.closePath();
+          ctx.fillStyle = "rgba(56, 189, 248, 0.14)";
+          ctx.fill();
+
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          pts.forEach(([x, y], idx) => { if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+          ctx.stroke();
+        }
+      }
+
+      function drawRudderJoyCurve() {
+        const canvas = document.getElementById("rJoyCanvas");
+        if (!canvas || !rudderData || !rudderData.joystick) return;
+        const meta = getRudderJoyTarget();
+        const j = rudderData.joystick;
+        const cnt = j[meta.countKey] || 6;
+        const xs = j[meta.origKey], ys = j[meta.mapKey];
+        document.getElementById("rJoyCountBadge").textContent = `${cnt} / 11`;
+
+        const ctx = canvas.getContext("2d");
+        const w = canvas.width, h = canvas.height;
+        const pad = { l: 38, r: 16, t: 16, b: 28 };
+        const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = "#10141c";
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = "#222b3a";
+        ctx.lineWidth = 1;
+        for (let g = 0; g <= 4; g++) {
+          const gy = pad.t + (ph * g) / 4;
+          const gx = pad.l + (pw * g) / 4;
+          ctx.beginPath(); ctx.moveTo(pad.l, gy); ctx.lineTo(w - pad.r, gy); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(gx, pad.t); ctx.lineTo(gx, h - pad.b); ctx.stroke();
+        }
+
+        const toPx = (x, y) => [pad.l + ((x - meta.minX) / (100 - meta.minX)) * pw, h - pad.b - (y / 100) * ph];
+        const sx = [], sy = [];
+        for (let i = 0; i < cnt; i++) { sx.push(xs[i]); sy.push(ys[i]); }
+        const splinePts = cubicSplineSample(sx, sy, 101);
+
+        const curvePts = [];
+        if (xs[0] > meta.minX) {
+          curvePts.push(toPx(meta.minX, 0));
+          curvePts.push(toPx(xs[0], 0));
+        }
+        for (let i = 0; i < splinePts.length; i++) {
+          const cy = Math.max(0, Math.min(100, splinePts[i].y));
+          curvePts.push(toPx(splinePts[i].x, cy));
+        }
+        if (xs[cnt - 1] < 100) {
+          curvePts.push(toPx(100, ys[cnt - 1]));
+        }
+
+        if (curvePts.length > 0) {
+          ctx.beginPath();
+          ctx.moveTo(curvePts[0][0], h - pad.b);
+          curvePts.forEach(([px, py]) => ctx.lineTo(px, py));
+          ctx.lineTo(curvePts[curvePts.length - 1][0], h - pad.b);
+          ctx.closePath();
+          ctx.fillStyle = "rgba(74, 222, 128, 0.14)";
+          ctx.fill();
+
+          ctx.strokeStyle = "#4ade80";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          curvePts.forEach(([px, py], idx) => { if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+          ctx.stroke();
+        }
+
+        for (let i = 0; i < cnt; i++) {
+          const [px, py] = toPx(xs[i], ys[i]);
+          ctx.beginPath();
+          ctx.arc(px, py, i === rJoySelIdx ? 7 : 5, 0, Math.PI * 2);
+          ctx.fillStyle = i === rJoySelIdx ? "#facc15" : "#4ade80";
+          ctx.fill();
+          ctx.strokeStyle = "#0f1218";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+      }
+
+      function attachRudderCanvasEvents(canvasId, getModel, setSel, onRedraw) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+        const pad = { l: 38, r: 16, t: 16, b: 28 };
+        let dragging = -1;
+        const getCoords = (ev) => {
+          const rect = canvas.getBoundingClientRect();
+          return [(ev.clientX - rect.left) * (canvas.width / rect.width), (ev.clientY - rect.top) * (canvas.height / rect.height)];
+        };
+        canvas.addEventListener("pointerdown", ev => {
+          const m = getModel();
+          if (!m) return;
+          const [cx, cy] = getCoords(ev);
+          const pw = canvas.width - pad.l - pad.r, ph = canvas.height - pad.t - pad.b;
+          let hit = -1;
+          for (let i = 0; i < m.count; i++) {
+            const px = pad.l + ((m.xs[i] - m.minX) / (100 - m.minX)) * pw;
+            const py = canvas.height - pad.b - (m.ys[i] / 100) * ph;
+            if (Math.hypot(cx - px, cy - py) <= 12) { hit = i; break; }
+          }
+          if (hit >= 0) {
+            dragging = hit;
+            setSel(hit);
+            canvas.setPointerCapture(ev.pointerId);
+            onRedraw();
+          } else if (m.count < 11) {
+            const nx = Math.round(Math.max(m.minX, Math.min(100, m.minX + ((cx - pad.l) / pw) * (100 - m.minX))));
+            const ny = Math.round(Math.max(0, Math.min(100, ((canvas.height - pad.b - cy) / ph) * 100)));
+            const pts = [];
+            for (let i = 0; i < m.count; i++) pts.push({ x: m.xs[i], y: m.ys[i] });
+            if (!pts.some(p => p.x === nx)) {
+              pts.push({ x: nx, y: ny });
+              pts.sort((a, b) => a.x - b.x);
+              m.setCount(pts.length);
+              pts.forEach((p, idx) => { m.xs[idx] = p.x; m.ys[idx] = p.y; });
+              setSel(pts.findIndex(p => p.x === nx));
+              onRedraw();
+            }
+          }
+        });
+        canvas.addEventListener("pointermove", ev => {
+          if (dragging < 0) return;
+          const m = getModel();
+          if (!m) return;
+          const [cx, cy] = getCoords(ev);
+          const pw = canvas.width - pad.l - pad.r, ph = canvas.height - pad.t - pad.b;
+          const ny = Math.round(Math.max(0, Math.min(100, ((canvas.height - pad.b - cy) / ph) * 100)));
+          m.ys[dragging] = ny;
+          if (dragging > 0 && dragging < m.count - 1) {
+            const nx = Math.round(Math.max(m.xs[dragging - 1] + 1, Math.min(m.xs[dragging + 1] - 1, m.minX + ((cx - pad.l) / pw) * (100 - m.minX))));
+            m.xs[dragging] = nx;
+          }
+          onRedraw();
+        });
+        canvas.addEventListener("pointerup", () => { dragging = -1; });
+      }
+
+      attachRudderCanvasEvents("rJoyCanvas", () => {
+        if (!rudderData) return null;
+        const meta = getRudderJoyTarget();
+        return {
+          xs: rudderData.joystick[meta.origKey], ys: rudderData.joystick[meta.mapKey],
+          count: rudderData.joystick[meta.countKey], minX: meta.minX,
+          setCount: c => { rudderData.joystick[meta.countKey] = c; }
+        };
+      }, idx => { rJoySelIdx = idx; }, drawRudderJoyCurve);
+
+      ["rudderModeSelect", "rMinForce", "rDynCenterForce", "rDynCenterProfile", "rDynDeadzone", "rDynTrim"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("input", drawRudderForceCurve);
+      });
+      document.getElementById("rJoyMapType").addEventListener("change", () => { rJoySelIdx = -1; drawRudderJoyCurve(); });
+      document.getElementById("btnRJoyAdd").addEventListener("click", () => {
+        if (!rudderData) return;
+        const meta = getRudderJoyTarget(), j = rudderData.joystick, c = j[meta.countKey];
+        if (c >= 11) return;
+        const xs = j[meta.origKey], ys = j[meta.mapKey];
+        const nx = Math.min(99, Math.round((xs[c - 2] + xs[c - 1]) / 2));
+        const ny = Math.round((ys[c - 2] + ys[c - 1]) / 2);
+        const pts = [];
+        for (let i = 0; i < c; i++) pts.push({ x: xs[i], y: ys[i] });
+        if (pts.some(p => p.x === nx)) return;
+        pts.push({ x: nx, y: ny }); pts.sort((a, b) => a.x - b.x);
+        j[meta.countKey] = pts.length;
+        pts.forEach((p, idx) => { xs[idx] = p.x; ys[idx] = p.y; });
+        drawRudderJoyCurve();
+      });
+      document.getElementById("btnRJoyRem").addEventListener("click", () => {
+        if (!rudderData) return;
+        const meta = getRudderJoyTarget(), j = rudderData.joystick, c = j[meta.countKey];
+        if (c <= 2) return;
+        const xs = j[meta.origKey], ys = j[meta.mapKey];
+        const rm = (rJoySelIdx > 0 && rJoySelIdx < c - 1) ? rJoySelIdx : c - 2;
+        for (let i = rm; i < c - 1; i++) { xs[i] = xs[i + 1]; ys[i] = ys[i + 1]; }
+        j[meta.countKey] = c - 1; rJoySelIdx = -1; drawRudderJoyCurve();
+      });
+
+      function applyRudderUi(d) {
+        rudderData = d;
+        const badge = document.getElementById("rudderStatusBadge");
+        badge.textContent = d.rudderActive ? "Active" : "Inactive";
+        badge.style.color = d.rudderActive ? "var(--accent-2)" : "var(--muted)";
+        document.getElementById("btnRudderToggle").textContent = d.rudderActive ? "Disable Rudder" : "Enable Rudder";
+        document.getElementById("rudderModeSelect").value = String(d.rudderMode || 0);
+        const tbBtn = document.getElementById("btnRudderToeBrake");
+        if (d.rudderMode === 2) {
+          tbBtn.style.display = "inline-flex";
+          tbBtn.textContent = d.toeBrakeActive ? "Toe Brake: ACTIVE" : "Toe Brake: OFF (Yaw)";
+        } else if (d.rudderMode === 3) {
+          tbBtn.style.display = "inline-flex";
+          tbBtn.textContent = "Toe Brake: PERMANENT";
+        } else {
+          tbBtn.style.display = "none";
+        }
+
+        const fc = d.forceCurve || {};
+        document.getElementById("rMinForce").value = fc.minForce ?? 0;
+        document.getElementById("rMaxForce").value = fc.maxForce ?? 10;
+        document.getElementById("rMinTravel").value = fc.minTravel ?? 5;
+        document.getElementById("rMaxTravel").value = fc.maxTravel ?? 95;
+
+        const dyn = d.dynamics || {};
+        document.getElementById("rDynCenterForce").value = dyn.centeringForce ?? 10;
+        document.getElementById("rDynCenterProfile").value = String(dyn.centeringProfile ?? 0);
+        document.getElementById("rDynDeadzone").value = dyn.deadzone ?? 0;
+        document.getElementById("rDynTrim").value = dyn.trimOffset ?? 0;
+        document.getElementById("rDynBilateral").value = dyn.bilateralSyncForce ?? 80;
+        document.getElementById("rDynAeroQGain").value = dyn.aeroQGain ?? 50;
+        document.getElementById("rDynHeliFric").value = dyn.heliFriction ?? 3;
+        document.getElementById("rDynHeliDamp").value = dyn.heliDamping ?? 45;
+        document.getElementById("rDynAeroQ").checked = !!dyn.aeroQScaling;
+        document.getElementById("rDynMass").value = dyn.mass ?? 100;
+        document.getElementById("rDynFriction").value = dyn.friction ?? 30;
+        document.getElementById("rDynDamping").value = dyn.damping ?? 100;
+        document.getElementById("rDynDampProg").value = dyn.dampingProgression ?? 0;
+        document.getElementById("rDynEndRange").value = dyn.endstopRange ?? 0;
+        document.getElementById("rDynEndStiff").value = dyn.endstopStiffness ?? 10;
+
+        const eff = d.effects || {};
+        document.getElementById("rEffRpmEn").checked = !!eff.rpmEnabled;
+        document.getElementById("rEffRpmAmp").value = eff.rpmAmp ?? 1;
+        document.getElementById("rEffRpmMinF").value = eff.rpmMinFreq ?? 15;
+        document.getElementById("rEffRpmMaxF").value = eff.rpmMaxFreq ?? 40;
+        document.getElementById("rEffAccEn").checked = !!eff.accEnabled;
+        document.getElementById("rEffWindEn").checked = !!eff.accWindForce;
+
+        drawRudderForceCurve();
+        drawRudderJoyCurve();
+      }
+
+      async function loadRudder() {
+        try {
+          const res = await fetch("/api/rudder");
+          if (res.ok) applyRudderUi(await res.json());
+        } catch (err) { console.error(err); }
+      }
+
+      document.getElementById("btnRudderRefresh").addEventListener("click", loadRudder);
+      document.getElementById("btnRudderToggle").addEventListener("click", async () => {
+        const res = await fetch("/api/rudder/toggle", { method: "POST" });
+        const d = await res.json().catch(() => ({}));
+        showToast(res.ok ? (d.note || "Rudder toggled") : "Failed to toggle Rudder");
+        setTimeout(loadRudder, 400);
+        setTimeout(loadRudder, 1800);
+      });
+      document.getElementById("btnRudderToeBrake").addEventListener("click", async () => {
+        const res = await fetch("/api/rudder/toebrake", { method: "POST" });
+        showToast(res.ok ? "Toe Brake toggled" : "Failed");
+        setTimeout(loadRudder, 200);
+      });
+      document.getElementById("btnRudderSave").addEventListener("click", async () => {
+        if (!rudderData) return;
+        const payload = {
+          rudderMode: parseInt(document.getElementById("rudderModeSelect").value, 10) || 0,
+          forceCurve: {
+            ...rudderData.forceCurve,
+            minForce: parseFloat(document.getElementById("rMinForce").value) || 0,
+            maxForce: parseFloat(document.getElementById("rMaxForce").value) || 10,
+            minTravel: parseInt(document.getElementById("rMinTravel").value, 10) || 0,
+            maxTravel: parseInt(document.getElementById("rMaxTravel").value, 10) || 100
+          },
+          joystick: rudderData.joystick,
+          dynamics: {
+            centeringForce: parseFloat(document.getElementById("rDynCenterForce").value) || 0,
+            centeringProfile: parseInt(document.getElementById("rDynCenterProfile").value, 10) || 0,
+            deadzone: parseFloat(document.getElementById("rDynDeadzone").value) || 0,
+            trimOffset: parseFloat(document.getElementById("rDynTrim").value) || 0,
+            bilateralSyncForce: parseFloat(document.getElementById("rDynBilateral").value) || 80,
+            aeroQScaling: document.getElementById("rDynAeroQ").checked,
+            aeroQGain: parseInt(document.getElementById("rDynAeroQGain").value, 10) || 50,
+            heliFriction: parseFloat(document.getElementById("rDynHeliFric").value) || 0,
+            heliDamping: parseInt(document.getElementById("rDynHeliDamp").value, 10) || 0,
+            mass: parseInt(document.getElementById("rDynMass").value, 10) || 100,
+            friction: parseInt(document.getElementById("rDynFriction").value, 10) || 0,
+            damping: parseInt(document.getElementById("rDynDamping").value, 10) || 0,
+            dampingProgression: parseInt(document.getElementById("rDynDampProg").value, 10) || 0,
+            endstopRange: parseInt(document.getElementById("rDynEndRange").value, 10) || 0,
+            endstopStiffness: parseInt(document.getElementById("rDynEndStiff").value, 10) || 0
+          },
+          effects: {
+            rpmEnabled: document.getElementById("rEffRpmEn").checked,
+            rpmAmp: parseInt(document.getElementById("rEffRpmAmp").value, 10) || 0,
+            rpmMinFreq: parseInt(document.getElementById("rEffRpmMinF").value, 10) || 15,
+            rpmMaxFreq: parseInt(document.getElementById("rEffRpmMaxF").value, 10) || 40,
+            accEnabled: document.getElementById("rEffAccEn").checked,
+            accWindForce: document.getElementById("rEffWindEn").checked
+          }
+        };
+        const res = await fetch("/api/rudder", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          applyRudderUi(await res.json());
+          showToast("Rudder settings saved");
+        } else showToast("Failed to save Rudder settings");
+      });
+
+      // ============================================================
+      // SYSTEM TAB (Settings, Profiles, Shortcut, Wireless)
+      // ============================================================
+      let activeSysPane = "settings";
+      let selectedProfileName = "";
+      let currentProfileDetail = null;
+      let profScriptBindings = [];
+      let profScriptsEditingPedal = -1;
+      let wirelessAutoTimer = null;
+
+      function loadActiveSystemPane() {
+        updateBridgeLogPolling();
+        if (activeSysPane === "settings") loadSystemData();
+        else if (activeSysPane === "profiles") { loadProfiles().then(() => loadProfileDetail(selectedProfileName)); }
+        else if (activeSysPane === "shortcut") loadShortcuts();
+        else if (activeSysPane === "wireless") loadWireless();
+      }
+
+      document.querySelectorAll("#sysSubnav button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#sysSubnav button").forEach(b => b.classList.remove("active"));
+          document.querySelectorAll(".sys-pane").forEach(p => p.classList.remove("active"));
+          btn.classList.add("active");
+          activeSysPane = btn.dataset.syspane;
+          document.getElementById("syspane-" + activeSysPane).classList.add("active");
+          loadActiveSystemPane();
+        });
+      });
+
+      // --- 1. System Settings & Info ---
+      let bridgeLogTimer = null;
+      async function loadBridgeLog() {
+        const box = document.getElementById("bridgeLogBox");
+        if (!box) return;
+        try {
+          const res = await fetch("/api/bridge/log");
+          if (!res.ok) return;
+          const d = await res.json();
+          const autoClearEl = document.getElementById("sysBridgeLogAutoClear");
+          if (autoClearEl) autoClearEl.checked = !!d.autoClear;
+          if (!d.wpfOpened) {
+            box.textContent = "SimHub WPF UI 尚未開啟過，請先在 SimHub 左側點選一次「DIY FFB Pedal」以啟用 Bridge Log。";
+            return;
+          }
+          const nearBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 30;
+          if (box.textContent !== (d.text || "")) {
+            box.textContent = d.text || "(empty)";
+            if (nearBottom) box.scrollTop = box.scrollHeight;
+          }
+        } catch { }
+      }
+
+      let wirelessTelemetryTimer = null;
+      const wlHistory = [];
+      function updateBridgeLogPolling() {
+        const isSysTab = document.getElementById("tab-system")?.classList.contains("active");
+        const isLive = document.getElementById("sysBridgeLogLive")?.checked;
+        if (isSysTab && activeSysPane === "settings" && isLive) {
+          if (!bridgeLogTimer) {
+            loadBridgeLog();
+            bridgeLogTimer = setInterval(loadBridgeLog, 500);
+          }
+        } else if (bridgeLogTimer) {
+          clearInterval(bridgeLogTimer);
+          bridgeLogTimer = null;
+        }
+        if (isSysTab && activeSysPane === "wireless") {
+          if (!wirelessTelemetryTimer) {
+            pollWirelessTelemetry();
+            wirelessTelemetryTimer = setInterval(pollWirelessTelemetry, 250);
+          }
+        } else if (wirelessTelemetryTimer) {
+          clearInterval(wirelessTelemetryTimer);
+          wirelessTelemetryTimer = null;
+        }
+      }
+
+      document.getElementById("sysBridgeLogLive").addEventListener("change", updateBridgeLogPolling);
+      document.getElementById("sysBridgeLogAutoClear").addEventListener("change", e => postSystemSettings({ serialAutoCleanBridge: e.target.checked }));
+      document.getElementById("btnBridgeLogClear").addEventListener("click", async () => {
+        await fetch("/api/bridge/log/clear", { method: "POST" });
+        const box = document.getElementById("bridgeLogBox");
+        if (box) box.textContent = "(empty)";
+      });
+
+      async function loadSystemData() {
+        updateBridgeLogPolling();
+        try {
+          const res = await fetch("/api/system");
+          if (!res.ok) return;
+          const data = await res.json();
+          const st = data.settings || {};
+          const inf = data.info || {};
+
+          const fanatecEl = document.getElementById("sysFanatecPico");
+          const bridgeAutoEl = document.getElementById("sysBridgeAuto");
+          fanatecEl.checked = !!st.isFanatecAndPicoSupport;
+          bridgeAutoEl.checked = !!st.isBridgeAutoConnect;
+          bridgeAutoEl.disabled = !st.isFanatecAndPicoSupport;
+          document.getElementById("sysAutoProfile").checked = !!st.profileAutoChange;
+          document.getElementById("sysAdvancedMode").checked = !!st.advancedMode;
+          document.getElementById("sysVjoyOut").checked = !!st.vjoyOutput;
+          document.getElementById("sysVjoyOrder").value = st.vjoyOrder || 1;
+
+          document.getElementById("sysPluginVer").textContent = inf.pluginVersion || "-";
+          document.getElementById("sysDapProto").textContent = inf.dapProtocol != null ? inf.dapProtocol : "-";
+          document.getElementById("sysBridgeVer").textContent = inf.bridgeVersion || "-";
+          document.getElementById("sysHidRate").textContent = `${inf.hidRxRateHz || 0} / ${inf.hidTxRateHz || 0} Hz`;
+          document.getElementById("sysCurrentGame").textContent = inf.currentGame || "-";
+          document.getElementById("sysCurrentCar").textContent = inf.currentCar || "-";
+          const bBadge = document.getElementById("sysBridgeConnBadge");
+          bBadge.textContent = inf.bridgeConnectionStatus || "Disconnected";
+          bBadge.style.color = inf.bridgeConnected ? "var(--accent-2)" : "var(--muted)";
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      async function postSystemSettings(patch) {
+        try {
+          const res = await fetch("/api/system/settings", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(patch)
+          });
+          if (res.ok) {
+            await loadSystemData();
+            showToast("System settings updated");
+          } else {
+            const err = await res.json().catch(() => ({}));
+            showToast("Error: " + (err.error || "Update failed"));
+          }
+        } catch {
+          showToast("Network error");
+        }
+      }
+
+      document.getElementById("sysFanatecPico").addEventListener("change", e => postSystemSettings({ isFanatecAndPicoSupport: e.target.checked }));
+      document.getElementById("sysBridgeAuto").addEventListener("change", e => postSystemSettings({ isBridgeAutoConnect: e.target.checked }));
+      document.getElementById("sysAutoProfile").addEventListener("change", e => postSystemSettings({ profileAutoChange: e.target.checked }));
+      document.getElementById("sysAdvancedMode").addEventListener("change", e => postSystemSettings({ advancedMode: e.target.checked }));
+      document.getElementById("sysVjoyOut").addEventListener("change", e => postSystemSettings({ vjoyOutput: e.target.checked }));
+      document.getElementById("sysVjoyOrder").addEventListener("change", e => postSystemSettings({ vjoyOrder: parseInt(e.target.value, 10) || 1 }));
+      document.getElementById("btnSysRefresh").addEventListener("click", loadSystemData);
+      document.getElementById("btnSysRestartBridge").addEventListener("click", async () => {
+        try {
+          const res = await fetch("/api/bridge/restart", { method: "POST" });
+          showToast(res.ok ? "Bridge restart command sent" : "Failed to restart bridge");
+        } catch { showToast("Network error"); }
+      });
+
+      // --- 2. Profiles ---
+      function renderSysProfileList() {
+        const listEl = document.getElementById("sysProfileList");
+        if (!listEl) return;
+        if (!selectedProfileName && availableProfiles.length > 0) {
+          const cur = availableProfiles.find(p => p.isCurrent) || availableProfiles[0];
+          selectedProfileName = cur.name;
+        }
+        listEl.innerHTML = "";
+        if (availableProfiles.length === 0) {
+          listEl.innerHTML = '<div style="padding:12px;color:var(--muted);font-size:0.86rem;">No profiles found</div>';
+          return;
+        }
+        availableProfiles.forEach(p => {
+          const row = document.createElement("div");
+          row.className = "profile-item" + (p.name === selectedProfileName ? " active" : "");
+          const label = escapeHtml(p.listName || p.name);
+          const badges = [];
+          if (p.isCurrent) badges.push('<span class="badge" style="color:var(--accent-2);">Active</span>');
+          if (p.isDefault) badges.push('<span class="badge">Default</span>');
+          row.innerHTML = `<span>${label}</span><span class="row" style="gap:4px;">${badges.join("")}</span>`;
+          row.addEventListener("click", () => {
+            selectedProfileName = p.name;
+            renderSysProfileList();
+            loadProfileDetail(p.name);
+          });
+          listEl.appendChild(row);
+        });
+      }
+
+      function updateProfScriptCounts() {
+        for (let i = 0; i < 3; i++) {
+          const btn = document.getElementById("btnProfScripts" + i);
+          if (!btn) continue;
+          const cnt = profScriptBindings.filter(b => b && b.pedal === i).length;
+          btn.textContent = `Scripts (${cnt})`;
+        }
+      }
+
+      function renderProfScriptsPanel() {
+        const panel = document.getElementById("profScriptsPanel");
+        if (!panel) return;
+        if (profScriptsEditingPedal < 0 || profScriptsEditingPedal > 2) {
+          panel.style.display = "none";
+          return;
+        }
+        panel.style.display = "block";
+        document.getElementById("profScriptsTitle").textContent = "Mounted Effects — " + PEDAL_NAMES[profScriptsEditingPedal];
+        const rowsEl = document.getElementById("profScriptRows");
+        rowsEl.innerHTML = "";
+        const items = profScriptBindings.map((b, idx) => ({ b, idx })).filter(x => x.b && x.b.pedal === profScriptsEditingPedal);
+        if (items.length === 0) {
+          rowsEl.innerHTML = '<div style="font-size:0.82rem;color:var(--muted);">No scripts mounted to this pedal yet. Pick one above and click "+ Add".</div>';
+          return;
+        }
+        items.forEach(({ b, idx }) => {
+          const preset = availableScriptPresets.find(p => p.fileName.toLowerCase() === (b.scriptFile || "").toLowerCase());
+          const label = preset ? `${preset.name} (${b.scriptFile})` : `${b.scriptFile} [missing]`;
+          const row = document.createElement("div");
+          row.className = "row";
+          row.style.cssText = "justify-content:space-between;padding:6px 8px;border:1px solid var(--border);border-radius:6px;background:var(--panel);";
+          row.innerHTML = `
+            <label class="row" style="gap:6px;flex:1;min-width:140px;font-size:0.84rem;color:${preset ? "var(--text)" : "var(--warn)"};">
+              <input type="checkbox" class="ps-en" data-idx="${idx}" ${b.enabled !== false ? "checked" : ""} />
+              <span>${escapeHtml(label)}</span>
+            </label>
+            <div class="row" style="gap:6px;">
+              <span style="font-size:0.78rem;color:var(--muted);">Gain</span>
+              <input type="number" class="ps-gain" data-idx="${idx}" min="0" max="10" step="0.1" value="${b.gain != null ? b.gain : 1}" style="width:68px;" />
+              <button type="button" class="btn danger ps-rm" data-idx="${idx}" style="padding:4px 8px;font-size:0.78rem;">Remove</button>
+            </div>
+          `;
+          rowsEl.appendChild(row);
+        });
+        rowsEl.querySelectorAll(".ps-en").forEach(chk => {
+          chk.addEventListener("change", e => {
+            const idx = parseInt(e.target.dataset.idx, 10);
+            if (profScriptBindings[idx]) profScriptBindings[idx].enabled = e.target.checked;
+          });
+        });
+        rowsEl.querySelectorAll(".ps-gain").forEach(inp => {
+          inp.addEventListener("change", e => {
+            const idx = parseInt(e.target.dataset.idx, 10);
+            const g = parseFloat(e.target.value);
+            if (profScriptBindings[idx]) profScriptBindings[idx].gain = isNaN(g) ? 1.0 : Math.max(0, Math.min(10, g));
+          });
+        });
+        rowsEl.querySelectorAll(".ps-rm").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const idx = parseInt(btn.dataset.idx, 10);
+            profScriptBindings.splice(idx, 1);
+            updateProfScriptCounts();
+            renderProfScriptsPanel();
+          });
+        });
+      }
+
+      async function loadProfileDetail(name) {
+        if (!name) return;
+        try {
+          const res = await fetch("/api/profiles/detail?name=" + encodeURIComponent(name));
+          if (!res.ok) return;
+          const d = await res.json();
+          currentProfileDetail = d;
+          profScriptBindings = Array.isArray(d.scriptBindings) ? d.scriptBindings.map(b => ({ ...b })) : [];
+          updateProfScriptCounts();
+          renderProfScriptsPanel();
+          document.getElementById("profEditorTitle").textContent = d.listName || d.name || "-";
+          document.getElementById("profBindGameOrCar").value = d.bindGameOrCar || "";
+          for (let i = 0; i < 3; i++) {
+            const sel = document.getElementById("profCfg" + i);
+            const val = (d.configPath && d.configPath[i]) ? d.configPath[i] : "";
+            if (sel) {
+              const matched = Array.from(sel.options).find(o => o.value.toLowerCase() === val.toLowerCase() || (o.dataset.name && o.dataset.name.toLowerCase() === val.toLowerCase()));
+              sel.value = matched ? matched.value : "";
+            }
+            const chk = document.getElementById("profAbs" + i);
+            if (chk) chk.checked = !!(d.effects && d.effects[i] && d.effects[i][0]);
+          }
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      function gatherProfileEditorPayload() {
+        const eff = currentProfileDetail && currentProfileDetail.effects
+          ? currentProfileDetail.effects.map(r => r.slice())
+          : [new Array(10).fill(false), new Array(10).fill(false), new Array(10).fill(false)];
+        const cfg = ["", "", ""];
+        for (let i = 0; i < 3; i++) {
+          const sel = document.getElementById("profCfg" + i);
+          cfg[i] = sel ? sel.value : "";
+          const chk = document.getElementById("profAbs" + i);
+          eff[i][0] = chk ? chk.checked : false;
+        }
+        return {
+          name: selectedProfileName,
+          bindGameOrCar: document.getElementById("profBindGameOrCar").value.trim(),
+          configPath: cfg,
+          effects: eff,
+          scriptBindings: profScriptBindings
+        };
+      }
+
+      document.getElementById("btnProfRefresh").addEventListener("click", () => loadProfiles().then(() => loadProfileDetail(selectedProfileName)));
+      document.getElementById("btnProfApply").addEventListener("click", async () => {
+        if (!selectedProfileName) return;
+        const res = await fetch("/api/profiles/apply", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: selectedProfileName })
+        });
+        if (res.ok) {
+          showToast("Profile applied: " + selectedProfileName);
+          await loadProfiles();
+          await refreshStateNow();
+        } else showToast("Failed to apply profile");
+      });
+      document.getElementById("btnProfSave").addEventListener("click", async () => {
+        if (!selectedProfileName) return;
+        const payload = gatherProfileEditorPayload();
+        const res = await fetch("/api/profiles/save", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          showToast("Profile saved");
+          await loadProfiles();
+          await loadProfileDetail(selectedProfileName);
+        } else {
+          const err = await res.json().catch(() => ({}));
+          showToast("Error: " + (err.error || "Save failed"));
+        }
+      });
+      document.getElementById("btnProfNew").addEventListener("click", async () => {
+        const raw = prompt("New profile name:");
+        if (!raw || !raw.trim()) return;
+        const res = await fetch("/api/profiles/create", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: raw.trim() })
+        });
+        const d = await res.json().catch(() => ({}));
+        if (res.ok && d.name) {
+          selectedProfileName = d.name;
+          showToast("Created profile: " + d.name);
+          await loadProfiles();
+          await loadProfileDetail(selectedProfileName);
+        } else showToast("Error: " + (d.error || "Create failed"));
+      });
+      document.getElementById("btnProfSaveAs").addEventListener("click", async () => {
+        const raw = prompt("Save profile as:");
+        if (!raw || !raw.trim()) return;
+        const payload = gatherProfileEditorPayload();
+        payload.newName = raw.trim();
+        const res = await fetch("/api/profiles/save", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const d = await res.json().catch(() => ({}));
+        if (res.ok && d.name) {
+          selectedProfileName = d.name;
+          showToast("Saved as: " + d.name);
+          await loadProfiles();
+          await loadProfileDetail(selectedProfileName);
+        } else showToast("Error: " + (d.error || "Save As failed"));
+      });
+      document.getElementById("btnProfRename").addEventListener("click", async () => {
+        if (!selectedProfileName) return;
+        const raw = prompt("Rename profile to:", selectedProfileName.replace(/\.json$/i, ""));
+        if (!raw || !raw.trim()) return;
+        const res = await fetch("/api/profiles/rename", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: selectedProfileName, newName: raw.trim() })
+        });
+        const d = await res.json().catch(() => ({}));
+        if (res.ok && d.name) {
+          selectedProfileName = d.name;
+          showToast("Renamed to: " + d.name);
+          await loadProfiles();
+          await loadProfileDetail(selectedProfileName);
+        } else showToast("Error: " + (d.error || "Rename failed"));
+      });
+      document.getElementById("btnProfDelete").addEventListener("click", async () => {
+        if (!selectedProfileName) return;
+        if (!confirm("Delete profile '" + selectedProfileName + "'?")) return;
+        const res = await fetch("/api/profiles/delete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: selectedProfileName })
+        });
+        if (res.ok) {
+          selectedProfileName = "";
+          showToast("Profile deleted");
+          await loadProfiles();
+          if (selectedProfileName) await loadProfileDetail(selectedProfileName);
+        } else showToast("Failed to delete profile");
+      });
+      document.getElementById("btnProfBindGame").addEventListener("click", async () => {
+        const res = await fetch("/api/system");
+        const d = await res.json().catch(() => ({}));
+        const g = d.info && d.info.currentGame ? d.info.currentGame : "";
+        if (!g) { showToast("SimHub is not detecting a game"); return; }
+        document.getElementById("profBindGameOrCar").value = g;
+      });
+      document.getElementById("btnProfBindCar").addEventListener("click", async () => {
+        const res = await fetch("/api/system");
+        const d = await res.json().catch(() => ({}));
+        const c = d.info && d.info.currentCar ? d.info.currentCar : "";
+        if (!c) { showToast("SimHub is not detecting a car ID"); return; }
+        document.getElementById("profBindGameOrCar").value = c;
+      });
+      document.getElementById("btnProfClearBind").addEventListener("click", () => { document.getElementById("profBindGameOrCar").value = ""; });
+      for (let i = 0; i < 3; i++) {
+        document.getElementById("btnProfClear" + i).addEventListener("click", () => {
+          document.getElementById("profCfg" + i).value = "";
+          document.getElementById("profAbs" + i).checked = false;
+        });
+        document.getElementById("btnProfScripts" + i).addEventListener("click", () => {
+          profScriptsEditingPedal = (profScriptsEditingPedal === i) ? -1 : i;
+          renderProfScriptsPanel();
+        });
+      }
+      document.getElementById("btnProfScriptsClose").addEventListener("click", () => {
+        profScriptsEditingPedal = -1;
+        renderProfScriptsPanel();
+      });
+      document.getElementById("btnProfScriptReload").addEventListener("click", loadScriptLibrary);
+      document.getElementById("btnProfScriptAdd").addEventListener("click", () => {
+        if (profScriptsEditingPedal < 0 || profScriptsEditingPedal > 2) return;
+        const sf = document.getElementById("profScriptSelect").value;
+        if (!sf) { showToast("Please select a script preset first."); return; }
+        profScriptBindings.push({ pedal: profScriptsEditingPedal, scriptFile: sf, enabled: true, gain: 1.0 });
+        updateProfScriptCounts();
+        renderProfScriptsPanel();
+      });
+
+      // --- 3. Shortcut ---
+      async function loadShortcuts() {
+        try {
+          if (availableProfiles.length === 0) await loadProfiles();
+          const res = await fetch("/api/shortcuts");
+          if (!res.ok) return;
+          const data = await res.json();
+          const tbody = document.getElementById("shortcutTbody");
+          tbody.innerHTML = "";
+          (data.slots || []).forEach(slot => {
+            const tr = document.createElement("tr");
+            const opts = ['<option value="">-- None --</option>']
+              .concat(availableProfiles.map(p => `<option value="${escapeHtml(p.name)}"${p.name === slot.profile ? " selected" : ""}>${escapeHtml(p.listName || p.name)}</option>`))
+              .join("");
+            tr.innerHTML = `
+              <td><strong>Profile ${slot.index}</strong></td>
+              <td><input type="text" class="sc-name" data-idx="${slot.index}" value="${escapeHtml(slot.name)}" placeholder="Action name" style="width:100%;" /></td>
+              <td><select class="sc-prof" data-idx="${slot.index}" style="width:100%;">${opts}</select></td>
+              <td><button type="button" class="btn secondary sc-clear" data-idx="${slot.index}" style="padding:4px 10px;font-size:0.78rem;">Clear</button></td>
+            `;
+            tbody.appendChild(tr);
+          });
+          tbody.querySelectorAll(".sc-clear").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const idx = btn.dataset.idx;
+              tbody.querySelector(`.sc-name[data-idx="${idx}"]`).value = "";
+              tbody.querySelector(`.sc-prof[data-idx="${idx}"]`).value = "";
+            });
+          });
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      document.getElementById("btnShortcutRefresh").addEventListener("click", loadShortcuts);
+      document.getElementById("btnShortcutSave").addEventListener("click", async () => {
+        const slots = [];
+        for (let i = 0; i < 6; i++) {
+          const nameEl = document.querySelector(`.sc-name[data-idx="${i}"]`);
+          const profEl = document.querySelector(`.sc-prof[data-idx="${i}"]`);
+          slots.push({
+            index: i,
+            name: nameEl ? nameEl.value : "",
+            profile: profEl ? profEl.value : ""
+          });
+        }
+        const res = await fetch("/api/shortcuts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ slots })
+        });
+        showToast(res.ok ? "Shortcuts saved" : "Failed to save shortcuts");
+      });
+
+      // --- 4. Wireless ---
+      function renderWirelessTable(data) {
+        if (!data) return;
+        if (data.activeChannel) {
+          document.getElementById("wirelessChannel").value = String(data.activeChannel);
+        }
+        const tbody = document.getElementById("wirelessTbody");
+        tbody.innerHTML = "";
+        (data.nodes || []).forEach(n => {
+          const tr = document.createElement("tr");
+          const usbColor = n.usbConnected ? "var(--accent-2)" : "var(--muted)";
+          const wColor = n.nodeIndex === 3 ? "var(--warn)" : (n.wirelessState === 2 ? "var(--accent-2)" : "var(--muted)");
+          const chBadge = n.channel > 0 ? `<span class="badge" style="color:var(--accent-2);">Ch ${n.channel}</span>` : '<span class="badge">--</span>';
+          const beepBtn = n.canBeep
+            ? `<button type="button" class="btn secondary wl-beep" data-node="${n.nodeIndex}" style="padding:4px 10px;font-size:0.78rem;">Beep</button>`
+            : '<span style="color:var(--muted);font-size:0.78rem;">-</span>';
+          tr.innerHTML = `
+            <td><strong>${escapeHtml(n.roleName)}</strong></td>
+            <td style="color:${usbColor};">${escapeHtml(n.usbStatusText)}</td>
+            <td><input type="text" class="mac-input wl-mac" data-node="${n.nodeIndex}" value="${escapeHtml(n.macAddress === "--" ? "" : n.macAddress)}" placeholder="AA:BB:CC:DD:EE:FF" /></td>
+            <td>${chBadge}</td>
+            <td style="color:${wColor};">${escapeHtml(n.wirelessStatusText)}</td>
+            <td>${beepBtn}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+        tbody.querySelectorAll(".wl-beep").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const nodeIndex = parseInt(btn.dataset.node, 10);
+            const res = await fetch("/api/wireless/beep", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ nodeIndex })
+            });
+            showToast(res.ok ? "Identify beep sent" : "Failed to send beep");
+          });
+        });
+      }
+
+      function fmtRssi(v) { return (v < 0 && v > -110) ? (v + " dBm") : "--"; }
+
+      function drawWlGraphs() {
+        const now = Date.now();
+        const winMs = 5000;
+        while (wlHistory.length > 1 && (now - wlHistory[1].t) > winMs) wlHistory.shift();
+
+        // 1. Latency
+        const lCan = document.getElementById("wlLatencyCanvas");
+        if (lCan) {
+          const ctx = lCan.getContext("2d"), w = lCan.width, h = lCan.height;
+          ctx.clearRect(0, 0, w, h);
+          ctx.fillStyle = "#10141c"; ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = "#222b3a"; ctx.lineWidth = 1;
+          [0.25, 0.5, 0.75].forEach(f => { ctx.beginPath(); ctx.moveTo(0, h * f); ctx.lineTo(w, h * f); ctx.stroke(); });
+          if (wlHistory.length > 0) {
+            const pts = wlHistory.map(p => [Math.max(0, Math.min(w, w * (1 - (now - p.t) / winMs))), h - 4 - (Math.min(30, Math.max(0, p.d)) / 30) * (h - 10)]);
+            ctx.beginPath(); ctx.moveTo(pts[0][0], h);
+            pts.forEach(([x, y]) => ctx.lineTo(x, y));
+            ctx.lineTo(pts[pts.length - 1][0], h); ctx.closePath();
+            ctx.fillStyle = "rgba(56, 189, 248, 0.14)"; ctx.fill();
+            ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 1.8; ctx.beginPath();
+            pts.forEach(([x, y], i) => { if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+            ctx.stroke();
+          }
+        }
+
+        // 2. RSSI
+        const rCan = document.getElementById("wlRssiCanvas");
+        if (rCan) {
+          const ctx = rCan.getContext("2d"), w = rCan.width, h = rCan.height;
+          ctx.clearRect(0, 0, w, h);
+          ctx.fillStyle = "#10141c"; ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = "#222b3a"; ctx.lineWidth = 1;
+          [0.25, 0.5, 0.75].forEach(f => { ctx.beginPath(); ctx.moveTo(0, h * f); ctx.lineTo(w, h * f); ctx.stroke(); });
+          const mapY = (v) => {
+            let rv = (v >= 0 || v < -110) ? -100 : Math.min(-30, v);
+            return h - 4 - ((rv - (-100)) / 70) * (h - 10);
+          };
+          const colors = ["#38bdf8", "#f87171", "#4ade80"];
+          for (let idx = 0; idx < 3; idx++) {
+            if (wlHistory.length === 0) continue;
+            ctx.strokeStyle = colors[idx]; ctx.lineWidth = 1.6; ctx.beginPath();
+            wlHistory.forEach((p, i) => {
+              const x = Math.max(0, Math.min(w, w * (1 - (now - p.t) / winMs)));
+              const y = mapY(p.r[idx] || 0);
+              if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+          }
+        }
+      }
+
+      async function pollWirelessTelemetry() {
+        try {
+          const res = await fetch("/api/wireless/telemetry");
+          if (!res.ok) return;
+          const d = await res.json();
+          document.getElementById("wlSyncDelay").textContent = (d.rateHz || 0) >= 1 ? `Delay: ${Math.round(d.delayMs || 0)} ms` : "Delay: -- ms";
+          document.getElementById("wlSyncRate").textContent = `Rate: ${Math.round(d.rateHz || 0)} Hz`;
+          document.getElementById("wlSyncJitter").textContent = `Jitter: ±${(d.jitterMs || 0).toFixed(1)} ms`;
+          const r = d.rssi || [0, 0, 0];
+          document.getElementById("wlRssiC").textContent = fmtRssi(r[0]);
+          document.getElementById("wlRssiB").textContent = fmtRssi(r[1]);
+          document.getElementById("wlRssiT").textContent = fmtRssi(r[2]);
+          wlHistory.push({ t: Date.now(), d: d.delayMs || 0, r });
+          drawWlGraphs();
+        } catch { }
+      }
+
+      function renderWifiSpectrum(d) {
+        if (!d) return;
+        const activeCh = d.currentChannel || parseInt(document.getElementById("wirelessChannel").value, 10) || 11;
+        document.getElementById("wifiChActive").textContent = "Active: Ch " + activeCh;
+        document.getElementById("wifiChRec").textContent = d.recommendedChannel > 0 ? ("Rec: Ch " + d.recommendedChannel) : "Rec: --";
+        if (d.statusText) document.getElementById("wifiScanStatus").textContent = d.statusText;
+
+        const wrap = document.getElementById("wifiSpectrumBars");
+        wrap.innerHTML = "";
+        const bars = (d.bars && d.bars.length === 13)
+          ? d.bars
+          : Array.from({ length: 13 }, (_, i) => ({ channel: i + 1, barHeight: 3, tooltip: "Channel " + (i + 1) + ": not scanned yet" }));
+        bars.forEach(b => {
+          const col = document.createElement("div");
+          col.title = b.tooltip || "";
+          col.style.cssText = "display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;cursor:pointer;";
+          const hPx = Math.max(4, Math.min(48, Math.round((b.barHeight || 3) * 1.5)));
+          const isCur = b.channel === activeCh;
+          const isRec = b.channel === d.recommendedChannel;
+          const color = b.barHeight <= 4 ? "#3b4252" : (b.barHeight < 12 ? "#22c55e" : (b.barHeight < 21 ? "#f59e0b" : "#ef4444"));
+          const border = isCur ? "2px solid #22c55e" : (isRec ? "2px solid #38bdf8" : "1px solid transparent");
+          col.innerHTML = `
+            <div style="width:100%;height:${hPx}px;background:${color};border:${border};border-radius:3px 3px 0 0;"></div>
+            <span style="font-size:0.72rem;margin-top:3px;color:${isCur ? "#22c55e" : (isRec ? "#38bdf8" : "var(--muted)")};font-weight:${(isCur || isRec) ? "700" : "400"};">${b.channel}</span>
+          `;
+          col.addEventListener("click", () => {
+            document.getElementById("wirelessChannel").value = String(b.channel);
+            document.getElementById("wifiScanStatus").textContent = `Channel ${b.channel} selected. Click 'Sync to All Devices' above to apply.`;
+          });
+          wrap.appendChild(col);
+        });
+      }
+
+      async function loadWifiSpectrum() {
+        try {
+          const res = await fetch("/api/wireless/spectrum");
+          if (res.ok) renderWifiSpectrum(await res.json());
+        } catch { }
+      }
+
+      document.getElementById("btnWifiScan").addEventListener("click", async () => {
+        document.getElementById("wifiScanStatus").textContent = "Scanning all 2.4 GHz channels (1-13)... please wait (~1s)...";
+        const res = await fetch("/api/wireless/scan", { method: "POST" });
+        if (res.ok) setTimeout(loadWifiSpectrum, 1200);
+        else {
+          const d = await res.json().catch(() => ({}));
+          document.getElementById("wifiScanStatus").textContent = d.error || "Scan failed";
+        }
+      });
+
+      async function loadWireless() {
+        try {
+          const res = await fetch("/api/wireless");
+          if (res.ok) renderWirelessTable(await res.json());
+          await loadWifiSpectrum();
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      document.getElementById("btnWirelessRefresh").addEventListener("click", loadWireless);
+      document.getElementById("btnWirelessDetect").addEventListener("click", async () => {
+        const banner = document.getElementById("wirelessStatusBanner");
+        banner.textContent = "Querying connected USB devices for hardware MACs...";
+        try {
+          const res = await fetch("/api/wireless/autodetect", { method: "POST" });
+          if (res.ok) {
+            const data = await res.json();
+            renderWirelessTable(data);
+            banner.textContent = "Device query complete.";
+          } else banner.textContent = "Auto-Detect failed.";
+        } catch { banner.textContent = "Network error during Auto-Detect."; }
+      });
+      document.getElementById("btnWirelessSync").addEventListener("click", async () => {
+        const ch = parseInt(document.getElementById("wirelessChannel").value, 10) || 11;
+        const macs = {};
+        document.querySelectorAll(".wl-mac").forEach(inp => { macs[inp.dataset.node] = inp.value.trim(); });
+        const banner = document.getElementById("wirelessStatusBanner");
+        banner.textContent = `Writing MAC table & Channel ${ch} to connected USB devices...`;
+        try {
+          const res = await fetch("/api/wireless/sync", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ channel: ch, macs })
+          });
+          const d = await res.json().catch(() => ({}));
+          if (res.ok && d.ok) {
+            if (d.wireless) renderWirelessTable(d.wireless);
+            banner.textContent = `Success! Synced MAC table & Channel ${ch} to ${d.syncedDevices} USB device(s).`;
+            showToast("Wireless settings synced");
+          } else banner.textContent = "Sync failed: " + (d.error || "Unknown error");
+        } catch { banner.textContent = "Network error during Sync."; }
+      });
+      document.getElementById("btnWirelessClear").addEventListener("click", async () => {
+        if (!confirm("Erase the MAC address table on all USB-connected devices?")) return;
+        const ch = parseInt(document.getElementById("wirelessChannel").value, 10) || 11;
+        const banner = document.getElementById("wirelessStatusBanner");
+        banner.textContent = "Clearing MAC address table on connected USB devices...";
+        try {
+          const res = await fetch("/api/wireless/clear", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ channel: ch })
+          });
+          const d = await res.json().catch(() => ({}));
+          if (res.ok && d.ok) {
+            if (d.wireless) renderWirelessTable(d.wireless);
+            banner.textContent = `Cleared MAC table on ${d.clearedDevices} USB device(s).`;
+            showToast("MAC list cleared");
+          } else banner.textContent = "Clear failed.";
+        } catch { banner.textContent = "Network error during Clear."; }
+      });
 
       // Initial boot
       loadProfiles();

@@ -237,10 +237,18 @@ namespace DiyFfbPedal.UIFunction
             int port = (plugin != null && plugin.WebServer != null && plugin.WebServer.Port > 0)
                 ? plugin.WebServer.Port
                 : 8085;
-            string url = string.Format("http://localhost:{0}/", port);
+            string mdnsHost = (plugin != null && plugin.Settings != null && !string.IsNullOrWhiteSpace(plugin.Settings.WebServerMdnsHost))
+                ? plugin.Settings.WebServerMdnsHost.Trim()
+                : "pedal.local";
+            string mdnsUrl = string.Format("http://{0}:{1}/", mdnsHost, port);
+            string localUrl = string.Format("http://localhost:{0}/", port);
             try
             {
-                Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+                var win = new WebUiQrWindow(mdnsUrl, localUrl)
+                {
+                    Owner = Window.GetWindow(this)
+                };
+                win.ShowDialog();
             }
             catch (Exception ex)
             {

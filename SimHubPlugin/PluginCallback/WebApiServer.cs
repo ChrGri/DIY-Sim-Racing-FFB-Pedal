@@ -9,6 +9,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
+using System.Runtime.Serialization.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
@@ -270,6 +271,46 @@ namespace DiyFfbPedal
                         await WriteJsonResponseAsync(stream, 200, "OK", BuildScriptLibraryPayload()).ConfigureAwait(false);
                         return;
                     }
+                    if (string.Equals(req.Path, "/api/system", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await WriteJsonResponseAsync(stream, 200, "OK", BuildSystemPayload()).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/profiles/detail", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleGetProfileDetailAsync(stream, req).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/shortcuts", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await WriteJsonResponseAsync(stream, 200, "OK", BuildShortcutsPayload()).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/wireless", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await WriteJsonResponseAsync(stream, 200, "OK", BuildWirelessPayload()).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/rudder", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await WriteJsonResponseAsync(stream, 200, "OK", BuildRudderPayload()).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/bridge/log", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleGetBridgeLogAsync(stream).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/wireless/telemetry", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleGetWirelessTelemetryAsync(stream).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/wireless/spectrum", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleGetWifiSpectrumAsync(stream).ConfigureAwait(false);
+                        return;
+                    }
                 }
                 else if (string.Equals(req.Method, "POST", StringComparison.OrdinalIgnoreCase))
                 {
@@ -326,6 +367,86 @@ namespace DiyFfbPedal
                     if (string.Equals(req.Path, "/api/pedal/restart", StringComparison.OrdinalIgnoreCase))
                     {
                         await HandleRestartPedalAsync(stream, req).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/system/settings", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandlePostSystemSettingsAsync(stream, req.Body).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/bridge/restart", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleRestartBridgeAsync(stream).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/bridge/log/clear", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleClearBridgeLogAsync(stream).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/profiles/save", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleSaveProfileAsync(stream, req.Body).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/profiles/create", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleCreateProfileAsync(stream, req.Body).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/profiles/rename", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleRenameProfileAsync(stream, req.Body).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/profiles/delete", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleDeleteProfileAsync(stream, req.Body).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/shortcuts", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandlePostShortcutsAsync(stream, req.Body).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/wireless/autodetect", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleWirelessAutoDetectAsync(stream).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/wireless/sync", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleWirelessSyncAsync(stream, req.Body).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/wireless/clear", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleWirelessClearAsync(stream, req.Body).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/wireless/beep", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleWirelessBeepAsync(stream, req.Body).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/wireless/scan", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleScanWifiSpectrumAsync(stream).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/rudder", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandlePostRudderAsync(stream, req.Body).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/rudder/toggle", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleRudderToggleAsync(stream).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/rudder/toebrake", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleRudderToeBrakeAsync(stream).ConfigureAwait(false);
                         return;
                     }
                 }
@@ -1577,6 +1698,1215 @@ namespace DiyFfbPedal
             _plugin.SendPedalAction(tmp, (byte)pedal);
 
             await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, pedal = pedal, pedalName = PedalNames[pedal] }).ConfigureAwait(false);
+        }
+
+        private object BuildSystemPayload()
+        {
+            DIYFFBPedalSettings s = _plugin.Settings;
+            CalculationVariables calc = _plugin._calculations;
+
+            string bridgeConnText = "Disconnected";
+            bool bridgeConnected = false;
+            if (calc != null)
+            {
+                int bIdx = (int)calc.bridgeConnectionStatus;
+                bridgeConnected = calc.bridgeConnectionStatus == BridgeConnectStateEnum.BRIDGE_IS_READY;
+                if (PedalConstStrings.BridgeConnectState != null && bIdx >= 0 && bIdx < PedalConstStrings.BridgeConnectState.Length)
+                {
+                    bridgeConnText = PedalConstStrings.BridgeConnectState[bIdx];
+                }
+            }
+
+            string bridgeVersion = "No data";
+            if (calc?.BridgeFirmwareVersion != null && calc.BridgeFirmwareVersion.Length >= 3 && calc.BridgeFirmwareVersion[2] != 0)
+            {
+                bridgeVersion = string.Format("{0}.{1}.{2:D2}",
+                    calc.BridgeFirmwareVersion[0],
+                    calc.BridgeFirmwareVersion[1],
+                    calc.BridgeFirmwareVersion[2]);
+            }
+
+            return new
+            {
+                settings = new
+                {
+                    isFanatecAndPicoSupport = s != null && s.IsFanatecAndPicoSupport,
+                    isBridgeAutoConnect = s != null && s.IsBridgeAutoConnect,
+                    profileAutoChange = s != null && s.profileAutoChange,
+                    advancedMode = s != null && s.advanced_b,
+                    vjoyOutput = s != null && s.vjoy_output_flag != 0,
+                    vjoyOrder = s != null ? (int)s.vjoy_order : 1,
+                    activeWifiChannel = s != null ? (int)s.ActiveWifiChannel : 11
+                },
+                info = new
+                {
+                    pluginVersion = Constants.pluginVersion,
+                    dapProtocol = Constants.pedalConfigPayload_version,
+                    bridgeVersion = bridgeVersion,
+                    bridgeConnected = bridgeConnected,
+                    bridgeConnectionStatus = bridgeConnText,
+                    hidRxRateHz = calc != null ? calc.HidRxRateHz : 0,
+                    hidTxRateHz = calc != null ? calc.HidTxRateHz : 0,
+                    currentGame = _plugin.Current_Game ?? "",
+                    currentCar = _plugin.Current_Car ?? ""
+                }
+            };
+        }
+
+        private async Task HandlePostSystemSettingsAsync(NetworkStream stream, string body)
+        {
+            JObject payload;
+            try
+            {
+                payload = string.IsNullOrWhiteSpace(body) ? new JObject() : JObject.Parse(body);
+            }
+            catch (Exception ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid JSON: " + ex.Message }).ConfigureAwait(false);
+                return;
+            }
+
+            DIYFFBPedalSettings s = _plugin.Settings;
+            if (s == null)
+            {
+                await WriteJsonResponseAsync(stream, 503, "Service Unavailable", new { error = "Settings not ready" }).ConfigureAwait(false);
+                return;
+            }
+
+            if (payload["isFanatecAndPicoSupport"] != null)
+            {
+                s.IsFanatecAndPicoSupport = payload["isFanatecAndPicoSupport"].Value<bool>();
+                if (!s.IsFanatecAndPicoSupport) s.IsBridgeAutoConnect = false;
+            }
+            if (payload["isBridgeAutoConnect"] != null)
+            {
+                s.IsBridgeAutoConnect = s.IsFanatecAndPicoSupport && payload["isBridgeAutoConnect"].Value<bool>();
+            }
+            if (payload["profileAutoChange"] != null)
+            {
+                s.profileAutoChange = payload["profileAutoChange"].Value<bool>();
+            }
+            if (payload["advancedMode"] != null)
+            {
+                s.advanced_b = payload["advancedMode"].Value<bool>();
+            }
+            if (payload["vjoyOrder"] != null)
+            {
+                int order = Math.Max(1, Math.Min(16, payload["vjoyOrder"].Value<int>()));
+                s.vjoy_order = (uint)order;
+            }
+            if (payload["vjoyOutput"] != null)
+            {
+                s.vjoy_output_flag = payload["vjoyOutput"].Value<bool>() ? 1 : 0;
+            }
+            if (payload["serialAutoCleanBridge"] != null)
+            {
+                s.Serial_auto_clean_bridge = payload["serialAutoCleanBridge"].Value<bool>();
+            }
+
+            DIYFFBPedalControlUI wpf = _plugin.wpfHandle;
+            if (wpf != null)
+            {
+                _ = wpf.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    try
+                    {
+                        if (wpf.SystemSetting_Section != null)
+                        {
+                            wpf.SystemSetting_Section.Settings = s;
+                        }
+                        wpf.updateTheGuiFromConfig();
+                    }
+                    catch { }
+                }));
+            }
+
+            await WriteJsonResponseAsync(stream, 200, "OK", BuildSystemPayload()).ConfigureAwait(false);
+        }
+
+        private async Task HandleRestartBridgeAsync(NetworkStream stream)
+        {
+            DAP_bridge_state_st cmd = default(DAP_bridge_state_st);
+            cmd.payloadBridgeState_.Bridge_action = (byte)bridgeAction.BRIDGE_ACTION_RESTART;
+            _plugin.SendBridgeAction(cmd);
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true }).ConfigureAwait(false);
+        }
+
+        private async Task HandleGetBridgeLogAsync(NetworkStream stream)
+        {
+            bool autoClear = _plugin.Settings != null && _plugin.Settings.Serial_auto_clean_bridge;
+            DIYFFBPedalControlUI wpf = _plugin.wpfHandle;
+            if (wpf == null)
+            {
+                await WriteJsonResponseAsync(stream, 200, "OK", new { wpfOpened = false, autoClear = autoClear, text = "" }).ConfigureAwait(false);
+                return;
+            }
+
+            TaskCompletionSource<string> tcs = new TaskCompletionSource<string>();
+            _ = wpf.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                try
+                {
+                    tcs.TrySetResult(wpf.TextBox_serialMonitor_bridge != null ? (wpf.TextBox_serialMonitor_bridge.Text ?? "") : "");
+                }
+                catch (Exception ex)
+                {
+                    tcs.TrySetException(ex);
+                }
+            }));
+            string text = await tcs.Task.ConfigureAwait(false);
+            await WriteJsonResponseAsync(stream, 200, "OK", new { wpfOpened = true, autoClear = autoClear, text = text }).ConfigureAwait(false);
+        }
+
+        private async Task HandleClearBridgeLogAsync(NetworkStream stream)
+        {
+            DIYFFBPedalControlUI wpf = _plugin.wpfHandle;
+            if (wpf != null)
+            {
+                TaskCompletionSource<bool> tcs = new TaskCompletionSource<bool>();
+                _ = wpf.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    try
+                    {
+                        wpf.TextBox_serialMonitor_bridge?.Clear();
+                        tcs.TrySetResult(true);
+                    }
+                    catch (Exception ex)
+                    {
+                        tcs.TrySetException(ex);
+                    }
+                }));
+                await tcs.Task.ConfigureAwait(false);
+            }
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true }).ConfigureAwait(false);
+        }
+
+        private ProfileListItem FindProfileByNameOrPath(string name, string fullPath)
+        {
+            DIY_FFB_Pedal.ProfileService ps = _plugin.ProfileServicePlugin;
+            if (ps == null || ps.ProfileList == null) return null;
+            return ps.ProfileList.FirstOrDefault(item =>
+                (!string.IsNullOrEmpty(fullPath) && string.Equals(item.FullPath, fullPath, StringComparison.OrdinalIgnoreCase)) ||
+                (!string.IsNullOrEmpty(name) && string.Equals(item.FileName, name, StringComparison.OrdinalIgnoreCase)));
+        }
+
+        private static void WriteProfileJsonToFile(string filePath, DAP_system_profile_cls profile)
+        {
+            using (MemoryStream ms = new MemoryStream())
+            {
+                using (var writer = JsonReaderWriterFactory.CreateJsonWriter(ms, Encoding.UTF8, true, true, "  "))
+                {
+                    var serializer = new DataContractJsonSerializer(typeof(DAP_system_profile_cls));
+                    serializer.WriteObject(writer, profile);
+                    writer.Flush();
+                }
+                ms.Position = 0;
+                using (StreamReader sr = new StreamReader(ms, Encoding.UTF8))
+                {
+                    string jsonString = sr.ReadToEnd();
+                    File.WriteAllText(filePath, jsonString, Encoding.UTF8);
+                }
+            }
+        }
+
+        private async Task HandleGetProfileDetailAsync(NetworkStream stream, HttpReq req)
+        {
+            string name = null;
+            req.Query.TryGetValue("name", out name);
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                name = _plugin._calculations?.ProfileSelected;
+            }
+            ProfileListItem item = FindProfileByNameOrPath(name, null);
+            if (item == null)
+            {
+                await WriteJsonResponseAsync(stream, 404, "Not Found", new { error = "Profile not found" }).ConfigureAwait(false);
+                return;
+            }
+
+            DAP_system_profile_cls prof = _plugin.ProfileServicePlugin.LoadProfileFromJsonFile(item.FullPath) ?? new DAP_system_profile_cls();
+            await WriteJsonResponseAsync(stream, 200, "OK", new
+            {
+                name = item.FileName,
+                listName = item.ListNameOrig ?? item.ListName,
+                fullPath = item.FullPath,
+                isCurrent = item.IsCurrent,
+                isDefault = item.IsDefault,
+                bindGameOrCar = prof.BindGameOrCar ?? "",
+                configPath = prof.ConfigPath ?? new string[3] { "", "", "" },
+                effects = prof.Effects ?? new bool[3][] { new bool[10], new bool[10], new bool[10] },
+                hasScriptBindings = prof.HasScriptBindings,
+                scriptCount = prof.ScriptBindings != null ? prof.ScriptBindings.Count : 0,
+                scriptBindings = (prof.ScriptBindings ?? new List<ProfileScriptBinding>())
+                    .Where(b => b != null)
+                    .Select(b => new
+                    {
+                        pedal = b.Pedal,
+                        scriptFile = b.ScriptFile ?? "",
+                        enabled = b.Enabled,
+                        gain = b.Gain
+                    })
+                    .ToList(),
+                currentGame = _plugin.Current_Game ?? "",
+                currentCar = _plugin.Current_Car ?? ""
+            }).ConfigureAwait(false);
+        }
+
+        private async Task HandleSaveProfileAsync(NetworkStream stream, string body)
+        {
+            JObject payload;
+            try
+            {
+                payload = string.IsNullOrWhiteSpace(body) ? new JObject() : JObject.Parse(body);
+            }
+            catch (Exception ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid JSON: " + ex.Message }).ConfigureAwait(false);
+                return;
+            }
+
+            DIY_FFB_Pedal.ProfileService ps = _plugin.ProfileServicePlugin;
+            if (ps == null)
+            {
+                await WriteJsonResponseAsync(stream, 503, "Service Unavailable", new { error = "ProfileService not ready" }).ConfigureAwait(false);
+                return;
+            }
+
+            string name = payload["name"] != null ? payload["name"].Value<string>() : null;
+            string newName = payload["newName"] != null ? payload["newName"].Value<string>() : null;
+            ProfileListItem existing = !string.IsNullOrWhiteSpace(name) ? FindProfileByNameOrPath(name, null) : null;
+
+            string targetPath;
+            string targetFileName;
+            if (!string.IsNullOrWhiteSpace(newName))
+            {
+                string clean = Path.GetFileNameWithoutExtension(newName.Trim());
+                if (string.IsNullOrWhiteSpace(clean) || clean.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+                {
+                    await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid profile name" }).ConfigureAwait(false);
+                    return;
+                }
+                targetFileName = clean + ".json";
+                targetPath = Path.Combine(_plugin.profileFolderPath, targetFileName);
+            }
+            else if (existing != null)
+            {
+                targetFileName = existing.FileName;
+                targetPath = existing.FullPath;
+            }
+            else
+            {
+                await WriteJsonResponseAsync(stream, 404, "Not Found", new { error = "Target profile not found" }).ConfigureAwait(false);
+                return;
+            }
+
+            DAP_system_profile_cls prof = existing != null
+                ? (ps.LoadProfileFromJsonFile(existing.FullPath) ?? new DAP_system_profile_cls())
+                : new DAP_system_profile_cls();
+
+            if (payload["bindGameOrCar"] != null)
+            {
+                prof.BindGameOrCar = payload["bindGameOrCar"].Value<string>() ?? "";
+            }
+            JArray cfgArr = payload["configPath"] as JArray;
+            if (cfgArr != null)
+            {
+                for (int i = 0; i < 3 && i < cfgArr.Count; i++)
+                {
+                    prof.ConfigPath[i] = cfgArr[i] != null ? (cfgArr[i].Value<string>() ?? "") : "";
+                }
+            }
+            JArray effArr = payload["effects"] as JArray;
+            if (effArr != null)
+            {
+                for (int i = 0; i < 3 && i < effArr.Count; i++)
+                {
+                    JArray row = effArr[i] as JArray;
+                    if (row != null)
+                    {
+                        for (int j = 0; j < 10 && j < row.Count; j++)
+                        {
+                            prof.Effects[i][j] = row[j] != null && row[j].Value<bool>();
+                        }
+                    }
+                }
+            }
+
+            JArray sbArr = payload["scriptBindings"] as JArray;
+            if (sbArr != null)
+            {
+                var nextBindings = new List<ProfileScriptBinding>();
+                foreach (JToken tok in sbArr)
+                {
+                    if (tok == null) continue;
+                    int pIdx = tok["pedal"] != null ? tok["pedal"].Value<int>() : -1;
+                    string sf = tok["scriptFile"] != null ? (tok["scriptFile"].Value<string>() ?? "").Trim() : "";
+                    if (pIdx < 0 || pIdx > 2 || string.IsNullOrEmpty(sf)) continue;
+                    nextBindings.Add(new ProfileScriptBinding
+                    {
+                        Pedal = pIdx,
+                        ScriptFile = sf,
+                        Enabled = tok["enabled"] == null || tok["enabled"].Value<bool>(),
+                        Gain = tok["gain"] != null ? Math.Max(0.0, Math.Min(10.0, tok["gain"].Value<double>())) : 1.0
+                    });
+                }
+                prof.ScriptBindings = nextBindings;
+                prof.HasScriptBindings = true;
+            }
+
+            WriteProfileJsonToFile(targetPath, prof);
+            RefreshProfileListSafe(targetFileName);
+
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, name = targetFileName }).ConfigureAwait(false);
+        }
+
+        private async Task HandleCreateProfileAsync(NetworkStream stream, string body)
+        {
+            JObject payload;
+            try
+            {
+                payload = string.IsNullOrWhiteSpace(body) ? new JObject() : JObject.Parse(body);
+            }
+            catch (Exception ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid JSON: " + ex.Message }).ConfigureAwait(false);
+                return;
+            }
+
+            string rawName = payload["name"] != null ? payload["name"].Value<string>() : "";
+            string clean = Path.GetFileNameWithoutExtension((rawName ?? "").Trim());
+            if (string.IsNullOrWhiteSpace(clean) || clean.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid profile name" }).ConfigureAwait(false);
+                return;
+            }
+
+            string fileName = clean + ".json";
+            string fullPath = Path.Combine(_plugin.profileFolderPath, fileName);
+            if (File.Exists(fullPath))
+            {
+                await WriteJsonResponseAsync(stream, 409, "Conflict", new { error = "Profile already exists" }).ConfigureAwait(false);
+                return;
+            }
+
+            DAP_system_profile_cls prof = new DAP_system_profile_cls();
+            WriteProfileJsonToFile(fullPath, prof);
+            RefreshProfileListSafe(fileName);
+
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, name = fileName }).ConfigureAwait(false);
+        }
+
+        private async Task HandleRenameProfileAsync(NetworkStream stream, string body)
+        {
+            JObject payload;
+            try
+            {
+                payload = string.IsNullOrWhiteSpace(body) ? new JObject() : JObject.Parse(body);
+            }
+            catch (Exception ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid JSON: " + ex.Message }).ConfigureAwait(false);
+                return;
+            }
+
+            string name = payload["name"] != null ? payload["name"].Value<string>() : "";
+            string newName = payload["newName"] != null ? payload["newName"].Value<string>() : "";
+            string cleanNew = Path.GetFileNameWithoutExtension((newName ?? "").Trim());
+            if (string.IsNullOrWhiteSpace(cleanNew) || cleanNew.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid new profile name" }).ConfigureAwait(false);
+                return;
+            }
+
+            ProfileListItem existing = FindProfileByNameOrPath(name, null);
+            if (existing == null || !File.Exists(existing.FullPath))
+            {
+                await WriteJsonResponseAsync(stream, 404, "Not Found", new { error = "Profile not found" }).ConfigureAwait(false);
+                return;
+            }
+
+            string newFileName = cleanNew + ".json";
+            string newPath = Path.Combine(Path.GetDirectoryName(existing.FullPath), newFileName);
+            if (File.Exists(newPath) && !string.Equals(existing.FullPath, newPath, StringComparison.OrdinalIgnoreCase))
+            {
+                await WriteJsonResponseAsync(stream, 409, "Conflict", new { error = "Target profile name already exists" }).ConfigureAwait(false);
+                return;
+            }
+
+            File.Move(existing.FullPath, newPath);
+            if (_plugin._calculations != null)
+            {
+                if (string.Equals(_plugin._calculations.ProfileSelected, existing.FileName, StringComparison.OrdinalIgnoreCase))
+                    _plugin._calculations.ProfileSelected = newFileName;
+                if (string.Equals(_plugin._calculations.ProfileEditing, existing.FileName, StringComparison.OrdinalIgnoreCase))
+                    _plugin._calculations.ProfileEditing = newFileName;
+            }
+            RefreshProfileListSafe(newFileName);
+
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, name = newFileName }).ConfigureAwait(false);
+        }
+
+        private async Task HandleDeleteProfileAsync(NetworkStream stream, string body)
+        {
+            JObject payload;
+            try
+            {
+                payload = string.IsNullOrWhiteSpace(body) ? new JObject() : JObject.Parse(body);
+            }
+            catch (Exception ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid JSON: " + ex.Message }).ConfigureAwait(false);
+                return;
+            }
+
+            string name = payload["name"] != null ? payload["name"].Value<string>() : "";
+            ProfileListItem existing = FindProfileByNameOrPath(name, null);
+            if (existing == null || !File.Exists(existing.FullPath))
+            {
+                await WriteJsonResponseAsync(stream, 404, "Not Found", new { error = "Profile not found" }).ConfigureAwait(false);
+                return;
+            }
+
+            File.Delete(existing.FullPath);
+            RefreshProfileListSafe(null);
+
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, deleted = existing.FileName }).ConfigureAwait(false);
+        }
+
+        private void RefreshProfileListSafe(string editingName)
+        {
+            DIY_FFB_Pedal.ProfileService ps = _plugin.ProfileServicePlugin;
+            if (ps == null) return;
+            DIYFFBPedalControlUI wpf = _plugin.wpfHandle;
+            if (wpf != null)
+            {
+                _ = wpf.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    try
+                    {
+                        if (!string.IsNullOrEmpty(editingName) && _plugin._calculations != null)
+                        {
+                            _plugin._calculations.ProfileEditing = editingName;
+                        }
+                        ps.RefreshProfileList();
+                        ps.UpdateProfileLabelDefaultAndEditing();
+                    }
+                    catch { }
+                }));
+            }
+            else
+            {
+                if (!string.IsNullOrEmpty(editingName) && _plugin._calculations != null)
+                {
+                    _plugin._calculations.ProfileEditing = editingName;
+                }
+                ps.RefreshProfileList();
+            }
+        }
+
+        private object BuildShortcutsPayload()
+        {
+            DIYFFBPedalSettings s = _plugin.Settings;
+            var slots = new List<object>(6);
+            for (int i = 0; i < 6; i++)
+            {
+                string name = (s?.ProfileShortcutName != null && s.ProfileShortcutName.Length > i) ? (s.ProfileShortcutName[i] ?? "") : "";
+                string prof = (s?.ProfileShortcut != null && s.ProfileShortcut.Length > i) ? (s.ProfileShortcut[i] ?? "") : "";
+                slots.Add(new { index = i, name = name, profile = prof });
+            }
+            return new { slots = slots };
+        }
+
+        private async Task HandlePostShortcutsAsync(NetworkStream stream, string body)
+        {
+            JObject payload;
+            try
+            {
+                payload = string.IsNullOrWhiteSpace(body) ? new JObject() : JObject.Parse(body);
+            }
+            catch (Exception ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid JSON: " + ex.Message }).ConfigureAwait(false);
+                return;
+            }
+
+            DIYFFBPedalSettings s = _plugin.Settings;
+            if (s == null)
+            {
+                await WriteJsonResponseAsync(stream, 503, "Service Unavailable", new { error = "Settings not ready" }).ConfigureAwait(false);
+                return;
+            }
+            if (s.ProfileShortcut == null || s.ProfileShortcut.Length < 6) s.ProfileShortcut = new string[6] { "", "", "", "", "", "" };
+            if (s.ProfileShortcutName == null || s.ProfileShortcutName.Length < 6) s.ProfileShortcutName = new string[6] { "", "", "", "", "", "" };
+
+            JArray slots = payload["slots"] as JArray;
+            if (slots != null)
+            {
+                foreach (JToken tok in slots)
+                {
+                    int idx = tok["index"] != null ? tok["index"].Value<int>() : -1;
+                    if (idx >= 0 && idx < 6)
+                    {
+                        if (tok["name"] != null) s.ProfileShortcutName[idx] = tok["name"].Value<string>() ?? "";
+                        if (tok["profile"] != null) s.ProfileShortcut[idx] = tok["profile"].Value<string>() ?? "";
+                    }
+                }
+            }
+            else if (payload["index"] != null)
+            {
+                int idx = payload["index"].Value<int>();
+                if (idx >= 0 && idx < 6)
+                {
+                    if (payload["name"] != null) s.ProfileShortcutName[idx] = payload["name"].Value<string>() ?? "";
+                    if (payload["profile"] != null) s.ProfileShortcut[idx] = payload["profile"].Value<string>() ?? "";
+                }
+            }
+
+            DIYFFBPedalControlUI wpf = _plugin.wpfHandle;
+            if (wpf?.SystemShortcut_Tab != null)
+            {
+                _ = wpf.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    try
+                    {
+                        var st = wpf.SystemShortcut_Tab;
+                        st.ShortcutProfile0 = s.ProfileShortcut[0];
+                        st.ShortcutProfile1 = s.ProfileShortcut[1];
+                        st.ShortcutProfile2 = s.ProfileShortcut[2];
+                        st.ShortcutProfile3 = s.ProfileShortcut[3];
+                        st.ShortcutProfile4 = s.ProfileShortcut[4];
+                        st.ShortcutProfile5 = s.ProfileShortcut[5];
+                        st.Textbox_ShortcutName0.Text = s.ProfileShortcutName[0];
+                        st.Textbox_ShortcutName1.Text = s.ProfileShortcutName[1];
+                        st.Textbox_ShortcutName2.Text = s.ProfileShortcutName[2];
+                        st.Textbox_ShortcutName3.Text = s.ProfileShortcutName[3];
+                        st.Textbox_ShortcutName4.Text = s.ProfileShortcutName[4];
+                        st.Textbox_ShortcutName5.Text = s.ProfileShortcutName[5];
+                    }
+                    catch { }
+                }));
+            }
+
+            await WriteJsonResponseAsync(stream, 200, "OK", BuildShortcutsPayload()).ConfigureAwait(false);
+        }
+
+        private object BuildWirelessPayload()
+        {
+            DIYFFBPedalSettings s = _plugin.Settings;
+            CalculationVariables calc = _plugin._calculations;
+            byte activeCh = (s != null && s.ActiveWifiChannel >= 1 && s.ActiveWifiChannel <= 14) ? s.ActiveWifiChannel : (byte)11;
+
+            int[] order = new int[] { 3, 0, 1, 2 };
+            string[] roleNames = new string[] { "CLUTCH", "BRAKE", "THROTTLE", "BRIDGE" };
+            var nodes = new List<object>(4);
+
+            foreach (int idx in order)
+            {
+                string mac = (s?.AssignedPedalMac != null && s.AssignedPedalMac.Length > idx && !string.IsNullOrWhiteSpace(s.AssignedPedalMac[idx]))
+                    ? s.AssignedPedalMac[idx]
+                    : "--";
+                if (mac == "00:00:00:00:00:00") mac = "--";
+
+                bool hasMac = mac != "--";
+                bool usbConnected = false;
+                string usbStatusText = "Disconnected";
+                int rssi = 0;
+                int wirelessState = 0;
+                string wirelessStatusText = "Disconnected";
+
+                if (idx == 3)
+                {
+                    bool isHid = _plugin.BridgeHidService != null && _plugin.BridgeHidService.IsConnected;
+                    bool isSerial = _plugin.ESPsync_serialPort != null && _plugin.ESPsync_serialPort.IsOpen;
+                    usbConnected = isHid || isSerial;
+                    usbStatusText = isHid ? "USB-HID Online" : (isSerial ? (_plugin.ESPsync_serialPort.PortName + " Online") : "Disconnected");
+                    wirelessStatusText = "MASTER";
+                }
+                else
+                {
+                    bool isCom = _plugin._serialPort != null && _plugin._serialPort.Length > idx &&
+                                 _plugin._serialPort[idx] != null && _plugin._serialPort[idx].IsOpen;
+                    usbConnected = isCom;
+                    usbStatusText = isCom ? (_plugin._serialPort[idx].PortName + " Online") : "No USB COM";
+
+                    if (calc?.rssi != null && calc.rssi.Length > idx) rssi = calc.rssi[idx];
+                    if (calc?.pedalWirelessStatus != null && calc.pedalWirelessStatus.Length > idx)
+                    {
+                        wirelessState = (int)calc.pedalWirelessStatus[idx];
+                        wirelessStatusText = calc.pedalWirelessStatus[idx] == WirelessConnectStateEnum.PEDAL_WIRELESS_IS_READY
+                            ? (rssi != 0 ? $"{rssi} dBm" : "Connected")
+                            : (calc.pedalWirelessStatus[idx] == WirelessConnectStateEnum.PEDAL_DISCONNECT ? "Offline" : "Connecting...");
+                    }
+                }
+
+                nodes.Add(new
+                {
+                    nodeIndex = idx,
+                    roleName = roleNames[idx],
+                    usbConnected = usbConnected,
+                    usbStatusText = usbStatusText,
+                    macAddress = mac,
+                    channel = (hasMac || usbConnected) ? (int)activeCh : 0,
+                    rssi = rssi,
+                    wirelessState = wirelessState,
+                    wirelessStatusText = wirelessStatusText,
+                    canBeep = idx < 3
+                });
+            }
+
+            return new
+            {
+                activeChannel = (int)activeCh,
+                nodes = nodes
+            };
+        }
+
+        private async Task HandleWirelessAutoDetectAsync(NetworkStream stream)
+        {
+            DAP_mac_addresses_st queryPacket = new DAP_mac_addresses_st();
+            queryPacket.payloadHeader_.startOfFrame0_u8 = 0xAA;
+            queryPacket.payloadHeader_.startOfFrame1_u8 = 0x55;
+            queryPacket.payloadHeader_.payloadType = (byte)Constants.macAddressesPayload_type;
+            queryPacket.payloadHeader_.version = (byte)Constants.macAddressesPayload_version;
+            queryPacket.payloadHeader_.storeToEeprom = 0;
+            queryPacket.payloadFooter_.enfOfFrame0_u8 = 0xAA;
+            queryPacket.payloadFooter_.enfOfFrame1_u8 = 0x56;
+
+            byte[] queryBytes;
+            unsafe
+            {
+                DAP_mac_addresses_st* pStruct = &queryPacket;
+                byte* pBytes = (byte*)pStruct;
+                queryPacket.payloadFooter_.checkSum = _plugin.checksumCalc(pBytes, sizeof(payloadHeader) + sizeof(payloadMacAddresses));
+                queryBytes = _plugin.getBytes_MacAddresses(queryPacket);
+            }
+
+            if (_plugin.BridgeHidService != null && _plugin.BridgeHidService.IsConnected)
+            {
+                try { await Task.Run(() => _plugin.BridgeHidService.SendLargeDataAsync(queryBytes)).ConfigureAwait(false); } catch { }
+            }
+            if (_plugin.ESPsync_serialPort != null && _plugin.ESPsync_serialPort.IsOpen)
+            {
+                try
+                {
+                    _plugin.ESPsync_serialPort.DiscardInBuffer();
+                    _plugin.ESPsync_serialPort.Write(queryBytes, 0, queryBytes.Length);
+                }
+                catch { }
+            }
+            for (int p = 0; p < 3; p++)
+            {
+                if (_plugin._serialPort != null && _plugin._serialPort.Length > p && _plugin._serialPort[p] != null && _plugin._serialPort[p].IsOpen)
+                {
+                    try
+                    {
+                        _plugin._serialPort[p].DiscardInBuffer();
+                        _plugin._serialPort[p].Write(queryBytes, 0, queryBytes.Length);
+                    }
+                    catch { }
+                }
+            }
+
+            await Task.Delay(300).ConfigureAwait(false);
+            await WriteJsonResponseAsync(stream, 200, "OK", BuildWirelessPayload()).ConfigureAwait(false);
+        }
+
+        private async Task HandleWirelessSyncAsync(NetworkStream stream, string body)
+        {
+            JObject payload;
+            try
+            {
+                payload = string.IsNullOrWhiteSpace(body) ? new JObject() : JObject.Parse(body);
+            }
+            catch (Exception ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid JSON: " + ex.Message }).ConfigureAwait(false);
+                return;
+            }
+
+            byte targetChannel = 11;
+            if (payload["channel"] != null)
+            {
+                targetChannel = (byte)Math.Max(1, Math.Min(13, payload["channel"].Value<int>()));
+            }
+
+            string[] macs = new string[4] { "", "", "", "" };
+            JObject macsObj = payload["macs"] as JObject;
+            for (int i = 0; i < 4; i++)
+            {
+                string key = i.ToString();
+                if (macsObj != null && macsObj[key] != null)
+                {
+                    macs[i] = (macsObj[key].Value<string>() ?? "").Trim();
+                }
+                else if (_plugin.Settings?.AssignedPedalMac != null && _plugin.Settings.AssignedPedalMac.Length > i)
+                {
+                    macs[i] = _plugin.Settings.AssignedPedalMac[i] ?? "";
+                }
+            }
+
+            DAP_mac_addresses_st packet = new DAP_mac_addresses_st();
+            packet.payloadHeader_.startOfFrame0_u8 = 0xAA;
+            packet.payloadHeader_.startOfFrame1_u8 = 0x55;
+            packet.payloadHeader_.payloadType = (byte)Constants.macAddressesPayload_type;
+            packet.payloadHeader_.version = (byte)Constants.macAddressesPayload_version;
+            packet.payloadHeader_.storeToEeprom = 1;
+            packet.payloadHeader_.PedalTag = 0;
+
+            packet.payloadMacAddresses_.Initialize();
+            packet.payloadMacAddresses_.wifiChannel_u8 = targetChannel;
+
+            unsafe
+            {
+                for (int idx = 0; idx < 4; idx++)
+                {
+                    bool valid = packet.payloadMacAddresses_.SetMacAddressFromString(idx, macs[idx]);
+                    packet.payloadMacAddresses_.assignmentState_au8[idx] = (byte)(valid ? 1 : 0);
+                }
+            }
+
+            packet.payloadFooter_.enfOfFrame0_u8 = 0xAA;
+            packet.payloadFooter_.enfOfFrame1_u8 = 0x56;
+
+            byte[] rawPacket;
+            unsafe
+            {
+                DAP_mac_addresses_st* pStruct = &packet;
+                byte* pBytes = (byte*)pStruct;
+                packet.payloadFooter_.checkSum = _plugin.checksumCalc(pBytes, sizeof(payloadHeader) + sizeof(payloadMacAddresses));
+                rawPacket = _plugin.getBytes_MacAddresses(packet);
+            }
+
+            int successDevices = 0;
+            if (_plugin.BridgeHidService != null && _plugin.BridgeHidService.IsConnected)
+            {
+                try
+                {
+                    await Task.Run(() => _plugin.BridgeHidService.SendLargeDataAsync(rawPacket)).ConfigureAwait(false);
+                    successDevices++;
+                }
+                catch { }
+            }
+            else if (_plugin.ESPsync_serialPort != null && _plugin.ESPsync_serialPort.IsOpen)
+            {
+                try
+                {
+                    _plugin.ESPsync_serialPort.DiscardInBuffer();
+                    _plugin.ESPsync_serialPort.Write(rawPacket, 0, rawPacket.Length);
+                    successDevices++;
+                }
+                catch { }
+            }
+
+            for (int p = 0; p < 3; p++)
+            {
+                if (_plugin._serialPort != null && _plugin._serialPort.Length > p && _plugin._serialPort[p] != null && _plugin._serialPort[p].IsOpen)
+                {
+                    try
+                    {
+                        _plugin._serialPort[p].DiscardInBuffer();
+                        _plugin._serialPort[p].Write(rawPacket, 0, rawPacket.Length);
+                        successDevices++;
+                    }
+                    catch { }
+                }
+            }
+
+            if (_plugin.Settings != null)
+            {
+                _plugin.Settings.ActiveWifiChannel = targetChannel;
+                if (_plugin.Settings.AssignedPedalMac == null || _plugin.Settings.AssignedPedalMac.Length < 4)
+                {
+                    _plugin.Settings.AssignedPedalMac = new string[4];
+                }
+                for (int i = 0; i < 4; i++)
+                {
+                    if (!string.IsNullOrWhiteSpace(macs[i]) && macs[i] != "--")
+                    {
+                        _plugin.Settings.AssignedPedalMac[i] = macs[i];
+                    }
+                }
+            }
+
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, syncedDevices = successDevices, channel = (int)targetChannel, wireless = BuildWirelessPayload() }).ConfigureAwait(false);
+        }
+
+        private async Task HandleWirelessClearAsync(NetworkStream stream, string body)
+        {
+            byte keepChannel = 11;
+            if (!string.IsNullOrWhiteSpace(body))
+            {
+                try
+                {
+                    JObject payload = JObject.Parse(body);
+                    if (payload["channel"] != null) keepChannel = (byte)Math.Max(1, Math.Min(13, payload["channel"].Value<int>()));
+                }
+                catch { }
+            }
+
+            DAP_mac_addresses_st packet = new DAP_mac_addresses_st();
+            packet.payloadHeader_.startOfFrame0_u8 = 0xAA;
+            packet.payloadHeader_.startOfFrame1_u8 = 0x55;
+            packet.payloadHeader_.payloadType = (byte)Constants.macAddressesPayload_type;
+            packet.payloadHeader_.version = (byte)Constants.macAddressesPayload_version;
+            packet.payloadHeader_.storeToEeprom = 1;
+            packet.payloadHeader_.PedalTag = 0;
+            packet.payloadMacAddresses_.Initialize();
+            packet.payloadMacAddresses_.wifiChannel_u8 = keepChannel;
+            packet.payloadFooter_.enfOfFrame0_u8 = 0xAA;
+            packet.payloadFooter_.enfOfFrame1_u8 = 0x56;
+
+            byte[] rawPacket;
+            unsafe
+            {
+                DAP_mac_addresses_st* pStruct = &packet;
+                byte* pBytes = (byte*)pStruct;
+                packet.payloadFooter_.checkSum = _plugin.checksumCalc(pBytes, sizeof(payloadHeader) + sizeof(payloadMacAddresses));
+                rawPacket = _plugin.getBytes_MacAddresses(packet);
+            }
+
+            int clearedDevices = 0;
+            if (_plugin.BridgeHidService != null && _plugin.BridgeHidService.IsConnected)
+            {
+                try
+                {
+                    await Task.Run(() => _plugin.BridgeHidService.SendLargeDataAsync(rawPacket)).ConfigureAwait(false);
+                    clearedDevices++;
+                }
+                catch { }
+            }
+            else if (_plugin.ESPsync_serialPort != null && _plugin.ESPsync_serialPort.IsOpen)
+            {
+                try
+                {
+                    _plugin.ESPsync_serialPort.DiscardInBuffer();
+                    _plugin.ESPsync_serialPort.Write(rawPacket, 0, rawPacket.Length);
+                    clearedDevices++;
+                }
+                catch { }
+            }
+
+            for (int p = 0; p < 3; p++)
+            {
+                if (_plugin._serialPort != null && _plugin._serialPort.Length > p && _plugin._serialPort[p] != null && _plugin._serialPort[p].IsOpen)
+                {
+                    try
+                    {
+                        _plugin._serialPort[p].DiscardInBuffer();
+                        _plugin._serialPort[p].Write(rawPacket, 0, rawPacket.Length);
+                        clearedDevices++;
+                    }
+                    catch { }
+                }
+            }
+
+            if (_plugin.Settings != null)
+            {
+                _plugin.Settings.AssignedPedalMac = new string[4] { "", "", "", "" };
+            }
+
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, clearedDevices = clearedDevices, wireless = BuildWirelessPayload() }).ConfigureAwait(false);
+        }
+
+        private async Task HandleWirelessBeepAsync(NetworkStream stream, string body)
+        {
+            JObject payload;
+            try
+            {
+                payload = string.IsNullOrWhiteSpace(body) ? new JObject() : JObject.Parse(body);
+            }
+            catch (Exception ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid JSON: " + ex.Message }).ConfigureAwait(false);
+                return;
+            }
+
+            int nodeIdx = payload["nodeIndex"] != null ? payload["nodeIndex"].Value<int>() : -1;
+            if (nodeIdx < 0 || nodeIdx > 2)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid nodeIndex (expected 0, 1, or 2)" }).ConfigureAwait(false);
+                return;
+            }
+
+            DAP_action_st action = default(DAP_action_st);
+            action.payloadHeader_.version = (byte)Constants.pedalConfigPayload_version;
+            action.payloadHeader_.payloadType = (byte)Constants.pedalActionPayload_type;
+            action.payloadPedalAction_.system_action_u8 = (byte)PedalSystemAction.ASSIGNMENT_CHECK_BEEP;
+            _plugin.SendPedalAction(action, (byte)nodeIdx);
+
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, nodeIndex = nodeIdx }).ConfigureAwait(false);
+        }
+
+        private async Task HandleGetWirelessTelemetryAsync(NetworkStream stream)
+        {
+            double delayMs = 0, rateHz = 0, jitterMs = 0;
+            DIYFFBPedalControlUI wpf = _plugin.wpfHandle;
+            if (wpf != null)
+            {
+                wpf.GetWirelessTelemetrySnapshot(out delayMs, out rateHz, out jitterMs);
+            }
+            int[] rssi = _plugin._calculations?.rssi ?? new int[3];
+            await WriteJsonResponseAsync(stream, 200, "OK", new
+            {
+                delayMs = delayMs,
+                rateHz = rateHz,
+                jitterMs = jitterMs,
+                rssi = new int[3] { rssi.Length > 0 ? rssi[0] : 0, rssi.Length > 1 ? rssi[1] : 0, rssi.Length > 2 ? rssi[2] : 0 }
+            }).ConfigureAwait(false);
+        }
+
+        private async Task HandleGetWifiSpectrumAsync(NetworkStream stream)
+        {
+            DIYFFBPedalControlUI wpf = _plugin.wpfHandle;
+            if (wpf == null)
+            {
+                byte activeCh = _plugin.Settings != null ? _plugin.Settings.ActiveWifiChannel : (byte)11;
+                await WriteJsonResponseAsync(stream, 200, "OK", new
+                {
+                    wpfOpened = false,
+                    currentChannel = (int)activeCh,
+                    recommendedChannel = 0,
+                    statusText = "Open DIY FFB Pedal in SimHub once to enable Wi-Fi spectrum scan.",
+                    bars = new object[0]
+                }).ConfigureAwait(false);
+                return;
+            }
+
+            TaskCompletionSource<object> tcs = new TaskCompletionSource<object>();
+            _ = wpf.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                try { tcs.TrySetResult(wpf.GetWifiSpectrumSnapshot()); }
+                catch (Exception ex) { tcs.TrySetException(ex); }
+            }));
+            object snap = await tcs.Task.ConfigureAwait(false);
+            await WriteJsonResponseAsync(stream, 200, "OK", snap).ConfigureAwait(false);
+        }
+
+        private async Task HandleScanWifiSpectrumAsync(NetworkStream stream)
+        {
+            DIYFFBPedalControlUI wpf = _plugin.wpfHandle;
+            if (wpf == null)
+            {
+                await WriteJsonResponseAsync(stream, 503, "Service Unavailable", new { error = "Open DIY FFB Pedal in SimHub once to enable spectrum scan." }).ConfigureAwait(false);
+                return;
+            }
+            _ = wpf.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                try { wpf.SendWifiChannelCommand(Constants.WIFI_CH_CMD_SCAN_REQ); } catch { }
+            }));
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true }).ConfigureAwait(false);
+        }
+
+        private static int[] ToIntArray(byte[] src, int len)
+        {
+            int[] dst = new int[len];
+            if (src != null)
+            {
+                for (int i = 0; i < len && i < src.Length; i++) dst[i] = src[i];
+            }
+            return dst;
+        }
+
+        private object BuildRudderPayload()
+        {
+            DIYFFBPedalSettings s = _plugin.Settings;
+            CalculationVariables calc = _plugin._calculations;
+            return new
+            {
+                rudderActive = _plugin.Rudder_status,
+                toeBrakeActive = _plugin.Rudder_brake_status,
+                rudderMode = s != null ? (int)s.rudderMode : 0,
+                forceCurve = new
+                {
+                    minForce = s != null ? s.rudderMinForce : 0f,
+                    maxForce = s != null ? s.rudderMaxForce : 10f,
+                    minTravel = s != null ? (int)s.rudderMinTravel : 5,
+                    maxTravel = s != null ? (int)s.rudderMaxTravel : 95,
+                    count = s != null ? (int)s.rudderControlQuantity : 6,
+                    travel = ToIntArray(s?.rudderTravel, 11),
+                    force = ToIntArray(s?.rudderForce, 11)
+                },
+                joystick = new
+                {
+                    count = s != null ? (int)s.rudderNumOfJoystickMapControl : 6,
+                    orig = ToIntArray(s?.rudderJoystickMapOrig, 11),
+                    mapped = ToIntArray(s?.rudderJoystickMapMapped, 11),
+                    yawCount = s != null ? (int)s.rudderYawNumOfJoystickMapControl : 6,
+                    yawOrig = ToIntArray(s?.rudderYawJoystickMapOrig, 11),
+                    yawMapped = ToIntArray(s?.rudderYawJoystickMapMapped, 11),
+                    toeCount = s != null ? (int)s.rudderToeNumOfJoystickMapControl : 6,
+                    toeOrig = ToIntArray(s?.rudderToeJoystickMapOrig, 11),
+                    toeMapped = ToIntArray(s?.rudderToeJoystickMapMapped, 11)
+                },
+                dynamics = new
+                {
+                    mass = s != null ? (int)s.rudderVirtualPedalMass : 100,
+                    friction = s != null ? (int)s.rudderCoulombFriction : 30,
+                    damping = s != null ? (int)s.rudderVirtualDamping : 100,
+                    dampingProgression = s != null ? (int)s.rudderDampingProgression : 0,
+                    endstopRange = s != null ? (int)s.rudderEndstopTravelRange : 0,
+                    endstopStiffness = s != null ? (int)s.rudderEndstopStiffness : 10,
+                    centeringForce = s != null ? s.rudderCenteringForce : 10.0f,
+                    centeringProfile = s != null ? (int)s.rudderCenteringProfile : 0,
+                    deadzone = s != null ? s.rudderDeadzone : 0.0f,
+                    trimOffset = s != null ? s.rudderTrimOffset : 0.0f,
+                    aeroQScaling = s != null && s.rudderAeroQScaling,
+                    aeroQGain = s != null ? (int)s.rudderAeroQGain : 50,
+                    heliFriction = s != null ? s.rudderHeliFriction : 3.0f,
+                    heliDamping = s != null ? (int)s.rudderHeliDamping : 45,
+                    bilateralSyncForce = s != null ? s.rudderBilateralSyncForce : 80.0f
+                },
+                effects = new
+                {
+                    rpmEnabled = s != null && s.Rudder_RPM_effect_b,
+                    rpmAmp = s != null ? (int)s.rudderRPMAmp : 1,
+                    rpmMinFreq = s != null ? (int)s.rudderRPMMinFrequency : 15,
+                    rpmMaxFreq = s != null ? (int)s.rudderRPMMaxFrequency : 40,
+                    accEnabled = s != null && s.Rudder_ACC_effect_b,
+                    accWindForce = s != null && s.Rudder_ACC_WindForce
+                },
+                rssi = calc?.rssi ?? new int[3]
+            };
+        }
+
+        private static void CopyIntArrayToBytes(JArray arr, byte[] target, int maxLen)
+        {
+            if (arr == null || target == null) return;
+            for (int i = 0; i < maxLen && i < arr.Count && i < target.Length; i++)
+            {
+                int v = arr[i] != null ? arr[i].Value<int>() : 0;
+                target[i] = (byte)Math.Max(0, Math.Min(100, v));
+            }
+        }
+
+        private async Task HandlePostRudderAsync(NetworkStream stream, string body)
+        {
+            JObject payload;
+            try
+            {
+                payload = string.IsNullOrWhiteSpace(body) ? new JObject() : JObject.Parse(body);
+            }
+            catch (Exception ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid JSON: " + ex.Message }).ConfigureAwait(false);
+                return;
+            }
+
+            DIYFFBPedalSettings s = _plugin.Settings;
+            if (s == null)
+            {
+                await WriteJsonResponseAsync(stream, 503, "Service Unavailable", new { error = "Settings not ready" }).ConfigureAwait(false);
+                return;
+            }
+
+            if (payload["rudderMode"] != null)
+            {
+                uint mode = (uint)Math.Max(0, Math.Min(3, payload["rudderMode"].Value<int>()));
+                s.rudderMode = mode;
+                _plugin.Rudder_brake_status = (mode == 3);
+            }
+
+            JObject fc = payload["forceCurve"] as JObject;
+            if (fc != null)
+            {
+                if (fc["minForce"] != null) s.rudderMinForce = fc["minForce"].Value<float>();
+                if (fc["maxForce"] != null) s.rudderMaxForce = fc["maxForce"].Value<float>();
+                if (fc["minTravel"] != null) s.rudderMinTravel = (byte)Math.Max(0, Math.Min(100, fc["minTravel"].Value<int>()));
+                if (fc["maxTravel"] != null) s.rudderMaxTravel = (byte)Math.Max(0, Math.Min(100, fc["maxTravel"].Value<int>()));
+                if (fc["count"] != null) s.rudderControlQuantity = (byte)Math.Max(2, Math.Min(11, fc["count"].Value<int>()));
+                CopyIntArrayToBytes(fc["travel"] as JArray, s.rudderTravel, 11);
+                CopyIntArrayToBytes(fc["force"] as JArray, s.rudderForce, 11);
+            }
+
+            JObject joy = payload["joystick"] as JObject;
+            if (joy != null)
+            {
+                if (joy["count"] != null) s.rudderNumOfJoystickMapControl = (byte)Math.Max(2, Math.Min(11, joy["count"].Value<int>()));
+                CopyIntArrayToBytes(joy["orig"] as JArray, s.rudderJoystickMapOrig, 11);
+                CopyIntArrayToBytes(joy["mapped"] as JArray, s.rudderJoystickMapMapped, 11);
+                if (joy["yawCount"] != null) s.rudderYawNumOfJoystickMapControl = (byte)Math.Max(2, Math.Min(11, joy["yawCount"].Value<int>()));
+                CopyIntArrayToBytes(joy["yawOrig"] as JArray, s.rudderYawJoystickMapOrig, 11);
+                CopyIntArrayToBytes(joy["yawMapped"] as JArray, s.rudderYawJoystickMapMapped, 11);
+                if (joy["toeCount"] != null) s.rudderToeNumOfJoystickMapControl = (byte)Math.Max(2, Math.Min(11, joy["toeCount"].Value<int>()));
+                CopyIntArrayToBytes(joy["toeOrig"] as JArray, s.rudderToeJoystickMapOrig, 11);
+                CopyIntArrayToBytes(joy["toeMapped"] as JArray, s.rudderToeJoystickMapMapped, 11);
+            }
+
+            JObject dyn = payload["dynamics"] as JObject;
+            if (dyn != null)
+            {
+                if (dyn["mass"] != null) s.rudderVirtualPedalMass = (byte)Math.Max(1, Math.Min(255, dyn["mass"].Value<int>()));
+                if (dyn["friction"] != null) s.rudderCoulombFriction = (byte)Math.Max(0, Math.Min(255, dyn["friction"].Value<int>()));
+                if (dyn["damping"] != null) s.rudderVirtualDamping = (byte)Math.Max(0, Math.Min(255, dyn["damping"].Value<int>()));
+                if (dyn["dampingProgression"] != null) s.rudderDampingProgression = (byte)Math.Max(0, Math.Min(100, dyn["dampingProgression"].Value<int>()));
+                if (dyn["endstopRange"] != null) s.rudderEndstopTravelRange = (byte)Math.Max(0, Math.Min(50, dyn["endstopRange"].Value<int>()));
+                if (dyn["endstopStiffness"] != null) s.rudderEndstopStiffness = (byte)Math.Max(0, Math.Min(100, dyn["endstopStiffness"].Value<int>()));
+                if (dyn["centeringForce"] != null) s.rudderCenteringForce = dyn["centeringForce"].Value<float>();
+                if (dyn["centeringProfile"] != null) s.rudderCenteringProfile = (uint)Math.Max(0, Math.Min(2, dyn["centeringProfile"].Value<int>()));
+                if (dyn["deadzone"] != null) s.rudderDeadzone = dyn["deadzone"].Value<float>();
+                if (dyn["trimOffset"] != null) s.rudderTrimOffset = dyn["trimOffset"].Value<float>();
+                if (dyn["aeroQScaling"] != null) s.rudderAeroQScaling = dyn["aeroQScaling"].Value<bool>();
+                if (dyn["aeroQGain"] != null) s.rudderAeroQGain = (byte)Math.Max(0, Math.Min(100, dyn["aeroQGain"].Value<int>()));
+                if (dyn["heliFriction"] != null) s.rudderHeliFriction = dyn["heliFriction"].Value<float>();
+                if (dyn["heliDamping"] != null) s.rudderHeliDamping = (byte)Math.Max(0, Math.Min(100, dyn["heliDamping"].Value<int>()));
+                if (dyn["bilateralSyncForce"] != null) s.rudderBilateralSyncForce = dyn["bilateralSyncForce"].Value<float>();
+            }
+
+            JObject eff = payload["effects"] as JObject;
+            if (eff != null)
+            {
+                if (eff["rpmEnabled"] != null) s.Rudder_RPM_effect_b = eff["rpmEnabled"].Value<bool>();
+                if (eff["rpmAmp"] != null) s.rudderRPMAmp = (byte)Math.Max(0, Math.Min(255, eff["rpmAmp"].Value<int>()));
+                if (eff["rpmMinFreq"] != null) s.rudderRPMMinFrequency = (byte)Math.Max(1, Math.Min(255, eff["rpmMinFreq"].Value<int>()));
+                if (eff["rpmMaxFreq"] != null) s.rudderRPMMaxFrequency = (byte)Math.Max(1, Math.Min(255, eff["rpmMaxFreq"].Value<int>()));
+                if (eff["accEnabled"] != null) s.Rudder_ACC_effect_b = eff["accEnabled"].Value<bool>();
+                if (eff["accWindForce"] != null) s.Rudder_ACC_WindForce = eff["accWindForce"].Value<bool>();
+            }
+
+            DIYFFBPedalControlUI wpf = _plugin.wpfHandle;
+            if (wpf != null)
+            {
+                _ = wpf.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    try { wpf.updateTheGuiFromConfig(); } catch { }
+                }));
+            }
+
+            await WriteJsonResponseAsync(stream, 200, "OK", BuildRudderPayload()).ConfigureAwait(false);
+        }
+
+        private async Task HandleRudderToggleAsync(NetworkStream stream)
+        {
+            DIYFFBPedalControlUI wpf = _plugin.wpfHandle;
+            if (wpf != null)
+            {
+                TaskCompletionSource<bool> tcs = new TaskCompletionSource<bool>();
+                _ = wpf.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    try
+                    {
+                        wpf.RudderActions();
+                        tcs.TrySetResult(true);
+                    }
+                    catch (Exception ex)
+                    {
+                        tcs.TrySetException(ex);
+                    }
+                }));
+                await tcs.Task.ConfigureAwait(false);
+                await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, rudderActive = _plugin.Rudder_status }).ConfigureAwait(false);
+            }
+            else
+            {
+                _plugin.Rudder_enable_flag = true;
+                await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, note = "WPF UI not opened; flagged Rudder toggle" }).ConfigureAwait(false);
+            }
+        }
+
+        private async Task HandleRudderToeBrakeAsync(NetworkStream stream)
+        {
+            _plugin.Rudder_brake_enable_flag = true;
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, toeBrakeActive = _plugin.Rudder_brake_status }).ConfigureAwait(false);
         }
 
         private object ConfigToDto(int pedal, DAP_config_st cfg)

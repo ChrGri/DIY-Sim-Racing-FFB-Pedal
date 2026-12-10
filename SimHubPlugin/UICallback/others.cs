@@ -1524,6 +1524,27 @@ namespace DiyFfbPedal
             }
         }
 
+        public object GetWifiSpectrumSnapshot()
+        {
+            var bars = new List<object>();
+            foreach (var b in WifiChannelBars)
+            {
+                bars.Add(new
+                {
+                    channel = b.Channel,
+                    barHeight = b.BarHeight,
+                    tooltip = b.Tooltip ?? ""
+                });
+            }
+            return new
+            {
+                currentChannel = (int)_wifiCurrentChannel,
+                recommendedChannel = (int)_wifiRecommendedChannel,
+                statusText = tb_wifi_scan_status != null ? (tb_wifi_scan_status.Text ?? "") : "",
+                bars = bars
+            };
+        }
+
     }
 
     public class WifiChannelBar : INotifyPropertyChanged

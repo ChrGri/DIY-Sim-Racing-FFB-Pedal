@@ -729,6 +729,13 @@ namespace DiyFfbPedal
             // No Dispatcher.InvokeAsync here! Graph rendering is throttled to 25Hz via _rudderTelemetryTimer
         }
 
+        public void GetWirelessTelemetrySnapshot(out double delayMs, out double rateHz, out double jitterMs)
+        {
+            delayMs = _prevDelay_ms;
+            rateHz = _smoothedRate_hz;
+            jitterMs = _smoothedJitter_ms;
+        }
+
         private void InitRudderTelemetryTimer()
         {
             if (_rudderTelemetryTimer != null) return;
