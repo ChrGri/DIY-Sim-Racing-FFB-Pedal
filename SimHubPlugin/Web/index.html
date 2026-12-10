@@ -524,6 +524,26 @@
       text-decoration: none;
     }
     .license-text a:hover { text-decoration: underline; }
+    .pedal-tools-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .pedal-tool-btn {
+      padding: 7px 6px;
+      font-size: 0.78rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      text-align: center;
+      line-height: 1.15;
+    }
+    .pedal-tool-btn .tool-ico {
+      font-size: 1.05rem;
+      line-height: 1;
+    }
   </style>
 </head>
 <body>
@@ -817,6 +837,14 @@
             <div class="kv"><span>HID In / Out</span><strong id="sysHidRate">0 / 0 Hz</strong></div>
             <div class="kv"><span>Detected Game</span><strong id="sysCurrentGame">-</strong></div>
             <div class="kv"><span>Detected Car</span><strong id="sysCurrentCar">-</strong></div>
+            <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+              <div style="font-size:0.82rem;color:var(--muted);margin-bottom:6px;">Bridge COM Port</div>
+              <div class="row" style="gap:6px;">
+                <select id="sysBridgeComSelect" style="flex:1;min-width:140px;font-size:0.82rem;"></select>
+                <button id="btnSysBridgeComRefresh" class="btn secondary" style="padding:6px 8px;font-size:0.8rem;" title="Refresh COM Ports">↻</button>
+                <button id="btnSysBridgeConnect" class="btn" style="padding:6px 12px;font-size:0.82rem;white-space:nowrap;">Connect</button>
+              </div>
+            </div>
             <div class="row" style="margin-top:14px;">
               <button id="btnSysRestartBridge" class="btn secondary">Restart Bridge</button>
               <button id="btnSysRefresh" class="btn secondary">Refresh</button>
@@ -1546,6 +1574,120 @@
     </div>
   </div>
 
+  <!-- SERIAL LOGS MODAL -->
+  <div id="serialLogsModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-dialog" style="max-width:780px;" role="dialog" aria-modal="true" aria-labelledby="serialModalTitle">
+      <div class="modal-header">
+        <div class="row" style="gap:10px;">
+          <strong id="serialModalTitle" style="font-size:1.05rem;">Pedal Serial Logs</strong>
+          <span class="badge" id="serialModalBadge">Live</span>
+        </div>
+        <button id="btnCloseSerialModalTop" class="btn secondary" style="padding:6px 10px;" title="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+          <div class="row" style="gap:12px;font-size:0.84rem;">
+            <label class="row" style="gap:5px;cursor:pointer;"><input type="checkbox" id="serialLogLive" checked /> Live</label>
+            <label class="row" style="gap:5px;cursor:pointer;"><input type="checkbox" id="serialLogAutoClear" /> Auto Clear (&gt;300 lines)</label>
+          </div>
+          <div class="row" style="gap:8px;">
+            <button id="btnSerialReqInfo" class="btn secondary" style="padding:5px 10px;font-size:0.8rem;">ℹ Request Pedal Info</button>
+            <button id="btnSerialLogClear" class="btn secondary" style="padding:5px 10px;font-size:0.8rem;">Clear</button>
+          </div>
+        </div>
+        <pre id="serialLogBox" style="margin:0;padding:10px;height:360px;overflow-y:auto;background:#0b0e14;border:1px solid var(--border);border-radius:8px;font-family:Consolas,ui-monospace,monospace;font-size:0.8rem;color:#cbd5e1;white-space:pre-wrap;word-break:break-word;">Waiting for pedal serial logs...</pre>
+      </div>
+      <div class="modal-footer" style="justify-content:flex-end;">
+        <button id="btnCloseSerialModal" class="btn secondary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WI-FI OTA UPDATE MODAL -->
+  <div id="otaModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-dialog" style="max-width:680px;" role="dialog" aria-modal="true" aria-labelledby="otaModalTitle">
+      <div class="modal-header">
+        <div class="row" style="gap:10px;">
+          <strong id="otaModalTitle" style="font-size:1.05rem;">Wi-Fi OTA Update</strong>
+          <span class="badge" id="otaStatusBadge">Ready</span>
+        </div>
+        <button id="btnCloseOtaModalTop" class="btn secondary" style="padding:6px 10px;" title="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <div class="field-head"><span>Firmware</span></div>
+          <select id="otaFirmwareSelect" style="width:100%;"></select>
+        </div>
+        <div id="otaCustomFileWrap" class="field" style="display:none;">
+          <div class="field-head"><span>Custom firmware.bin</span></div>
+          <input type="file" id="otaCustomFile" accept=".bin" />
+        </div>
+        <div class="field">
+          <div class="field-head"><span>Target Hostname or IP</span></div>
+          <input type="text" id="otaHostname" style="width:100%;" placeholder="pedal_brake.local or 192.168.1.50" />
+        </div>
+        <div class="grid-2" style="gap:10px;">
+          <div class="field">
+            <div class="field-head"><span>Wi-Fi SSID</span></div>
+            <input type="text" id="otaSsid" maxlength="64" style="width:100%;" />
+          </div>
+          <div class="field">
+            <div class="field-head"><span>Wi-Fi Password</span></div>
+            <input type="password" id="otaPass" maxlength="64" style="width:100%;" />
+          </div>
+        </div>
+        <div class="field" style="margin-top:8px;">
+          <div class="field-head"><span>OTA Output Log</span></div>
+          <pre id="otaLogBox" style="margin:0;padding:10px;height:200px;overflow-y:auto;background:#0b0e14;border:1px solid var(--border);border-radius:8px;font-family:Consolas,ui-monospace,monospace;font-size:0.8rem;color:#cbd5e1;white-space:pre-wrap;word-break:break-word;">Ready.</pre>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span style="font-size:0.78rem;color:var(--muted);">Sends Wi-Fi credentials &amp; OTA wake-up, then uploads via espota</span>
+        <div class="row">
+          <button id="btnStartOta" class="btn">Start Wi-Fi Update</button>
+          <button id="btnCloseOtaModal" class="btn secondary">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- USB FIRMWARE FLASHER MODAL -->
+  <div id="usbFlashModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-dialog" style="max-width:700px;" role="dialog" aria-modal="true" aria-labelledby="usbModalTitle">
+      <div class="modal-header">
+        <div class="row" style="gap:10px;">
+          <strong id="usbModalTitle" style="font-size:1.05rem;">USB Firmware Flasher</strong>
+          <span class="badge" id="usbStatusBadge">Ready</span>
+        </div>
+        <button id="btnCloseUsbModalTop" class="btn secondary" style="padding:6px 10px;" title="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <div class="field-head"><span>COM Port</span></div>
+          <div class="row" style="gap:8px;">
+            <select id="usbComPortSelect" style="flex:1;min-width:200px;"></select>
+            <button id="btnUsbRefreshPorts" class="btn secondary" style="padding:6px 12px;font-size:0.82rem;">Refresh</button>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-head"><span>Hardware / Firmware</span></div>
+          <select id="usbFirmwareSelect" style="width:100%;"></select>
+        </div>
+        <div class="field" style="margin-top:8px;">
+          <div class="field-head"><span>Flasher Output Log</span></div>
+          <pre id="usbFlashLogBox" style="margin:0;padding:10px;height:210px;overflow-y:auto;background:#0b0e14;border:1px solid var(--border);border-radius:8px;font-family:Consolas,ui-monospace,monospace;font-size:0.8rem;color:#cbd5e1;white-space:pre-wrap;word-break:break-word;">Ready.</pre>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnUsbErase" class="btn danger">Erase EEPROM / NVS</button>
+        <div class="row">
+          <button id="btnUsbFlash" class="btn">Flash Firmware</button>
+          <button id="btnCloseUsbModal" class="btn secondary">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script>
@@ -1612,6 +1754,11 @@
           <div class="kv"><span>Servo State</span><strong id="pServo-${i}">-</strong></div>
           <div class="kv"><span>DAP Protocol</span><strong id="pDap-${i}">-</strong></div>
           <div class="kv"><span>Pedal Version</span><strong id="pVer-${i}">-</strong></div>
+          <div style="display:flex;align-items:center;gap:6px;margin:6px 0 4px;">
+            <select id="pComSel-${i}" class="pedal-com-select" data-pedal="${i}" style="flex:1;min-width:0;font-size:0.82rem;"></select>
+            <button class="btn secondary btn-com-refresh" data-pedal="${i}" style="padding:6px 8px;font-size:0.8rem;" title="Refresh COM Ports">↻</button>
+            <button id="pComBtn-${i}" class="btn btn-com-connect" data-pedal="${i}" style="padding:6px 10px;font-size:0.8rem;white-space:nowrap;">Connect</button>
+          </div>
           <div class="kv"><span>Config</span><strong id="pCfg-${i}">-</strong></div>
           <div style="display:flex;align-items:center;gap:6px;margin:4px 0 8px;">
             <select id="pCfgSel-${i}" class="pedal-cfg-select" data-pedal="${i}" style="flex:1;min-width:0;"></select>
@@ -1653,12 +1800,108 @@
               <input type="checkbox" id="pTrace-${i}" data-pedal="${i}" class="pedal-trace" />
             </div>
           </div>
-          <div style="margin-top:10px;display:flex;justify-content:flex-end;">
-            <button class="btn secondary btn-restart" data-pedal="${i}" style="padding:6px 12px;font-size:0.82rem;">↻ Restart</button>
+          <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+            <div style="font-size:0.82rem;font-weight:600;color:var(--muted);margin-bottom:8px;">Pedal Tools</div>
+            <div class="pedal-tools-grid">
+              <button class="btn secondary pedal-tool-btn btn-restart" data-pedal="${i}" title="Restart Pedal">
+                <span class="tool-ico">↻</span><span>Restart</span>
+              </button>
+              <button class="btn secondary pedal-tool-btn btn-pedal-info" data-pedal="${i}" title="Get Pedal Sensor Info">
+                <span class="tool-ico">ℹ</span><span>Pedal Info</span>
+              </button>
+              <button class="btn secondary pedal-tool-btn btn-serial-logs" data-pedal="${i}" title="Serial Monitor">
+                <span class="tool-ico">▤</span><span>Serial Logs</span>
+              </button>
+              <button class="btn secondary pedal-tool-btn btn-bootloader" data-pedal="${i}" title="Restart into USB download mode (V4/V5/V6/pcba V2.x)">
+                <span class="tool-ico">⬇</span><span>Bootloader</span>
+              </button>
+              <button class="btn secondary pedal-tool-btn btn-ota" data-pedal="${i}" title="Wi-Fi OTA Update">
+                <span class="tool-ico">📶</span><span>Wi-Fi Update</span>
+              </button>
+              <button class="btn secondary pedal-tool-btn btn-usb-flash" data-pedal="${i}" title="Flash firmware over USB">
+                <span class="tool-ico">⚡</span><span>USB Flash</span>
+              </button>
+            </div>
           </div>
         `;
         cardsWrap.appendChild(card);
       }
+
+      async function fetchPresentPorts() {
+        try {
+          const res = await fetch("/api/firmware/ports");
+          if (!res.ok) return [];
+          const data = await res.json();
+          return data.ports || [];
+        } catch {
+          return [];
+        }
+      }
+
+      function fillComPortSelect(selectEl, ports, preferredPort) {
+        if (!selectEl) return;
+        const prev = preferredPort || selectEl.value;
+        selectEl.innerHTML = "";
+        if (!ports || ports.length === 0) {
+          const opt = document.createElement("option");
+          opt.value = "";
+          opt.textContent = "No COM ports";
+          selectEl.appendChild(opt);
+          return;
+        }
+        ports.forEach(p => {
+          const opt = document.createElement("option");
+          opt.value = p.port;
+          opt.textContent = p.displayName;
+          selectEl.appendChild(opt);
+        });
+        if (prev && Array.from(selectEl.options).some(o => o.value === prev)) {
+          selectEl.value = prev;
+        }
+      }
+
+      async function refreshAllPedalComPorts() {
+        const ports = await fetchPresentPorts();
+        for (let i = 0; i < 3; i++) {
+          const sel = document.getElementById("pComSel-" + i);
+          const preferred = latestState?.pedals?.[i]?.comPort || "";
+          fillComPortSelect(sel, ports, preferred);
+        }
+      }
+
+      document.querySelectorAll(".btn-com-refresh").forEach(btn => {
+        btn.addEventListener("click", refreshAllPedalComPorts);
+      });
+
+      document.querySelectorAll(".btn-com-connect").forEach(btn => {
+        btn.addEventListener("click", async (e) => {
+          const p = parseInt(e.currentTarget.dataset.pedal, 10);
+          const sel = document.getElementById("pComSel-" + p);
+          const isOpen = !!latestState?.pedals?.[p]?.serialOpen;
+          const port = sel ? sel.value : "";
+          if (!isOpen && !port) {
+            showToast("Please select a COM port");
+            return;
+          }
+          try {
+            const res = await fetch("/api/pedal/connect", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ pedal: p, port, connect: !isOpen })
+            });
+            const data = await res.json();
+            if (res.ok && data.ok) {
+              showToast(PEDAL_NAMES[p] + (data.serialOpen ? " connected (" + port + ")" : " disconnected"));
+            } else {
+              showToast("Error: " + (data.error || "Connection failed"));
+            }
+          } catch {
+            showToast("Network error");
+          }
+        });
+      });
+
+      refreshAllPedalComPorts();
 
       document.querySelectorAll(".btn-edit").forEach(btn => {
         btn.addEventListener("click", (e) => {
@@ -1713,6 +1956,392 @@
             showToast("Network error");
           }
         });
+      });
+
+      // Pedal Tools: Serial Logs, Pedal Info, Bootloader, Wi-Fi Update, USB Flash
+      const serialLogsModal = document.getElementById("serialLogsModal");
+      const serialLogBox = document.getElementById("serialLogBox");
+      const serialLogLive = document.getElementById("serialLogLive");
+      const serialLogAutoClear = document.getElementById("serialLogAutoClear");
+      let serialLogTimer = null;
+      let activeSerialPedal = 0;
+
+      async function pollSerialLog() {
+        try {
+          const res = await fetch("/api/pedal/serial-log");
+          if (!res.ok) return;
+          const data = await res.json();
+          serialLogAutoClear.checked = !!data.autoClear;
+          const atBottom = serialLogBox.scrollHeight - serialLogBox.scrollTop - serialLogBox.clientHeight < 24;
+          serialLogBox.textContent = data.text || "Waiting for pedal serial logs...";
+          if (atBottom) serialLogBox.scrollTop = serialLogBox.scrollHeight;
+        } catch {}
+      }
+
+      function updateSerialLogPolling() {
+        if (serialLogTimer) { clearInterval(serialLogTimer); serialLogTimer = null; }
+        if (serialLogsModal.classList.contains("open") && serialLogLive.checked) {
+          pollSerialLog();
+          serialLogTimer = setInterval(pollSerialLog, 600);
+        }
+      }
+
+      function openSerialLogsModal(pedal) {
+        activeSerialPedal = pedal;
+        document.getElementById("serialModalTitle").textContent = "Pedal Serial Logs — " + PEDAL_NAMES[pedal];
+        serialLogsModal.classList.add("open");
+        serialLogsModal.setAttribute("aria-hidden", "false");
+        updateSerialLogPolling();
+      }
+
+      function closeSerialLogsModal() {
+        serialLogsModal.classList.remove("open");
+        serialLogsModal.setAttribute("aria-hidden", "true");
+        if (serialLogTimer) { clearInterval(serialLogTimer); serialLogTimer = null; }
+        fetch("/api/pedal/serial-log/active", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ active: false })
+        }).catch(() => {});
+      }
+
+      document.getElementById("btnCloseSerialModalTop").addEventListener("click", closeSerialLogsModal);
+      document.getElementById("btnCloseSerialModal").addEventListener("click", closeSerialLogsModal);
+      serialLogsModal.addEventListener("click", (e) => { if (e.target === serialLogsModal) closeSerialLogsModal(); });
+      serialLogLive.addEventListener("change", updateSerialLogPolling);
+      serialLogAutoClear.addEventListener("change", async () => {
+        try {
+          await fetch("/api/pedal/serial-log/settings", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ autoClear: serialLogAutoClear.checked })
+          });
+        } catch {}
+      });
+      document.getElementById("btnSerialLogClear").addEventListener("click", async () => {
+        try {
+          await fetch("/api/pedal/serial-log/clear", { method: "POST" });
+          serialLogBox.textContent = "";
+        } catch {}
+      });
+
+      async function requestPedalInfo(p) {
+        try {
+          const res = await fetch("/api/pedal/info", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ pedal: p })
+          });
+          const data = await res.json();
+          if (res.ok && data.ok) {
+            showToast("Requested Pedal Info for " + PEDAL_NAMES[p]);
+          } else {
+            showToast("Error: " + (data.error || "Failed"));
+          }
+        } catch {
+          showToast("Network error");
+        }
+      }
+
+      document.getElementById("btnSerialReqInfo").addEventListener("click", () => requestPedalInfo(activeSerialPedal));
+
+      document.querySelectorAll(".btn-pedal-info").forEach(btn => {
+        btn.addEventListener("click", async (e) => {
+          const p = parseInt(e.currentTarget.dataset.pedal, 10);
+          openSerialLogsModal(p);
+          await requestPedalInfo(p);
+        });
+      });
+
+      document.querySelectorAll(".btn-serial-logs").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          openSerialLogsModal(parseInt(e.currentTarget.dataset.pedal, 10));
+        });
+      });
+
+      document.querySelectorAll(".btn-bootloader").forEach(btn => {
+        btn.addEventListener("click", async (e) => {
+          const p = parseInt(e.currentTarget.dataset.pedal, 10);
+          if (!confirm(PEDAL_NAMES[p] + " pedal will restart into USB download mode (only supports V4/V5/V6/pcba V2.x board). Continue?")) return;
+          try {
+            const res = await fetch("/api/pedal/bootloader", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ pedal: p })
+            });
+            const data = await res.json();
+            if (res.ok && data.ok) {
+              showToast("Bootloader command sent to " + PEDAL_NAMES[p]);
+            } else {
+              showToast("Error: " + (data.error || "Failed"));
+            }
+          } catch {
+            showToast("Network error");
+          }
+        });
+      });
+
+      function fileToBase64(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const str = String(reader.result || "");
+            const idx = str.indexOf(",");
+            resolve(idx >= 0 ? str.slice(idx + 1) : str);
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      // Wi-Fi OTA Update Modal
+      const otaModal = document.getElementById("otaModal");
+      const otaFirmwareSelect = document.getElementById("otaFirmwareSelect");
+      const otaCustomFileWrap = document.getElementById("otaCustomFileWrap");
+      const otaLogBox = document.getElementById("otaLogBox");
+      const otaStatusBadge = document.getElementById("otaStatusBadge");
+      const btnStartOta = document.getElementById("btnStartOta");
+      let activeOtaPedal = 0;
+      let otaPollTimer = null;
+
+      otaFirmwareSelect.addEventListener("change", () => {
+        otaCustomFileWrap.style.display = otaFirmwareSelect.value === "CUSTOM_LOCAL" ? "block" : "none";
+      });
+
+      async function loadFirmwareManifestInto(selectEl, includePio, includeCustom) {
+        const res = await fetch("/api/firmware/manifest");
+        if (!res.ok) return null;
+        const data = await res.json();
+        selectEl.innerHTML = "";
+        if (includePio) {
+          const optPio = document.createElement("option");
+          optPio.value = "PLATFORMIO_OTA";
+          optPio.textContent = "Flash from PlatformIO (pedal_ota.local)";
+          selectEl.appendChild(optPio);
+        }
+        if (includeCustom) {
+          const optCustom = document.createElement("option");
+          optCustom.value = "CUSTOM_LOCAL";
+          optCustom.textContent = "Custom Local Firmware (.bin)...";
+          selectEl.appendChild(optCustom);
+        }
+        (data.boards || []).forEach(b => {
+          const opt = document.createElement("option");
+          opt.value = b.id;
+          opt.textContent = b.label;
+          selectEl.appendChild(opt);
+        });
+        if ((data.boards || []).length > 0) {
+          selectEl.value = data.boards[0].id;
+        }
+        return data;
+      }
+
+      async function pollOtaStatus() {
+        try {
+          const res = await fetch("/api/firmware/ota/status");
+          if (!res.ok) return;
+          const data = await res.json();
+          otaLogBox.textContent = data.log || "Ready.";
+          otaLogBox.scrollTop = otaLogBox.scrollHeight;
+          btnStartOta.disabled = !!data.running;
+          if (data.running) {
+            otaStatusBadge.textContent = "Updating...";
+          } else {
+            if (otaPollTimer) { clearInterval(otaPollTimer); otaPollTimer = null; }
+            if (data.success === true) otaStatusBadge.textContent = "Success";
+            else if (data.success === false) otaStatusBadge.textContent = "Failed";
+            else otaStatusBadge.textContent = "Ready";
+          }
+        } catch {}
+      }
+
+      async function openOtaModal(pedal) {
+        activeOtaPedal = pedal;
+        const role = PEDAL_NAMES[pedal].toLowerCase();
+        document.getElementById("otaModalTitle").textContent = "Wi-Fi OTA Update — " + PEDAL_NAMES[pedal];
+        document.getElementById("otaHostname").value = "pedal_" + role + ".local";
+        otaModal.classList.add("open");
+        otaModal.setAttribute("aria-hidden", "false");
+        const manifest = await loadFirmwareManifestInto(otaFirmwareSelect, true, true);
+        if (manifest) {
+          document.getElementById("otaSsid").value = manifest.ssid || "";
+          document.getElementById("otaPass").value = manifest.pass || "";
+        }
+        otaCustomFileWrap.style.display = otaFirmwareSelect.value === "CUSTOM_LOCAL" ? "block" : "none";
+        await pollOtaStatus();
+      }
+
+      function closeOtaModal() {
+        otaModal.classList.remove("open");
+        otaModal.setAttribute("aria-hidden", "true");
+        if (otaPollTimer) { clearInterval(otaPollTimer); otaPollTimer = null; }
+      }
+
+      document.getElementById("btnCloseOtaModalTop").addEventListener("click", closeOtaModal);
+      document.getElementById("btnCloseOtaModal").addEventListener("click", closeOtaModal);
+      otaModal.addEventListener("click", (e) => { if (e.target === otaModal) closeOtaModal(); });
+
+      btnStartOta.addEventListener("click", async () => {
+        const board = otaFirmwareSelect.value;
+        const hostname = document.getElementById("otaHostname").value.trim();
+        const ssid = document.getElementById("otaSsid").value;
+        const pass = document.getElementById("otaPass").value;
+        let firmwareBase64 = null;
+        if (board === "CUSTOM_LOCAL") {
+          const f = document.getElementById("otaCustomFile").files[0];
+          if (!f) { showToast("Please select a firmware .bin file"); return; }
+          firmwareBase64 = await fileToBase64(f);
+        }
+        btnStartOta.disabled = true;
+        otaStatusBadge.textContent = "Updating...";
+        try {
+          const res = await fetch("/api/firmware/ota/start", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ pedal: activeOtaPedal, board, hostname, ssid, pass, firmwareBase64 })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            showToast("Error: " + (data.error || "Failed to start OTA"));
+            btnStartOta.disabled = false;
+            otaStatusBadge.textContent = "Failed";
+            return;
+          }
+          if (otaPollTimer) clearInterval(otaPollTimer);
+          otaPollTimer = setInterval(pollOtaStatus, 500);
+          pollOtaStatus();
+        } catch {
+          showToast("Network error");
+          btnStartOta.disabled = false;
+        }
+      });
+
+      document.querySelectorAll(".btn-ota").forEach(btn => {
+        btn.addEventListener("click", (e) => openOtaModal(parseInt(e.currentTarget.dataset.pedal, 10)));
+      });
+
+      // USB Firmware Flasher Modal
+      const usbFlashModal = document.getElementById("usbFlashModal");
+      const usbComPortSelect = document.getElementById("usbComPortSelect");
+      const usbFirmwareSelect = document.getElementById("usbFirmwareSelect");
+      const usbFlashLogBox = document.getElementById("usbFlashLogBox");
+      const usbStatusBadge = document.getElementById("usbStatusBadge");
+      const btnUsbFlash = document.getElementById("btnUsbFlash");
+      const btnUsbErase = document.getElementById("btnUsbErase");
+      let usbPollTimer = null;
+
+      async function refreshUsbPorts() {
+        const ports = await fetchPresentPorts();
+        fillComPortSelect(usbComPortSelect, ports);
+      }
+
+      async function pollUsbStatus() {
+        try {
+          const res = await fetch("/api/firmware/usb/status");
+          if (!res.ok) return;
+          const data = await res.json();
+          usbFlashLogBox.textContent = data.log || "Ready.";
+          usbFlashLogBox.scrollTop = usbFlashLogBox.scrollHeight;
+          btnUsbFlash.disabled = !!data.running;
+          btnUsbErase.disabled = !!data.running;
+          if (data.running) {
+            usbStatusBadge.textContent = "Working...";
+          } else {
+            if (usbPollTimer) { clearInterval(usbPollTimer); usbPollTimer = null; }
+            if (data.success === true) usbStatusBadge.textContent = "Success";
+            else if (data.success === false) usbStatusBadge.textContent = "Failed";
+            else usbStatusBadge.textContent = "Ready";
+          }
+        } catch {}
+      }
+
+      async function openUsbFlashModal(pedal) {
+        document.getElementById("usbModalTitle").textContent = "USB Firmware Flasher — " + PEDAL_NAMES[pedal];
+        usbFlashModal.classList.add("open");
+        usbFlashModal.setAttribute("aria-hidden", "false");
+        await refreshUsbPorts();
+        await loadFirmwareManifestInto(usbFirmwareSelect, false, false);
+        await pollUsbStatus();
+      }
+
+      function closeUsbFlashModal() {
+        usbFlashModal.classList.remove("open");
+        usbFlashModal.setAttribute("aria-hidden", "true");
+        if (usbPollTimer) { clearInterval(usbPollTimer); usbPollTimer = null; }
+      }
+
+      document.getElementById("btnCloseUsbModalTop").addEventListener("click", closeUsbFlashModal);
+      document.getElementById("btnCloseUsbModal").addEventListener("click", closeUsbFlashModal);
+      usbFlashModal.addEventListener("click", (e) => { if (e.target === usbFlashModal) closeUsbFlashModal(); });
+      document.getElementById("btnUsbRefreshPorts").addEventListener("click", refreshUsbPorts);
+
+      btnUsbFlash.addEventListener("click", async () => {
+        const port = usbComPortSelect.value;
+        const board = usbFirmwareSelect.value;
+        if (!port) { showToast("Please select a COM port"); return; }
+        if (!board) { showToast("No built-in firmware available"); return; }
+        const body = { port, board };
+        btnUsbFlash.disabled = true;
+        btnUsbErase.disabled = true;
+        usbStatusBadge.textContent = "Working...";
+        try {
+          const res = await fetch("/api/firmware/usb/flash", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            showToast("Error: " + (data.error || "Failed to start USB flash"));
+            btnUsbFlash.disabled = false;
+            btnUsbErase.disabled = false;
+            usbStatusBadge.textContent = "Failed";
+            return;
+          }
+          if (usbPollTimer) clearInterval(usbPollTimer);
+          usbPollTimer = setInterval(pollUsbStatus, 500);
+          pollUsbStatus();
+        } catch {
+          showToast("Network error");
+          btnUsbFlash.disabled = false;
+          btnUsbErase.disabled = false;
+        }
+      });
+
+      btnUsbErase.addEventListener("click", async () => {
+        const port = usbComPortSelect.value;
+        if (!port) { showToast("Please select a COM port"); return; }
+        if (!confirm("WARNING: Erase EEPROM / NVS on " + port + "? All stored pedal settings on the chip will be wiped.")) return;
+        btnUsbFlash.disabled = true;
+        btnUsbErase.disabled = true;
+        usbStatusBadge.textContent = "Working...";
+        try {
+          const res = await fetch("/api/firmware/usb/erase", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ port })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            showToast("Error: " + (data.error || "Failed to start erase"));
+            btnUsbFlash.disabled = false;
+            btnUsbErase.disabled = false;
+            usbStatusBadge.textContent = "Failed";
+            return;
+          }
+          if (usbPollTimer) clearInterval(usbPollTimer);
+          usbPollTimer = setInterval(pollUsbStatus, 500);
+          pollUsbStatus();
+        } catch {
+          showToast("Network error");
+          btnUsbFlash.disabled = false;
+          btnUsbErase.disabled = false;
+        }
+      });
+
+      document.querySelectorAll(".btn-usb-flash").forEach(btn => {
+        btn.addEventListener("click", (e) => openUsbFlashModal(parseInt(e.currentTarget.dataset.pedal, 10)));
       });
 
       document.querySelectorAll(".quick-abs").forEach(cb => {
@@ -3239,6 +3868,18 @@
             if (wlEl) wlEl.checked = !!p.wirelessComm;
             const traceEl = document.getElementById("pTrace-" + i);
             if (traceEl) traceEl.checked = !!p.recordTrace;
+            const comSel = document.getElementById("pComSel-" + i);
+            if (comSel) {
+              comSel.disabled = !!p.serialOpen;
+              if (document.activeElement !== comSel && p.comPort && Array.from(comSel.options).some(o => o.value === p.comPort)) {
+                comSel.value = p.comPort;
+              }
+            }
+            const comBtn = document.getElementById("pComBtn-" + i);
+            if (comBtn) {
+              comBtn.textContent = p.serialOpen ? "Disconnect" : "Connect";
+              comBtn.classList.toggle("secondary", !!p.serialOpen);
+            }
 
             plotHistory[i].push(travel);
             if (plotHistory[i].length > MAX_PLOT_POINTS) plotHistory[i].shift();
@@ -4087,6 +4728,18 @@
           const bBadge = document.getElementById("sysBridgeConnBadge");
           bBadge.textContent = inf.bridgeConnectionStatus || "Disconnected";
           bBadge.style.color = inf.bridgeConnected ? "var(--accent-2)" : "var(--muted)";
+          const bComSel = document.getElementById("sysBridgeComSelect");
+          const bComBtn = document.getElementById("btnSysBridgeConnect");
+          if (bComSel) {
+            const ports = await fetchPresentPorts();
+            fillComPortSelect(bComSel, ports, inf.bridgePort || "");
+            bComSel.disabled = !!inf.bridgeSerialOpen;
+          }
+          if (bComBtn) {
+            bComBtn.dataset.open = inf.bridgeSerialOpen ? "1" : "0";
+            bComBtn.textContent = inf.bridgeSerialOpen ? "Disconnect" : "Connect";
+            bComBtn.classList.toggle("secondary", !!inf.bridgeSerialOpen);
+          }
         } catch (err) {
           console.error(err);
         }
@@ -4118,6 +4771,37 @@
       document.getElementById("sysVjoyOut").addEventListener("change", e => postSystemSettings({ vjoyOutput: e.target.checked }));
       document.getElementById("sysVjoyOrder").addEventListener("change", e => postSystemSettings({ vjoyOrder: parseInt(e.target.value, 10) || 1 }));
       document.getElementById("btnSysRefresh").addEventListener("click", loadSystemData);
+      document.getElementById("btnSysBridgeComRefresh").addEventListener("click", async () => {
+        const bComSel = document.getElementById("sysBridgeComSelect");
+        const ports = await fetchPresentPorts();
+        fillComPortSelect(bComSel, ports);
+      });
+      document.getElementById("btnSysBridgeConnect").addEventListener("click", async () => {
+        const bComSel = document.getElementById("sysBridgeComSelect");
+        const bComBtn = document.getElementById("btnSysBridgeConnect");
+        const isOpen = bComBtn.dataset.open === "1";
+        const port = bComSel ? bComSel.value : "";
+        if (!isOpen && !port) {
+          showToast("Please select a Bridge COM port");
+          return;
+        }
+        try {
+          const res = await fetch("/api/bridge/connect", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ port, connect: !isOpen })
+          });
+          const data = await res.json();
+          if (res.ok && data.ok) {
+            showToast(data.bridgeSerialOpen ? "Bridge connected (" + port + ")" : "Bridge disconnected");
+            await loadSystemData();
+          } else {
+            showToast("Error: " + (data.error || "Connection failed"));
+          }
+        } catch {
+          showToast("Network error");
+        }
+      });
       document.getElementById("btnSysRestartBridge").addEventListener("click", async () => {
         try {
           const res = await fetch("/api/bridge/restart", { method: "POST" });

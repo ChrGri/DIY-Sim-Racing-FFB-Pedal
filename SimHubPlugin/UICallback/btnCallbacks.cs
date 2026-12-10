@@ -344,6 +344,48 @@ namespace DiyFfbPedal
 
         }
 
+        public void ConnectPedalSerial(int pedal, string port)
+        {
+            if (pedal < 0 || pedal > 2) return;
+            if (!string.IsNullOrEmpty(port) && port != "NA")
+            {
+                Plugin.Settings.selectedComPortNames[pedal] = port;
+                Plugin._serialPort[pedal].PortName = port;
+            }
+            Plugin.Settings.connect_flag[pedal] = 1;
+            dap_config_st[pedal].payloadPedalConfig_.pedal_type = (byte)pedal;
+            if (!Plugin._serialPort[pedal].IsOpen)
+            {
+                openSerialAndAddReadCallback((uint)pedal);
+                if (Plugin._serialPort[pedal].IsOpen)
+                {
+                    Plugin.Settings.connect_status[pedal] = 1;
+                    if (indexOfSelectedPedal_u == (uint)pedal)
+                    {
+                        ConnectToPedal.IsChecked = true;
+                        btn_pedal_connect.Content = "Disconnect";
+                    }
+                }
+            }
+            updateTheGuiFromConfig();
+        }
+
+        public void DisconnectPedalSerial(int pedal)
+        {
+            if (pedal < 0 || pedal > 2) return;
+            manualDisconnect_b = true;
+            closeSerialAndStopReadCallback((uint)pedal);
+            Plugin.connectSerialPort[pedal] = false;
+            Plugin.Settings.connect_status[pedal] = 0;
+            Plugin.Settings.connect_flag[pedal] = 0;
+            if (indexOfSelectedPedal_u == (uint)pedal)
+            {
+                ConnectToPedal.IsChecked = false;
+                btn_pedal_connect.Content = "Connect";
+            }
+            updateTheGuiFromConfig();
+        }
+
         unsafe public void ConnectToPedal_click(object sender, RoutedEventArgs e)
         {
 
@@ -790,6 +832,43 @@ namespace DiyFfbPedal
         {
             DAP_config_set_default(indexOfSelectedPedal_u);
             updateTheGuiFromConfig();
+        }
+
+        public void DisconnectBridgeSerial()
+        {
+            if (Plugin.ESPsync_serialPort.IsOpen)
+            {
+                if (ESP_host_serial_timer != null)
+                {
+                    ESP_host_serial_timer.Stop();
+                    ESP_host_serial_timer.Dispose();
+                }
+                Plugin.ESPsync_serialPort.DiscardInBuffer();
+                Plugin.ESPsync_serialPort.DiscardOutBuffer();
+                Plugin.ESPsync_serialPort.Close();
+                btn_connect_espnow_port.Content = "Connect";
+                SystemSounds.Beep.Play();
+                Plugin.Settings.IsBridgeAutoConnect = false;
+                if (Plugin._calculations.bridgeConnectionStatus != BridgeConnectStateEnum.BRIDGE_DISCONNECT)
+                {
+                    updateTheGuiFromConfig();
+                    Plugin._calculations.bridgeConnectionStatus = BridgeConnectStateEnum.BRIDGE_DISCONNECT;
+                }
+            }
+        }
+
+        public void ConnectBridgeSerial(string port)
+        {
+            if (Plugin.ESPsync_serialPort.IsOpen)
+            {
+                DisconnectBridgeSerial();
+            }
+            if (!string.IsNullOrEmpty(port) && port != "NA")
+            {
+                Plugin.Settings.ESPNow_port = port;
+                Plugin.ESPsync_serialPort.PortName = port;
+            }
+            btn_connect_espnow_port_Click(this, new RoutedEventArgs());
         }
 
         private void btn_connect_espnow_port_Click(object sender, RoutedEventArgs e)

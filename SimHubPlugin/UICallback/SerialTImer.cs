@@ -1003,7 +1003,7 @@ namespace DiyFfbPedal
                             // print all non identified structs to serial monitor
                             // If non known array datatype was received, assume a text message was received and print it
                             // only print debug messages when debug mode is active as it degrades performance
-                            if (/*Debug_check.IsChecked == true|| */_serial_monitor_window != null)
+                            if (/*Debug_check.IsChecked == true|| */_serial_monitor_window != null || Plugin._calculations.WebSerialLogEnabled)
                             {
                                 // Create a list to hold filtered elements
                                 List<byte> filteredList = new List<byte>();
@@ -1040,11 +1040,18 @@ namespace DiyFfbPedal
                                     byte[] newArray = filteredList.ToArray();
                                     int size = newArray.Length;
                                     string resultString = Encoding.GetEncoding(28591).GetString(newArray);
-                                    if ( (_serial_monitor_window != null) && (size > 0) )
+                                    if (size > 0)
                                     {
-                                        //_serial_monitor_window.TextBox_SerialMonitor.Text += resultString + "\n";
-                                        _serial_monitor_window.TextBox_SerialMonitor.Text += resultString; ;
-                                        _serial_monitor_window.TextBox_SerialMonitor.ScrollToEnd();
+                                        if (_serial_monitor_window != null)
+                                        {
+                                            //_serial_monitor_window.TextBox_SerialMonitor.Text += resultString + "\n";
+                                            _serial_monitor_window.TextBox_SerialMonitor.Text += resultString;
+                                            _serial_monitor_window.TextBox_SerialMonitor.ScrollToEnd();
+                                        }
+                                        if (Plugin._calculations.WebSerialLogEnabled)
+                                        {
+                                            Plugin._calculations.AppendPedalSerialLog(resultString, Plugin.Settings != null && Plugin.Settings.Serial_auto_clean);
+                                        }
                                     }
                                 }
                             }

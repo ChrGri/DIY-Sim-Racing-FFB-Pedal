@@ -4,9 +4,11 @@ using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Runtime.Serialization.Json;
@@ -27,7 +29,17 @@ namespace DiyFfbPedal
         private static readonly string[] PedalNames = new string[3] { "Clutch", "Brake", "Throttle" };
         private const string WsMagicGuid = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
         private const int MaxHeaderBytes = 32768;
-        private const int MaxBodyBytes = 1048576;
+        private const int MaxBodyBytes = 16777216;
+
+        private readonly object _otaJobLock = new object();
+        private bool _otaRunning = false;
+        private bool? _otaSuccess = null;
+        private readonly StringBuilder _otaLog = new StringBuilder();
+
+        private readonly object _usbJobLock = new object();
+        private bool _usbRunning = false;
+        private bool? _usbSuccess = null;
+        private readonly StringBuilder _usbLog = new StringBuilder();
 
         private readonly DIY_FFB_Pedal _plugin;
         private readonly ConcurrentDictionary<Guid, WsClient> _wsClients = new ConcurrentDictionary<Guid, WsClient>();
@@ -311,6 +323,31 @@ namespace DiyFfbPedal
                         await HandleGetWifiSpectrumAsync(stream).ConfigureAwait(false);
                         return;
                     }
+                    if (string.Equals(req.Path, "/api/pedal/serial-log", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleGetPedalSerialLogAsync(stream).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/firmware/manifest", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleGetFirmwareManifestAsync(stream).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/firmware/ports", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleGetFirmwarePortsAsync(stream).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/firmware/ota/status", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleGetOtaStatusAsync(stream).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/firmware/usb/status", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleGetUsbFlashStatusAsync(stream).ConfigureAwait(false);
+                        return;
+                    }
                 }
                 else if (string.Equals(req.Method, "POST", StringComparison.OrdinalIgnoreCase))
                 {
@@ -367,6 +404,56 @@ namespace DiyFfbPedal
                     if (string.Equals(req.Path, "/api/pedal/restart", StringComparison.OrdinalIgnoreCase))
                     {
                         await HandleRestartPedalAsync(stream, req).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/pedal/connect", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandlePedalConnectAsync(stream, req.Body).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/bridge/connect", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleBridgeConnectAsync(stream, req.Body).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/pedal/info", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandlePrintPedalInfoAsync(stream, req).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/pedal/bootloader", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandlePedalBootloaderAsync(stream, req).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/pedal/serial-log/clear", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleClearPedalSerialLogAsync(stream).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/pedal/serial-log/active", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleSetPedalSerialLogActiveAsync(stream, req.Body).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/pedal/serial-log/settings", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleSetPedalSerialLogSettingsAsync(stream, req.Body).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/firmware/ota/start", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleStartOtaAsync(stream, req.Body).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/firmware/usb/flash", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleStartUsbFlashAsync(stream, req.Body).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/firmware/usb/erase", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleStartUsbEraseAsync(stream, req.Body).ConfigureAwait(false);
                         return;
                     }
                     if (string.Equals(req.Path, "/api/pedal/settings", StringComparison.OrdinalIgnoreCase))
@@ -706,7 +793,9 @@ namespace DiyFfbPedal
                     debugFlags = (_plugin.dap_config_st != null && _plugin.dap_config_st.Length > i) ? (int)_plugin.dap_config_st[i].payloadPedalConfig_.debug_flags_0 : 0,
                     autoConnect = settings?.auto_connect_flag != null && settings.auto_connect_flag.Length > i && settings.auto_connect_flag[i] != 0,
                     wirelessComm = settings?.Pedal_ESPNow_Sync_flag != null && settings.Pedal_ESPNow_Sync_flag.Length > i && settings.Pedal_ESPNow_Sync_flag[i],
-                    recordTrace = calc?.dumpPedalToResponseFile != null && calc.dumpPedalToResponseFile.Length > i && calc.dumpPedalToResponseFile[i]
+                    recordTrace = calc?.dumpPedalToResponseFile != null && calc.dumpPedalToResponseFile.Length > i && calc.dumpPedalToResponseFile[i],
+                    comPort = settings?.selectedComPortNames != null && settings.selectedComPortNames.Length > i ? (settings.selectedComPortNames[i] ?? "") : "",
+                    serialOpen = _plugin._serialPort != null && _plugin._serialPort.Length > i && _plugin._serialPort[i] != null && _plugin._serialPort[i].IsOpen
                 });
             }
 
@@ -1676,7 +1765,7 @@ namespace DiyFfbPedal
             await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, output = result ?? "" }).ConfigureAwait(false);
         }
 
-        private async Task HandleRestartPedalAsync(NetworkStream stream, HttpReq req)
+        private async Task<int> ParsePedalIndexOrSendErrorAsync(NetworkStream stream, HttpReq req)
         {
             int pedal = -1;
             if (!string.IsNullOrWhiteSpace(req.Body))
@@ -1689,25 +1778,658 @@ namespace DiyFfbPedal
                 catch (Exception ex)
                 {
                     await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid JSON: " + ex.Message }).ConfigureAwait(false);
-                    return;
+                    return -1;
                 }
             }
             if (pedal < 0 && !TryParsePedalParam(req, out pedal))
             {
                 await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid pedal parameter (expected 0, 1, or 2)" }).ConfigureAwait(false);
-                return;
+                return -1;
             }
             if (pedal < 0 || pedal > 2)
             {
                 await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid pedal parameter (expected 0, 1, or 2)" }).ConfigureAwait(false);
-                return;
+                return -1;
             }
+            return pedal;
+        }
+
+        private async Task HandleRestartPedalAsync(NetworkStream stream, HttpReq req)
+        {
+            int pedal = await ParsePedalIndexOrSendErrorAsync(stream, req).ConfigureAwait(false);
+            if (pedal < 0) return;
 
             DAP_action_st tmp = default(DAP_action_st);
             tmp.payloadPedalAction_.system_action_u8 = (byte)PedalSystemAction.PEDAL_RESTART;
             _plugin.SendPedalAction(tmp, (byte)pedal);
 
             await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, pedal = pedal, pedalName = PedalNames[pedal] }).ConfigureAwait(false);
+        }
+
+        private async Task HandlePrintPedalInfoAsync(NetworkStream stream, HttpReq req)
+        {
+            int pedal = await ParsePedalIndexOrSendErrorAsync(stream, req).ConfigureAwait(false);
+            if (pedal < 0) return;
+
+            if (_plugin._calculations != null)
+            {
+                _plugin._calculations.WebSerialLogEnabled = true;
+            }
+
+            DAP_action_st tmp = default(DAP_action_st);
+            tmp.payloadPedalAction_.system_action_u8 = (byte)PedalSystemAction.PRINT_PEDAL_INFO;
+            _plugin.SendPedalAction(tmp, (byte)pedal);
+
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, pedal = pedal, pedalName = PedalNames[pedal] }).ConfigureAwait(false);
+        }
+
+        private async Task HandlePedalBootloaderAsync(NetworkStream stream, HttpReq req)
+        {
+            int pedal = await ParsePedalIndexOrSendErrorAsync(stream, req).ConfigureAwait(false);
+            if (pedal < 0) return;
+
+            DAP_action_ota_st tmp = default(DAP_action_ota_st);
+            tmp.payloadOtaInfo_.SSID_Length = 1;
+            tmp.payloadOtaInfo_.PASS_Length = 1;
+            tmp.payloadOtaInfo_.device_ID = (byte)pedal;
+            tmp.payloadHeader_.payloadType = (byte)Constants.OtaPayloadType;
+            tmp.payloadHeader_.startOfFrame0_u8 = _plugin.STARTOFFRAMCHAR[0];
+            tmp.payloadHeader_.startOfFrame1_u8 = _plugin.STARTOFFRAMCHAR[1];
+            tmp.payloadFooter_.enfOfFrame0_u8 = _plugin.ENDOFFRAMCHAR[0];
+            tmp.payloadFooter_.enfOfFrame1_u8 = _plugin.ENDOFFRAMCHAR[1];
+            tmp.payloadOtaInfo_.ota_action = (byte)otaAction.OTA_ACTION_ESP_BOOT_INTO_DOWNLOAD_MODE;
+
+            _plugin.SendOTAActionPedal(tmp, (byte)pedal);
+
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, pedal = pedal, pedalName = PedalNames[pedal] }).ConfigureAwait(false);
+        }
+
+        private async Task HandleGetPedalSerialLogAsync(NetworkStream stream)
+        {
+            bool autoClear = _plugin.Settings != null && _plugin.Settings.Serial_auto_clean;
+            string text = "";
+            if (_plugin._calculations != null)
+            {
+                _plugin._calculations.WebSerialLogEnabled = true;
+                text = _plugin._calculations.GetPedalSerialLog();
+            }
+            await WriteJsonResponseAsync(stream, 200, "OK", new { autoClear = autoClear, text = text }).ConfigureAwait(false);
+        }
+
+        private async Task HandleClearPedalSerialLogAsync(NetworkStream stream)
+        {
+            _plugin._calculations?.ClearPedalSerialLog();
+            DIYFFBPedalControlUI wpf = _plugin.wpfHandle;
+            if (wpf != null && wpf._serial_monitor_window != null)
+            {
+                _ = wpf.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    try { wpf._serial_monitor_window?.TextBox_SerialMonitor?.Clear(); } catch { }
+                }));
+            }
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true }).ConfigureAwait(false);
+        }
+
+        private async Task HandleSetPedalSerialLogActiveAsync(NetworkStream stream, string body)
+        {
+            bool active = false;
+            if (!string.IsNullOrWhiteSpace(body))
+            {
+                try
+                {
+                    JObject payload = JObject.Parse(body);
+                    if (payload["active"] != null) active = payload["active"].Value<bool>();
+                }
+                catch { }
+            }
+            if (_plugin._calculations != null) _plugin._calculations.WebSerialLogEnabled = active;
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, active = active }).ConfigureAwait(false);
+        }
+
+        private async Task HandleSetPedalSerialLogSettingsAsync(NetworkStream stream, string body)
+        {
+            try
+            {
+                JObject payload = string.IsNullOrWhiteSpace(body) ? new JObject() : JObject.Parse(body);
+                if (payload["autoClear"] != null && _plugin.Settings != null)
+                {
+                    _plugin.Settings.Serial_auto_clean = payload["autoClear"].Value<bool>();
+                }
+                await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, autoClear = _plugin.Settings != null && _plugin.Settings.Serial_auto_clean }).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = ex.Message }).ConfigureAwait(false);
+            }
+        }
+
+        private async Task HandleGetFirmwareManifestAsync(NetworkStream stream)
+        {
+            var boards = new List<object>();
+            try
+            {
+                Assembly assembly = Assembly.GetExecutingAssembly();
+                using (Stream res = assembly.GetManifestResourceStream("DiyFfbPedal.Resources.Firmware.manifest.txt"))
+                {
+                    if (res != null)
+                    {
+                        using (StreamReader reader = new StreamReader(res))
+                        {
+                            string line;
+                            while ((line = reader.ReadLine()) != null)
+                            {
+                                line = line.Trim();
+                                if (!string.IsNullOrEmpty(line))
+                                {
+                                    boards.Add(new { id = line, label = line.Replace("_", " ") });
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            string ssid = _plugin.Settings?.SSID_string ?? "";
+            string pass = _plugin.Settings?.PASS_string ?? "";
+            await WriteJsonResponseAsync(stream, 200, "OK", new { boards = boards, ssid = ssid, pass = pass }).ConfigureAwait(false);
+        }
+
+        private async Task HandleGetFirmwarePortsAsync(NetworkStream stream)
+        {
+            var ports = ComPortHelper.GetPresentPorts(forceRefresh: true)
+                .Select(p => new { port = p.ComPortName, displayName = ComPortHelper.DisplayName(p) })
+                .ToList();
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ports = ports }).ConfigureAwait(false);
+        }
+
+        private void AppendOtaLog(string line)
+        {
+            lock (_otaJobLock)
+            {
+                _otaLog.AppendLine(line);
+            }
+        }
+
+        private void AppendUsbLog(string line)
+        {
+            lock (_usbJobLock)
+            {
+                _usbLog.AppendLine(line);
+            }
+        }
+
+        private static string ExtractEmbeddedFirmwareFile(string tempRootName, string boardFolder, string fileName)
+        {
+            string resourceName = $"DiyFfbPedal.Resources.Firmware.{boardFolder}.{fileName}";
+            string tempDir = Path.Combine(Path.GetTempPath(), tempRootName, boardFolder);
+            Directory.CreateDirectory(tempDir);
+            string outPath = Path.Combine(tempDir, fileName);
+
+            Assembly assembly = Assembly.GetExecutingAssembly();
+            using (Stream stream = assembly.GetManifestResourceStream(resourceName))
+            {
+                if (stream == null) throw new FileNotFoundException($"Resource {resourceName} not found.");
+                using (FileStream fs = new FileStream(outPath, FileMode.Create, FileAccess.Write))
+                {
+                    stream.CopyTo(fs);
+                }
+            }
+            return outPath;
+        }
+
+        private static string ExtractEspotaExe()
+        {
+            string outPath = Path.Combine(Path.GetTempPath(), "espota_simhub.exe");
+            if (!File.Exists(outPath))
+            {
+                Assembly assembly = Assembly.GetExecutingAssembly();
+                using (Stream stream = assembly.GetManifestResourceStream("DiyFfbPedal.Resources.espota.exe"))
+                {
+                    if (stream == null) throw new FileNotFoundException("espota.exe not found in resources.");
+                    using (FileStream fs = new FileStream(outPath, FileMode.Create, FileAccess.Write))
+                    {
+                        stream.CopyTo(fs);
+                    }
+                }
+            }
+            return outPath;
+        }
+
+        private static async Task<string> ResolveMdnsIpv4ForOtaAsync(string hostname)
+        {
+            try
+            {
+                List<byte> query = new List<byte> { 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+                foreach (string part in hostname.Split('.'))
+                {
+                    query.Add((byte)part.Length);
+                    query.AddRange(Encoding.ASCII.GetBytes(part));
+                }
+                query.Add(0x00);
+                query.AddRange(new byte[] { 0x00, 0x01, 0x00, 0x01 });
+                byte[] req = query.ToArray();
+                IPEndPoint mcastEp = new IPEndPoint(IPAddress.Parse("224.0.0.251"), 5353);
+
+                var udpClients = new List<UdpClient>();
+                foreach (NetworkInterface iface in NetworkInterface.GetAllNetworkInterfaces()
+                    .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback))
+                {
+                    IPInterfaceProperties props = iface.GetIPProperties();
+                    if (props.GetIPv4Properties() == null) continue;
+                    foreach (UnicastIPAddressInformation ip in props.UnicastAddresses)
+                    {
+                        if (ip.Address.AddressFamily == AddressFamily.InterNetwork)
+                        {
+                            try
+                            {
+                                var udp = new UdpClient();
+                                udp.Client.Bind(new IPEndPoint(ip.Address, 0));
+                                udp.JoinMulticastGroup(IPAddress.Parse("224.0.0.251"), ip.Address);
+                                udpClients.Add(udp);
+                            }
+                            catch { }
+                        }
+                    }
+                }
+                if (udpClients.Count == 0)
+                {
+                    var udp = new UdpClient();
+                    udp.Client.Bind(new IPEndPoint(IPAddress.Any, 0));
+                    udpClients.Add(udp);
+                }
+
+                DateTime start = DateTime.UtcNow;
+                while ((DateTime.UtcNow - start).TotalMilliseconds < 15000)
+                {
+                    var receiveTasks = new List<Task<UdpReceiveResult>>();
+                    foreach (UdpClient udp in udpClients)
+                    {
+                        try
+                        {
+                            udp.Send(req, req.Length, mcastEp);
+                            receiveTasks.Add(udp.ReceiveAsync());
+                        }
+                        catch { }
+                    }
+                    if (receiveTasks.Count > 0)
+                    {
+                        Task completed = await Task.WhenAny(Task.WhenAny(receiveTasks), Task.Delay(2000)).ConfigureAwait(false);
+                        if (completed is Task<Task<UdpReceiveResult>> wrapped)
+                        {
+                            UdpReceiveResult result = await wrapped.Result.ConfigureAwait(false);
+                            byte[] res = result.Buffer;
+                            for (int i = 0; i < res.Length - 13; i++)
+                            {
+                                if (res[i] == 0x00 && res[i + 1] == 0x01 &&
+                                    (res[i + 2] == 0x00 || res[i + 2] == 0x80) && res[i + 3] == 0x01 &&
+                                    res[i + 8] == 0x00 && res[i + 9] == 0x04)
+                                {
+                                    foreach (UdpClient c in udpClients) { try { c.Close(); } catch { } }
+                                    return $"{res[i + 10]}.{res[i + 11]}.{res[i + 12]}.{res[i + 13]}";
+                                }
+                            }
+                        }
+                    }
+                }
+                foreach (UdpClient c in udpClients) { try { c.Close(); } catch { } }
+            }
+            catch { }
+
+            try
+            {
+                IPHostEntry hostEntry = await Dns.GetHostEntryAsync(hostname).ConfigureAwait(false);
+                IPAddress ip = hostEntry.AddressList.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork);
+                if (ip != null) return ip.ToString();
+            }
+            catch { }
+            return null;
+        }
+
+        private async Task HandleStartOtaAsync(NetworkStream stream, string body)
+        {
+            JObject payload;
+            try
+            {
+                payload = string.IsNullOrWhiteSpace(body) ? new JObject() : JObject.Parse(body);
+            }
+            catch (Exception ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid JSON: " + ex.Message }).ConfigureAwait(false);
+                return;
+            }
+
+            int pedal = payload["pedal"] != null ? payload["pedal"].Value<int>() : -1;
+            if (pedal < 0 || pedal > 2)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid pedal parameter (expected 0, 1, or 2)" }).ConfigureAwait(false);
+                return;
+            }
+
+            string board = payload["board"] != null ? payload["board"].Value<string>() : "";
+            string hostname = payload["hostname"] != null ? payload["hostname"].Value<string>().Trim() : "";
+            string ssid = payload["ssid"] != null ? payload["ssid"].Value<string>() : "";
+            string pass = payload["pass"] != null ? payload["pass"].Value<string>() : "";
+            string customBinBase64 = payload["firmwareBase64"] != null ? payload["firmwareBase64"].Value<string>() : null;
+
+            if (string.IsNullOrWhiteSpace(board))
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Firmware selection is required." }).ConfigureAwait(false);
+                return;
+            }
+            if (ssid.Length > 64 || pass.Length > 64)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "SSID and password must be at most 64 characters." }).ConfigureAwait(false);
+                return;
+            }
+            if (board == "CUSTOM_LOCAL" && string.IsNullOrEmpty(customBinBase64))
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Custom firmware .bin file is required." }).ConfigureAwait(false);
+                return;
+            }
+
+            lock (_otaJobLock)
+            {
+                if (_otaRunning)
+                {
+                    // Return busy synchronously after releasing lock
+                    goto Busy;
+                }
+                _otaRunning = true;
+                _otaSuccess = null;
+                _otaLog.Clear();
+            }
+
+            if (_plugin.Settings != null)
+            {
+                _plugin.Settings.SSID_string = ssid;
+                _plugin.Settings.PASS_string = pass;
+            }
+
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    bool isPioMode = board == "PLATFORMIO_OTA";
+                    AppendOtaLog("Sending OTA Wake-Up command incl. WiFi data to the pedal...");
+                    unsafe
+                    {
+                        DAP_action_ota_st tmp = default(DAP_action_ota_st);
+                        tmp.payloadOtaInfo_.ota_action = isPioMode
+                            ? (byte)otaAction.OTA_ACTION_FLASH_FROM_PIO
+                            : (byte)otaAction.OTA_ACTION_FLASH_FROM_PLUGIN_OTA;
+                        tmp.payloadOtaInfo_.mode_select = 1;
+                        tmp.payloadOtaInfo_.SSID_Length = (byte)ssid.Length;
+                        tmp.payloadOtaInfo_.PASS_Length = (byte)pass.Length;
+                        tmp.payloadOtaInfo_.device_ID = (byte)pedal;
+                        tmp.payloadHeader_.payloadType = (byte)Constants.OtaPayloadType;
+                        tmp.payloadHeader_.startOfFrame0_u8 = _plugin.STARTOFFRAMCHAR[0];
+                        tmp.payloadHeader_.startOfFrame1_u8 = _plugin.STARTOFFRAMCHAR[1];
+                        tmp.payloadFooter_.enfOfFrame0_u8 = _plugin.ENDOFFRAMCHAR[0];
+                        tmp.payloadFooter_.enfOfFrame1_u8 = _plugin.ENDOFFRAMCHAR[1];
+
+                        byte[] arrSsid = Encoding.ASCII.GetBytes(ssid);
+                        for (int i = 0; i < arrSsid.Length; i++) tmp.payloadOtaInfo_.WIFI_SSID[i] = arrSsid[i];
+                        byte[] arrPass = Encoding.ASCII.GetBytes(pass);
+                        for (int i = 0; i < arrPass.Length; i++) tmp.payloadOtaInfo_.WIFI_PASS[i] = arrPass[i];
+
+                        _plugin.SendOTAActionPedal(tmp, (byte)pedal);
+                    }
+
+                    if (isPioMode)
+                    {
+                        AppendOtaLog("Pedal instructed to enter PlatformIO OTA mode.");
+                        AppendOtaLog("mDNS Hostname: pedal_ota.local");
+                        AppendOtaLog("You can now run 'pio run -t upload' in PlatformIO / VSCode!");
+                        lock (_otaJobLock) { _otaSuccess = true; }
+                        return;
+                    }
+
+                    AppendOtaLog("Waiting for WiFi connection and initialization of OTA mode on ESP32 (5 seconds)...");
+                    await Task.Delay(5000).ConfigureAwait(false);
+
+                    string firmwarePath;
+                    if (board == "CUSTOM_LOCAL")
+                    {
+                        string tempDir = Path.Combine(Path.GetTempPath(), "SimHub_DIY_Pedal_OTA_Flasher", "WebCustom");
+                        Directory.CreateDirectory(tempDir);
+                        firmwarePath = Path.Combine(tempDir, "firmware.bin");
+                        File.WriteAllBytes(firmwarePath, Convert.FromBase64String(customBinBase64));
+                    }
+                    else
+                    {
+                        AppendOtaLog($"Extracting {board} firmware.bin...");
+                        firmwarePath = ExtractEmbeddedFirmwareFile("SimHub_DIY_Pedal_OTA_Flasher", board, "firmware.bin");
+                    }
+
+                    string espotaPath = ExtractEspotaExe();
+                    AppendOtaLog($"Starting upload via WiFi to {hostname}...");
+                    string resolvedIp = hostname;
+                    if (hostname.EndsWith(".local", StringComparison.OrdinalIgnoreCase))
+                    {
+                        AppendOtaLog($"Sending mDNS request to 224.0.0.251:5353 for {hostname}...");
+                        string foundIp = await ResolveMdnsIpv4ForOtaAsync(hostname).ConfigureAwait(false);
+                        if (!string.IsNullOrEmpty(foundIp))
+                        {
+                            resolvedIp = foundIp;
+                            AppendOtaLog($"Successfully resolved to IP: {resolvedIp}");
+                        }
+                        else
+                        {
+                            AppendOtaLog("Warning: Could not resolve .local name. ESP32 not found on network.");
+                        }
+                    }
+
+                    var psi = new ProcessStartInfo
+                    {
+                        FileName = espotaPath,
+                        Arguments = $"-i {resolvedIp} -p 3232 -f \"{firmwarePath}\"",
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true,
+                        UseShellExecute = false,
+                        CreateNoWindow = true
+                    };
+                    using (var process = new Process { StartInfo = psi })
+                    {
+                        process.OutputDataReceived += (s, ev) => { if (ev.Data != null) AppendOtaLog(ev.Data); };
+                        process.ErrorDataReceived += (s, ev) => { if (ev.Data != null) AppendOtaLog(ev.Data); };
+                        process.Start();
+                        process.BeginOutputReadLine();
+                        process.BeginErrorReadLine();
+                        await Task.Run(() => process.WaitForExit()).ConfigureAwait(false);
+
+                        bool ok = process.ExitCode == 0;
+                        AppendOtaLog(ok ? "WiFi Update successful!" : $"OTA Update failed (exit code {process.ExitCode}).");
+                        lock (_otaJobLock) { _otaSuccess = ok; }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    AppendOtaLog("ERROR: " + ex.Message);
+                    lock (_otaJobLock) { _otaSuccess = false; }
+                }
+                finally
+                {
+                    lock (_otaJobLock) { _otaRunning = false; }
+                }
+            });
+
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true }).ConfigureAwait(false);
+            return;
+
+        Busy:
+            await WriteJsonResponseAsync(stream, 409, "Conflict", new { error = "An OTA update is already in progress." }).ConfigureAwait(false);
+        }
+
+        private async Task HandleGetOtaStatusAsync(NetworkStream stream)
+        {
+            bool running;
+            bool? success;
+            string log;
+            lock (_otaJobLock)
+            {
+                running = _otaRunning;
+                success = _otaSuccess;
+                log = _otaLog.ToString();
+            }
+            await WriteJsonResponseAsync(stream, 200, "OK", new { running = running, success = success, log = log }).ConfigureAwait(false);
+        }
+
+        private void ForceDisconnectSerialPort(string targetPort)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                if (_plugin._serialPort != null && _plugin._serialPort[i] != null &&
+                    _plugin._serialPort[i].IsOpen &&
+                    string.Equals(_plugin._serialPort[i].PortName, targetPort, StringComparison.OrdinalIgnoreCase))
+                {
+                    try { _plugin.wpfHandle?.closeSerialAndStopReadCallback((uint)i); } catch { }
+                    try { _plugin._serialPort[i].Close(); } catch { }
+                }
+            }
+            if (_plugin.ESPsync_serialPort != null && _plugin.ESPsync_serialPort.IsOpen &&
+                string.Equals(_plugin.ESPsync_serialPort.PortName, targetPort, StringComparison.OrdinalIgnoreCase))
+            {
+                try { _plugin.ESPsync_serialPort.Close(); } catch { }
+            }
+        }
+
+        private async Task HandleStartUsbFlashAsync(NetworkStream stream, string body)
+        {
+            JObject payload;
+            try
+            {
+                payload = string.IsNullOrWhiteSpace(body) ? new JObject() : JObject.Parse(body);
+            }
+            catch (Exception ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid JSON: " + ex.Message }).ConfigureAwait(false);
+                return;
+            }
+
+            string port = payload["port"] != null ? payload["port"].Value<string>().Trim() : "";
+            string board = payload["board"] != null ? payload["board"].Value<string>().Trim() : "";
+            if (string.IsNullOrEmpty(port) || string.IsNullOrEmpty(board) || board == "CUSTOM_LOCAL")
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "COM port and built-in firmware selection are required." }).ConfigureAwait(false);
+                return;
+            }
+
+            lock (_usbJobLock)
+            {
+                if (_usbRunning) goto Busy;
+                _usbRunning = true;
+                _usbSuccess = null;
+                _usbLog.Clear();
+            }
+
+            ForceDisconnectSerialPort(port);
+
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    AppendUsbLog($"Preparing to flash {board}...");
+                    string bootloaderPath = ExtractEmbeddedFirmwareFile("SimHub_DIY_Pedal_Flasher", board, "bootloader.bin");
+                    string partitionsPath = ExtractEmbeddedFirmwareFile("SimHub_DIY_Pedal_Flasher", board, "partitions.bin");
+                    string bootAppPath = ExtractEmbeddedFirmwareFile("SimHub_DIY_Pedal_Flasher", board, "boot_app0.bin");
+                    string firmwarePath = ExtractEmbeddedFirmwareFile("SimHub_DIY_Pedal_Flasher", board, "firmware.bin");
+
+                    var flasher = new EspFlasher();
+                    flasher.OnOutputReceived += (s, msg) => AppendUsbLog(msg);
+                    bool ok = await flasher.FlashFirmwareAsync(port, bootloaderPath, partitionsPath, bootAppPath, firmwarePath).ConfigureAwait(false);
+                    AppendUsbLog(ok ? "Firmware updated successfully!" : "Flashing Failed. Check the log for details.");
+                    lock (_usbJobLock) { _usbSuccess = ok; }
+                }
+                catch (Exception ex)
+                {
+                    AppendUsbLog("ERROR: " + ex.Message);
+                    lock (_usbJobLock) { _usbSuccess = false; }
+                }
+                finally
+                {
+                    lock (_usbJobLock) { _usbRunning = false; }
+                }
+            });
+
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true }).ConfigureAwait(false);
+            return;
+
+        Busy:
+            await WriteJsonResponseAsync(stream, 409, "Conflict", new { error = "A USB flash/erase operation is already in progress." }).ConfigureAwait(false);
+        }
+
+        private async Task HandleStartUsbEraseAsync(NetworkStream stream, string body)
+        {
+            JObject payload;
+            try
+            {
+                payload = string.IsNullOrWhiteSpace(body) ? new JObject() : JObject.Parse(body);
+            }
+            catch (Exception ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid JSON: " + ex.Message }).ConfigureAwait(false);
+                return;
+            }
+
+            string port = payload["port"] != null ? payload["port"].Value<string>().Trim() : "";
+            if (string.IsNullOrEmpty(port))
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "COM port is required." }).ConfigureAwait(false);
+                return;
+            }
+
+            lock (_usbJobLock)
+            {
+                if (_usbRunning) goto Busy;
+                _usbRunning = true;
+                _usbSuccess = null;
+                _usbLog.Clear();
+            }
+
+            ForceDisconnectSerialPort(port);
+
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    AppendUsbLog($"Starting EEPROM / NVS reset on {port}...");
+                    var flasher = new EspFlasher();
+                    flasher.OnOutputReceived += (s, msg) => AppendUsbLog(msg);
+                    bool ok = await flasher.EraseEepromAsync(port).ConfigureAwait(false);
+                    AppendUsbLog(ok ? "EEPROM / NVS reset successfully!" : "EEPROM Reset Failed. Check the log for details.");
+                    lock (_usbJobLock) { _usbSuccess = ok; }
+                }
+                catch (Exception ex)
+                {
+                    AppendUsbLog("ERROR: " + ex.Message);
+                    lock (_usbJobLock) { _usbSuccess = false; }
+                }
+                finally
+                {
+                    lock (_usbJobLock) { _usbRunning = false; }
+                }
+            });
+
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true }).ConfigureAwait(false);
+            return;
+
+        Busy:
+            await WriteJsonResponseAsync(stream, 409, "Conflict", new { error = "A USB flash/erase operation is already in progress." }).ConfigureAwait(false);
+        }
+
+        private async Task HandleGetUsbFlashStatusAsync(NetworkStream stream)
+        {
+            bool running;
+            bool? success;
+            string log;
+            lock (_usbJobLock)
+            {
+                running = _usbRunning;
+                success = _usbSuccess;
+                log = _usbLog.ToString();
+            }
+            await WriteJsonResponseAsync(stream, 200, "OK", new { running = running, success = success, log = log }).ConfigureAwait(false);
         }
 
         private async Task HandlePostPedalSettingsAsync(NetworkStream stream, string body)
@@ -1769,6 +2491,132 @@ namespace DiyFfbPedal
             await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, pedal = pedal }).ConfigureAwait(false);
         }
 
+        private async Task HandlePedalConnectAsync(NetworkStream stream, string body)
+        {
+            JObject payload;
+            try
+            {
+                payload = string.IsNullOrWhiteSpace(body) ? new JObject() : JObject.Parse(body);
+            }
+            catch (Exception ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid JSON: " + ex.Message }).ConfigureAwait(false);
+                return;
+            }
+
+            int pedal = payload["pedal"] != null ? payload["pedal"].Value<int>() : -1;
+            if (pedal < 0 || pedal > 2)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid pedal parameter (expected 0, 1, or 2)" }).ConfigureAwait(false);
+                return;
+            }
+            bool connect = payload["connect"] != null && payload["connect"].Value<bool>();
+            string port = payload["port"] != null ? payload["port"].Value<string>().Trim() : "";
+
+            DIYFFBPedalControlUI wpf = _plugin.wpfHandle;
+            if (wpf == null)
+            {
+                await WriteJsonResponseAsync(stream, 409, "Conflict", new { error = "Please open the DIY FFB Pedal tab in SimHub once to initialize serial handlers." }).ConfigureAwait(false);
+                return;
+            }
+
+            var tcs = new TaskCompletionSource<bool>();
+            _ = wpf.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                try
+                {
+                    if (connect)
+                    {
+                        if (string.IsNullOrEmpty(port) || port == "NA")
+                        {
+                            tcs.TrySetException(new InvalidOperationException("Please select a COM port."));
+                            return;
+                        }
+                        wpf.ConnectPedalSerial(pedal, port);
+                    }
+                    else
+                    {
+                        wpf.DisconnectPedalSerial(pedal);
+                    }
+                    tcs.TrySetResult(_plugin._serialPort != null && _plugin._serialPort[pedal] != null && _plugin._serialPort[pedal].IsOpen);
+                }
+                catch (Exception ex)
+                {
+                    tcs.TrySetException(ex);
+                }
+            }));
+
+            try
+            {
+                bool isOpen = await tcs.Task.ConfigureAwait(false);
+                await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, pedal = pedal, serialOpen = isOpen }).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = ex.Message }).ConfigureAwait(false);
+            }
+        }
+
+        private async Task HandleBridgeConnectAsync(NetworkStream stream, string body)
+        {
+            JObject payload;
+            try
+            {
+                payload = string.IsNullOrWhiteSpace(body) ? new JObject() : JObject.Parse(body);
+            }
+            catch (Exception ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid JSON: " + ex.Message }).ConfigureAwait(false);
+                return;
+            }
+
+            bool connect = payload["connect"] != null && payload["connect"].Value<bool>();
+            string port = payload["port"] != null ? payload["port"].Value<string>().Trim() : "";
+
+            DIYFFBPedalControlUI wpf = _plugin.wpfHandle;
+            if (wpf == null)
+            {
+                await WriteJsonResponseAsync(stream, 409, "Conflict", new { error = "Please open the DIY FFB Pedal tab in SimHub once to initialize serial handlers." }).ConfigureAwait(false);
+                return;
+            }
+
+            var tcs = new TaskCompletionSource<bool>();
+            _ = wpf.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                try
+                {
+                    if (connect)
+                    {
+                        if (string.IsNullOrEmpty(port) || port == "NA")
+                        {
+                            tcs.TrySetException(new InvalidOperationException("Please select a COM port."));
+                            return;
+                        }
+                        wpf.ConnectBridgeSerial(port);
+                    }
+                    else
+                    {
+                        wpf.DisconnectBridgeSerial();
+                    }
+                    tcs.TrySetResult(_plugin.ESPsync_serialPort != null && _plugin.ESPsync_serialPort.IsOpen);
+                }
+                catch (Exception ex)
+                {
+                    tcs.TrySetException(ex);
+                }
+            }));
+
+            try
+            {
+                bool isOpen = await tcs.Task.ConfigureAwait(false);
+                await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, bridgeSerialOpen = isOpen }).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = ex.Message }).ConfigureAwait(false);
+            }
+        }
+
         private object BuildSystemPayload()
         {
             DIYFFBPedalSettings s = _plugin.Settings;
@@ -1814,6 +2662,8 @@ namespace DiyFfbPedal
                     bridgeVersion = bridgeVersion,
                     bridgeConnected = bridgeConnected,
                     bridgeConnectionStatus = bridgeConnText,
+                    bridgePort = s?.ESPNow_port ?? "",
+                    bridgeSerialOpen = _plugin.ESPsync_serialPort != null && _plugin.ESPsync_serialPort.IsOpen,
                     hidRxRateHz = calc != null ? calc.HidRxRateHz : 0,
                     hidTxRateHz = calc != null ? calc.HidTxRateHz : 0,
                     currentGame = _plugin.Current_Game ?? "",
