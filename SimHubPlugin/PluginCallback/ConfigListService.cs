@@ -6,8 +6,10 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Runtime.Serialization.Json;
 using System.Text;
 using System.Threading.Tasks;
+using System.Xml;
 
 namespace DiyFfbPedal
 {
@@ -321,6 +323,79 @@ namespace DiyFfbPedal
                 
                 return config;
 
+            }
+
+            public string GetConfigFolderPath()
+            {
+                string currentDirectory = Directory.GetCurrentDirectory();
+                string simhubCommonFolder = Path.Combine(currentDirectory, "PluginsData", "Common");
+                string baseFolderPath = Path.Combine(simhubCommonFolder, baseFolderName);
+                return Path.Combine(baseFolderPath, configFolderName);
+            }
+
+            public unsafe string SaveConfigFile(DAP_config_st cfg, string fileName, byte pedal)
+            {
+                if (string.IsNullOrWhiteSpace(fileName))
+                {
+                    throw new ArgumentException("Config file name is required.", nameof(fileName));
+                }
+
+                string cleanName = Path.GetFileName(fileName.Trim());
+                if (string.IsNullOrEmpty(cleanName) || cleanName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+                {
+                    throw new ArgumentException("Invalid config file name.", nameof(fileName));
+                }
+
+                if (!cleanName.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+                {
+                    cleanName += ".json";
+                }
+
+                string folderPath = GetConfigFolderPath();
+                if (!Directory.Exists(folderPath))
+                {
+                    Directory.CreateDirectory(folderPath);
+                }
+
+                string fullFolder = Path.GetFullPath(folderPath);
+                string targetPath = Path.GetFullPath(Path.Combine(fullFolder, cleanName));
+                if (!targetPath.StartsWith(fullFolder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidOperationException("Target path escapes config directory.");
+                }
+
+                cfg.payloadHeader_.startOfFrame0_u8 = _plugin.STARTOFFRAMCHAR[0];
+                cfg.payloadHeader_.startOfFrame1_u8 = _plugin.STARTOFFRAMCHAR[1];
+                cfg.payloadFooter_.enfOfFrame0_u8 = _plugin.ENDOFFRAMCHAR[0];
+                cfg.payloadFooter_.enfOfFrame1_u8 = _plugin.ENDOFFRAMCHAR[1];
+                cfg.payloadHeader_.payloadType = (byte)Constants.pedalConfigPayload_type;
+                cfg.payloadHeader_.version = (byte)Constants.pedalConfigPayload_version;
+                cfg.payloadHeader_.PedalTag = pedal;
+                cfg.payloadHeader_.storeToEeprom = 0;
+                cfg.payloadPedalConfig_.pedal_type = pedal;
+                cfg.payloadPedalConfig_.configHash_u32 = ConfigHashMap.Fnv1aHash(cleanName);
+
+                DAP_config_st* v = &cfg;
+                byte* p = (byte*)v;
+                cfg.payloadFooter_.checkSum = _plugin.checksumCalc(p, sizeof(payloadHeader) + sizeof(payloadPedalConfig));
+
+                string jsonString;
+                using (MemoryStream stream = new MemoryStream())
+                using (XmlDictionaryWriter writer = JsonReaderWriterFactory.CreateJsonWriter(stream, Encoding.UTF8, false, true, "  "))
+                {
+                    DataContractJsonSerializer serializer = new DataContractJsonSerializer(typeof(DAP_config_st));
+                    serializer.WriteObject(writer, cfg);
+                    writer.Flush();
+                    stream.Position = 0;
+                    using (StreamReader sr = new StreamReader(stream, Encoding.UTF8))
+                    {
+                        jsonString = sr.ReadToEnd();
+                    }
+                }
+
+                File.WriteAllText(targetPath, jsonString, Encoding.UTF8);
+                RefreshConfigList();
+                return cleanName;
             }
         }
     }

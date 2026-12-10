@@ -281,6 +281,146 @@
       z-index: 50;
     }
     .toast.show { opacity: 1; }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .slider-row input[type="range"] {
+      flex: 1;
+      min-width: 0;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 16px;
+      background: transparent;
+      cursor: pointer;
+    }
+    .slider-row input[type="range"]:focus {
+      outline: none;
+    }
+    .slider-row input[type="range"]::-webkit-slider-runnable-track {
+      height: 2px;
+      border-radius: 1px;
+      background: linear-gradient(to right,
+        var(--accent) 0%,
+        var(--accent) var(--slider-pct, 0%),
+        #666 var(--slider-pct, 0%),
+        #666 100%);
+    }
+    .slider-row input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      background: var(--panel);
+      border: 2px solid var(--accent);
+      margin-top: -5px;
+      box-shadow: 0 0 0 1px rgba(0,0,0,0.35);
+    }
+    .slider-row input[type="range"]::-moz-range-track {
+      height: 2px;
+      border-radius: 1px;
+      background: #666;
+    }
+    .slider-row input[type="range"]::-moz-range-progress {
+      height: 2px;
+      border-radius: 1px;
+      background: var(--accent);
+    }
+    .slider-row input[type="range"]::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      background: var(--panel);
+      border: 2px solid var(--accent);
+      box-sizing: border-box;
+    }
+    .slider-num {
+      width: 76px;
+      text-align: right;
+      padding: 5px 8px;
+      font-size: 0.85rem;
+    }
+    .slider-unit {
+      min-width: 32px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 8, 12, 0.78);
+      backdrop-filter: blur(3px);
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-dialog {
+      width: 100%;
+      max-width: 1120px;
+      max-height: 92vh;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+    .modal-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-subnav {
+      display: flex;
+      gap: 8px;
+      padding: 8px 16px 0;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-subnav button {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border-bottom: 2px solid transparent;
+    }
+    .modal-subnav button.active {
+      color: var(--text);
+      border-bottom-color: var(--accent);
+    }
+    .modal-body {
+      overflow-y: auto;
+      padding: 16px;
+      flex: 1;
+    }
+    .modal-pane { display: none; }
+    .modal-pane.active { display: block; }
+    .modal-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+    }
   </style>
 </head>
 <body>
@@ -298,7 +438,6 @@
 
   <nav>
     <button class="active" data-tab="dashboard">Dashboard</button>
-    <button data-tab="tune">Pedal Tune &amp; Curve</button>
     <button data-tab="scripts">Live Plot</button>
   </nav>
 
@@ -332,169 +471,7 @@
       </div>
     </section>
 
-    <!-- TAB 2: PEDAL TUNE & CURVE -->
-    <section id="tab-tune" class="tab">
-      <div class="card">
-        <div class="pill-group" id="tunePedalSelector" style="display:flex;width:100%;">
-          <button data-pedal="0" style="flex:1;">Clutch</button>
-          <button data-pedal="1" class="active" style="flex:1;">Brake</button>
-          <button data-pedal="2" style="flex:1;">Throttle</button>
-        </div>
-        <div class="row" style="margin-top:10px;">
-          <span style="font-size:0.85rem;color:var(--muted);font-weight:600;">Config:</span>
-          <select id="tuneConfigSelect" style="flex:1;min-width:200px;"></select>
-        </div>
-      </div>
-
-      <div class="grid-2" style="align-items:stretch;">
-        <div class="card" style="display:flex;flex-direction:column;">
-          <h3>
-            <span>Force vs. Travel Curve</span>
-            <span class="row" style="gap:6px;">
-              <span class="badge" id="curveCountBadge">6 / 11 pts</span>
-              <button id="btnCurveAdd" class="btn secondary" style="padding:4px 10px;font-size:0.78rem;">+ Add Point</button>
-              <button id="btnCurveRemove" class="btn secondary" style="padding:4px 10px;font-size:0.78rem;">- Remove</button>
-            </span>
-          </h3>
-          <div id="curveHint" style="font-size:0.78rem;color:var(--muted);margin:-6px 0 8px;">Drag points · Tap area to add · Tap point + Remove (or double-tap / right-click) to delete (2–11 pts)</div>
-          <canvas id="curveCanvas" width="520" height="280"></canvas>
-        </div>
-
-        <div class="card" style="display:flex;flex-direction:column;">
-          <h3>
-            <span>Joystick Mapping</span>
-            <span class="row" style="gap:6px;">
-              <span class="badge" id="joyCountBadge">6 / 11 pts</span>
-              <button id="btnJoyAdd" class="btn secondary" style="padding:4px 10px;font-size:0.78rem;">+ Add Point</button>
-              <button id="btnJoyRemove" class="btn secondary" style="padding:4px 10px;font-size:0.78rem;">- Remove</button>
-            </span>
-          </h3>
-          <div style="font-size:0.78rem;color:var(--muted);margin:-6px 0 8px;">Drag points · Tap area to add · Tap point + Remove (or double-tap / right-click) to delete (2–11 pts)</div>
-          <canvas id="joyCanvas" width="520" height="280"></canvas>
-          <div class="row" style="margin-top:12px;justify-content:space-between;">
-            <label style="font-size:0.84rem;color:var(--muted);">Output Source:
-              <select id="inJoySource">
-                <option value="0">Load Cell Force</option>
-                <option value="1">Pedal Travel</option>
-              </select>
-            </label>
-            <div class="field" style="flex:1;min-width:180px;margin-bottom:0;">
-              <div class="field-head"><span>Max Game Output (%)</span><span class="val" id="valMaxGameOut">-</span></div>
-              <input id="inMaxGameOut" type="range" min="1" max="100" step="1" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="card">
-          <h3>Force &amp; Travel</h3>
-          <div class="field">
-            <div class="field-head"><span>Max Force (kg)</span><span class="val" id="valMaxForce">-</span></div>
-            <input id="inMaxForce" type="range" min="1" max="150" step="1" />
-          </div>
-          <div class="field">
-            <div class="field-head"><span>Preload Force (kg)</span><span class="val" id="valPreload">-</span></div>
-            <input id="inPreload" type="range" min="0" max="50" step="0.5" />
-          </div>
-          <div class="field">
-            <div class="field-head"><span>Start Position (%)</span><span class="val" id="valStartPos">-</span></div>
-            <input id="inStartPos" type="range" min="0" max="90" step="1" />
-          </div>
-          <div class="field">
-            <div class="field-head"><span>End Position (%)</span><span class="val" id="valEndPos">-</span></div>
-            <input id="inEndPos" type="range" min="10" max="100" step="1" />
-          </div>
-        </div>
-
-        <div class="card">
-          <h3>Dynamics</h3>
-          <div class="field">
-            <div class="field-head"><span>Damping</span><span class="val" id="valDamping">-</span></div>
-            <input id="inDamping" type="range" min="0" max="255" step="1" />
-          </div>
-          <div class="field">
-            <div class="field-head"><span>Damping Progression</span><span class="val" id="valDampProg">-</span></div>
-            <input id="inDampProg" type="range" min="0" max="255" step="1" />
-          </div>
-          <div class="field">
-            <div class="field-head"><span>Coulomb Friction (0.1 N)</span><span class="val" id="valFriction">-</span></div>
-            <input id="inFriction" type="range" min="0" max="255" step="1" />
-          </div>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="card">
-          <h3>
-            <span>ABS Effect</span>
-            <label style="font-size:0.84rem;font-weight:500;"><input id="inAbsEnabled" type="checkbox" /> Enable</label>
-          </h3>
-          <div class="field">
-            <div class="field-head"><span>Frequency (Hz)</span><span class="val" id="valAbsFreq">-</span></div>
-            <input id="inAbsFreq" type="range" min="1" max="50" step="1" />
-          </div>
-          <div class="field">
-            <div class="field-head"><span>Amplitude</span><span class="val" id="valAbsAmp">-</span></div>
-            <input id="inAbsAmp" type="range" min="0" max="255" step="1" />
-          </div>
-          <div class="row">
-            <label style="font-size:0.84rem;color:var(--muted);">Pattern:
-              <select id="inAbsPattern">
-                <option value="0">Sinewave</option>
-                <option value="1">Sawtooth</option>
-              </select>
-            </label>
-            <label style="font-size:0.84rem;color:var(--muted);">Mode:
-              <select id="inAbsMode">
-                <option value="0">Force</option>
-                <option value="1">Travel</option>
-              </select>
-            </label>
-          </div>
-        </div>
-
-        <div class="card">
-          <h3>
-            <span>Bite Point Effect</span>
-            <label style="font-size:0.84rem;font-weight:500;"><input id="inBpEnabled" type="checkbox" /> Enable</label>
-          </h3>
-          <div class="field">
-            <div class="field-head"><span>Trigger Travel (%)</span><span class="val" id="valBpTrig">-</span></div>
-            <input id="inBpTrig" type="range" min="0" max="100" step="1" />
-          </div>
-          <div class="field">
-            <div class="field-head"><span>Amplitude</span><span class="val" id="valBpAmp">-</span></div>
-            <input id="inBpAmp" type="range" min="0" max="255" step="1" />
-          </div>
-          <div class="field">
-            <div class="field-head"><span>Frequency (Hz)</span><span class="val" id="valBpFreq">-</span></div>
-            <input id="inBpFreq" type="range" min="1" max="50" step="1" />
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3>
-          <span>Effect Pipeline Scripts</span>
-          <span class="badge" id="scriptsPedalBadge">Brake</span>
-        </h3>
-        <table>
-          <thead>
-            <tr>
-              <th>Script</th>
-              <th>Lang</th>
-              <th>Gain</th>
-              <th>Last Output</th>
-              <th>Enabled</th>
-            </tr>
-          </thead>
-          <tbody id="scriptsTableBody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- TAB 3: LIVE PLOT -->
+    <!-- TAB 2: LIVE PLOT -->
     <section id="tab-scripts" class="tab">
       <div class="card">
         <h3>
@@ -509,6 +486,454 @@
       </div>
     </section>
   </main>
+
+  <!-- CONFIG EDIT MODAL -->
+  <div id="editModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modalPedalName">
+      <div class="modal-header">
+        <div class="row">
+          <strong id="modalPedalName" style="font-size:1.05rem;">Brake</strong>
+          <span class="badge" id="modalConfigBadge">-</span>
+        </div>
+        <button id="btnCloseModalTop" class="btn secondary" style="padding:6px 10px;" title="Close">✕</button>
+      </div>
+
+      <div class="modal-subnav" id="modalSubnav">
+        <button class="active" data-pane="curves">Curves</button>
+        <button data-pane="dynamics">Force &amp; Dynamics</button>
+        <button data-pane="effects">Effects &amp; Scripts</button>
+        <button data-pane="settings">Settings</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- PANE 1: CURVES -->
+        <div id="pane-curves" class="modal-pane active">
+          <div class="grid-2" style="align-items:stretch;">
+            <div class="card" style="display:flex;flex-direction:column;">
+              <h3>
+                <span>Force vs. Travel Curve</span>
+                <span class="row" style="gap:6px;">
+                  <span class="badge" id="curveCountBadge">6 / 11 pts</span>
+                  <button id="btnCurveAdd" class="btn secondary" style="padding:4px 10px;font-size:0.78rem;">+ Add Point</button>
+                  <button id="btnCurveRemove" class="btn secondary" style="padding:4px 10px;font-size:0.78rem;">- Remove</button>
+                </span>
+              </h3>
+              <div id="curveHint" style="font-size:0.78rem;color:var(--muted);margin:-6px 0 8px;">Drag points · Tap area to add · Tap point + Remove (or double-tap / right-click) to delete (2–11 pts)</div>
+              <canvas id="curveCanvas" width="520" height="280"></canvas>
+            </div>
+
+            <div class="card" style="display:flex;flex-direction:column;">
+              <h3>
+                <span>Joystick Mapping</span>
+                <span class="row" style="gap:6px;">
+                  <span class="badge" id="joyCountBadge">6 / 11 pts</span>
+                  <button id="btnJoyAdd" class="btn secondary" style="padding:4px 10px;font-size:0.78rem;">+ Add Point</button>
+                  <button id="btnJoyRemove" class="btn secondary" style="padding:4px 10px;font-size:0.78rem;">- Remove</button>
+                </span>
+              </h3>
+              <div style="font-size:0.78rem;color:var(--muted);margin:-6px 0 8px;">Drag points · Tap area to add · Tap point + Remove (or double-tap / right-click) to delete (2–11 pts)</div>
+              <canvas id="joyCanvas" width="520" height="280"></canvas>
+              <div class="row" style="margin-top:12px;justify-content:space-between;align-items:flex-end;">
+                <label style="font-size:0.84rem;color:var(--muted);">Output Source:
+                  <select id="inJoySource">
+                    <option value="0">Load Cell Force</option>
+                    <option value="1">Pedal Travel</option>
+                  </select>
+                </label>
+                <div class="field" style="flex:1;min-width:220px;margin-bottom:0;">
+                  <div class="field-head"><span>Max Game Output</span></div>
+                  <div class="slider-row">
+                    <input id="inMaxGameOut" type="range" min="1" max="100" step="1" />
+                    <input id="numMaxGameOut" type="number" class="slider-num" min="1" max="100" step="1" />
+                    <span class="slider-unit">%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANE 2: FORCE & DYNAMICS -->
+        <div id="pane-dynamics" class="modal-pane">
+          <div class="grid-2">
+            <div class="card">
+              <h3>Force &amp; Travel</h3>
+              <div class="field">
+                <div class="field-head"><span>Max Force</span></div>
+                <div class="slider-row">
+                  <input id="inMaxForce" type="range" min="1" max="150" step="1" />
+                  <input id="numMaxForce" type="number" class="slider-num" min="1" max="150" step="1" />
+                  <span class="slider-unit">kg</span>
+                </div>
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Preload Force</span></div>
+                <div class="slider-row">
+                  <input id="inPreload" type="range" min="0" max="50" step="0.5" />
+                  <input id="numPreload" type="number" class="slider-num" min="0" max="50" step="0.5" />
+                  <span class="slider-unit">kg</span>
+                </div>
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Start Position</span></div>
+                <div class="slider-row">
+                  <input id="inStartPos" type="range" min="0" max="90" step="1" />
+                  <input id="numStartPos" type="number" class="slider-num" min="0" max="90" step="1" />
+                  <span class="slider-unit">%</span>
+                </div>
+              </div>
+              <div class="field">
+                <div class="field-head"><span>End Position</span></div>
+                <div class="slider-row">
+                  <input id="inEndPos" type="range" min="10" max="100" step="1" />
+                  <input id="numEndPos" type="number" class="slider-num" min="10" max="100" step="1" />
+                  <span class="slider-unit">%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Pedal Dynamics</h3>
+              <div class="field">
+                <div class="field-head"><span>Virtual pedal mass</span></div>
+                <div class="slider-row">
+                  <input id="inMass" type="range" min="0.1" max="2.55" step="0.01" />
+                  <input id="numMass" type="number" class="slider-num" min="0.1" max="2.55" step="0.01" />
+                  <span class="slider-unit">kg</span>
+                </div>
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Friction</span></div>
+                <div class="slider-row">
+                  <input id="inFriction" type="range" min="0" max="25.5" step="0.1" />
+                  <input id="numFriction" type="number" class="slider-num" min="0" max="25.5" step="0.1" />
+                  <span class="slider-unit">N</span>
+                </div>
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Damping ratio (ζ)</span></div>
+                <div class="slider-row">
+                  <input id="inDamping" type="range" min="50" max="255" step="1" />
+                  <input id="numDamping" type="number" class="slider-num" min="50" max="255" step="1" />
+                  <span class="slider-unit">%</span>
+                </div>
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Elastomer damping</span></div>
+                <div class="slider-row">
+                  <input id="inDampProg" type="range" min="0" max="100" step="1" />
+                  <input id="numDampProg" type="number" class="slider-num" min="0" max="100" step="1" />
+                  <span class="slider-unit">%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANE 3: EFFECTS & SCRIPTS -->
+        <div id="pane-effects" class="modal-pane">
+          <div class="grid-2">
+            <div class="card">
+              <h3>
+                <span>ABS Effect</span>
+                <label style="font-size:0.84rem;font-weight:500;"><input id="inAbsEnabled" type="checkbox" /> Enable</label>
+              </h3>
+              <div class="field">
+                <div class="field-head"><span>ABS/TC Frequency</span></div>
+                <div class="slider-row">
+                  <input id="inAbsFreq" type="range" min="1" max="50" step="1" />
+                  <input id="numAbsFreq" type="number" class="slider-num" min="1" max="50" step="1" />
+                  <span class="slider-unit">Hz</span>
+                </div>
+              </div>
+              <div class="field">
+                <div class="field-head"><span>ABS/TC Amplitude</span></div>
+                <div class="slider-row">
+                  <input id="inAbsAmp" type="range" min="0" max="20" step="0.1" />
+                  <input id="numAbsAmp" type="number" class="slider-num" min="0" max="20" step="0.1" />
+                  <span class="slider-unit">%</span>
+                </div>
+              </div>
+              <div class="row">
+                <label style="font-size:0.84rem;color:var(--muted);">Pattern:
+                  <select id="inAbsPattern">
+                    <option value="0">Sinewave</option>
+                    <option value="1">Sawtooth</option>
+                  </select>
+                </label>
+                <label style="font-size:0.84rem;color:var(--muted);">Mode:
+                  <select id="inAbsMode">
+                    <option value="0">Force</option>
+                    <option value="1">Travel</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>
+                <span>Bite Point Effect</span>
+                <label style="font-size:0.84rem;font-weight:500;"><input id="inBpEnabled" type="checkbox" /> Enable</label>
+              </h3>
+              <div class="field">
+                <div class="field-head"><span>Trigger Travel</span></div>
+                <div class="slider-row">
+                  <input id="inBpTrig" type="range" min="0" max="100" step="1" />
+                  <input id="numBpTrig" type="number" class="slider-num" min="0" max="100" step="1" />
+                  <span class="slider-unit">%</span>
+                </div>
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Amplitude</span></div>
+                <div class="slider-row">
+                  <input id="inBpAmp" type="range" min="0" max="255" step="1" />
+                  <input id="numBpAmp" type="number" class="slider-num" min="0" max="255" step="1" />
+                  <span class="slider-unit"></span>
+                </div>
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Frequency</span></div>
+                <div class="slider-row">
+                  <input id="inBpFreq" type="range" min="1" max="50" step="1" />
+                  <input id="numBpFreq" type="number" class="slider-num" min="1" max="50" step="1" />
+                  <span class="slider-unit">Hz</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>
+              <span>Effect Pipeline Scripts</span>
+              <span class="badge" id="scriptsPedalBadge">Brake</span>
+            </h3>
+            <div class="row" style="margin-bottom:10px;">
+              <select id="scriptLibrarySelect" style="flex:1;min-width:200px;"></select>
+              <button id="btnMountScript" class="btn">+ Mount</button>
+              <button id="btnMountCustomScript" class="btn secondary">+ New Custom</button>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Script</th>
+                  <th>Lang</th>
+                  <th>Gain</th>
+                  <th>Last Output</th>
+                  <th>Enabled</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="scriptsTableBody"></tbody>
+            </table>
+
+            <div id="scriptEditorPanel" style="display:none;margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+              <h3 style="margin-bottom:10px;">
+                <span>Edit Script <span id="seFileLabel" style="font-weight:400;font-size:0.8rem;color:var(--muted);"></span></span>
+                <button id="btnSeClose" class="btn secondary" style="padding:4px 10px;font-size:0.78rem;">Close</button>
+              </h3>
+              <div class="grid-2" style="gap:10px;margin-bottom:10px;">
+                <label style="font-size:0.83rem;color:var(--muted);">Name
+                  <input id="seName" type="text" style="width:100%;margin-top:4px;" />
+                </label>
+                <div class="row" style="align-items:flex-end;">
+                  <label style="font-size:0.83rem;color:var(--muted);flex:1;">Language
+                    <select id="seLang" style="width:100%;margin-top:4px;">
+                      <option value="JavaScript">JavaScript</option>
+                      <option value="NCalc">NCalc</option>
+                    </select>
+                  </label>
+                  <label style="font-size:0.83rem;color:var(--muted);flex:1;">Output Type
+                    <select id="seOffsetType" style="width:100%;margin-top:4px;">
+                      <option value="0">Off</option>
+                      <option value="1">Force (N)</option>
+                      <option value="2">Angle (deg)</option>
+                      <option value="3">Force Relative</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+              <div class="row" style="margin-bottom:10px;">
+                <label style="font-size:0.83rem;color:var(--muted);width:120px;">Gain (0–10)
+                  <input id="seGain" type="number" min="0" max="10" step="0.05" style="width:100%;margin-top:4px;" />
+                </label>
+                <label style="font-size:0.83rem;color:var(--muted);flex:1;">Frequency Script (Hz, optional)
+                  <input id="seFreqScript" type="text" style="width:100%;margin-top:4px;font-family:Consolas,monospace;" />
+                </label>
+                <label style="font-size:0.84rem;display:flex;align-items:center;gap:6px;margin-top:18px;">
+                  <input id="seEnabled" type="checkbox" /> Enabled
+                </label>
+              </div>
+              <label style="font-size:0.83rem;color:var(--muted);display:block;margin-bottom:8px;">Script Body
+                <textarea id="seScript" rows="7" style="width:100%;margin-top:4px;font-family:Consolas,monospace;background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:8px;font-size:0.84rem;resize:vertical;"></textarea>
+              </label>
+              <div id="seTestOut" style="font-size:0.82rem;color:var(--muted);margin-bottom:10px;white-space:pre-wrap;"></div>
+              <div class="row" style="justify-content:flex-end;">
+                <button id="btnSeTest" class="btn secondary">Test</button>
+                <button id="btnSeApply" class="btn">Apply</button>
+                <button id="btnSeSaveFile" class="btn success">Save to effects\</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANE 4: MECHANISM / SERVO / LOAD CELL FILTER / GAME OUTPUT / GLOBAL EFFECTS -->
+        <div id="pane-settings" class="modal-pane">
+          <div class="grid-2">
+            <div class="card">
+              <h3>
+                <span>Mechanism (Kinematics)</span>
+                <label style="font-size:0.84rem;font-weight:500;"><input id="inKinLocked" type="checkbox" /> Lock hardware</label>
+              </h3>
+              <div id="kinAngleInfo" style="font-size:0.78rem;color:var(--muted);margin:-4px 0 8px;">-</div>
+              <canvas id="kinCanvas" width="520" height="230" style="margin-bottom:8px;"></canvas>
+              <div style="font-size:0.76rem;color:var(--muted);margin-bottom:10px;">Unlock hardware to drag joints (B, C, D, Travel) on the diagram or adjust below</div>
+              <div class="grid-2" style="gap:8px;">
+                <label style="font-size:0.82rem;color:var(--muted);">Length a (mm)
+                  <div class="row" style="gap:4px;margin-top:3px;flex-wrap:nowrap;">
+                    <button type="button" class="btn secondary kin-step" data-target="inKinA" data-delta="-1" style="padding:4px 9px;">-</button>
+                    <input id="inKinA" type="number" min="1" max="500" step="1" style="flex:1;min-width:0;text-align:center;" />
+                    <button type="button" class="btn secondary kin-step" data-target="inKinA" data-delta="1" style="padding:4px 9px;">+</button>
+                  </div>
+                </label>
+                <label style="font-size:0.82rem;color:var(--muted);">Length b (mm)
+                  <div class="row" style="gap:4px;margin-top:3px;flex-wrap:nowrap;">
+                    <button type="button" class="btn secondary kin-step" data-target="inKinB" data-delta="-1" style="padding:4px 9px;">-</button>
+                    <input id="inKinB" type="number" min="1" max="500" step="1" style="flex:1;min-width:0;text-align:center;" />
+                    <button type="button" class="btn secondary kin-step" data-target="inKinB" data-delta="1" style="padding:4px 9px;">+</button>
+                  </div>
+                </label>
+                <label style="font-size:0.82rem;color:var(--muted);">c Horizontal (mm)
+                  <div class="row" style="gap:4px;margin-top:3px;flex-wrap:nowrap;">
+                    <button type="button" class="btn secondary kin-step" data-target="inKinCH" data-delta="-1" style="padding:4px 9px;">-</button>
+                    <input id="inKinCH" type="number" min="-300" max="500" step="1" style="flex:1;min-width:0;text-align:center;" />
+                    <button type="button" class="btn secondary kin-step" data-target="inKinCH" data-delta="1" style="padding:4px 9px;">+</button>
+                  </div>
+                </label>
+                <label style="font-size:0.82rem;color:var(--muted);">c Vertical (mm)
+                  <div class="row" style="gap:4px;margin-top:3px;flex-wrap:nowrap;">
+                    <button type="button" class="btn secondary kin-step" data-target="inKinCV" data-delta="-1" style="padding:4px 9px;">-</button>
+                    <input id="inKinCV" type="number" min="-300" max="500" step="1" style="flex:1;min-width:0;text-align:center;" />
+                    <button type="button" class="btn secondary kin-step" data-target="inKinCV" data-delta="1" style="padding:4px 9px;">+</button>
+                  </div>
+                </label>
+                <label style="font-size:0.82rem;color:var(--muted);">Length d (mm)
+                  <div class="row" style="gap:4px;margin-top:3px;flex-wrap:nowrap;">
+                    <button type="button" class="btn secondary kin-step" data-target="inKinD" data-delta="-1" style="padding:4px 9px;">-</button>
+                    <input id="inKinD" type="number" min="1" max="500" step="1" style="flex:1;min-width:0;text-align:center;" />
+                    <button type="button" class="btn secondary kin-step" data-target="inKinD" data-delta="1" style="padding:4px 9px;">+</button>
+                  </div>
+                </label>
+                <label style="font-size:0.82rem;color:var(--muted);">Travel (mm)
+                  <div class="row" style="gap:4px;margin-top:3px;flex-wrap:nowrap;">
+                    <button type="button" class="btn secondary kin-step" data-target="inKinTravel" data-delta="-1" style="padding:4px 9px;">-</button>
+                    <input id="inKinTravel" type="number" min="1" max="500" step="1" style="flex:1;min-width:0;text-align:center;" />
+                    <button type="button" class="btn secondary kin-step" data-target="inKinTravel" data-delta="1" style="padding:4px 9px;">+</button>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Servo Settings</h3>
+              <div class="field">
+                <div class="field-head"><span>Homing endstop threshold</span></div>
+                <div class="slider-row">
+                  <input id="inServoThreshold" type="range" min="10" max="50" step="1" />
+                  <input id="numServoThreshold" type="number" class="slider-num" min="10" max="50" step="1" />
+                  <span class="slider-unit">%</span>
+                </div>
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Servo Idle Timeout</span></div>
+                <div class="slider-row">
+                  <input id="inServoTimeout" type="range" min="0" max="50" step="1" />
+                  <input id="numServoTimeout" type="number" class="slider-num" min="0" max="50" step="1" />
+                  <span class="slider-unit">mins</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <h3>Load Cell Filter</h3>
+              <div class="row" style="margin-bottom:12px;">
+                <label style="font-size:0.84rem;color:var(--muted);flex:1;">Filter type:
+                  <select id="inKfOrder" style="width:100%;margin-top:4px;">
+                    <option value="0">Kalman (velocity)</option>
+                    <option value="1">Kalman (accel.)</option>
+                    <option value="2">Exponential filter</option>
+                    <option value="3">None</option>
+                    <option value="4">IMM adaptive (hold/move)</option>
+                  </select>
+                </label>
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Load cell filter speed (smooth → fast)</span></div>
+                <div class="slider-row">
+                  <input id="inKfSpeed" type="range" min="1" max="255" step="1" />
+                  <input id="numKfSpeed" type="number" class="slider-num" min="1" max="255" step="1" />
+                  <span class="slider-unit"></span>
+                </div>
+              </div>
+              <div class="toggle-row" style="margin-bottom:8px;">
+                <span>Smooth joystick output</span>
+                <input id="inKfJoyDenoise" type="checkbox" />
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <div class="field-head"><span>Joystick smoothing (smooth → fast)</span></div>
+                <div class="slider-row">
+                  <input id="inKfJoySmooth" type="range" min="1" max="255" step="1" />
+                  <input id="numKfJoySmooth" type="number" class="slider-num" min="1" max="255" step="1" />
+                  <span class="slider-unit"></span>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;">
+              <div class="card">
+                <h3>Game Output</h3>
+                <div class="field">
+                  <div class="field-head"><span>Max game output</span></div>
+                  <div class="slider-row">
+                    <input id="inGameOutMax" type="range" min="1" max="100" step="1" />
+                    <input id="numGameOutMax" type="number" class="slider-num" min="1" max="100" step="1" />
+                    <span class="slider-unit">%</span>
+                  </div>
+                </div>
+                <div class="toggle-row">
+                  <span>Game output from travel</span>
+                  <input id="inGameOutTravel" type="checkbox" />
+                </div>
+              </div>
+
+              <div class="card" style="flex:1;">
+                <h3>Global Effects</h3>
+                <div class="field" style="margin-bottom:0;">
+                  <div class="field-head"><span>Minimum force for effects</span></div>
+                  <div class="slider-row">
+                    <input id="inMinForceEffects" type="range" min="0" max="10" step="1" />
+                    <input id="numMinForceEffects" type="number" class="slider-num" min="0" max="10" step="1" />
+                    <span class="slider-unit">kg</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <span style="font-size:0.78rem;color:var(--muted);">Live preview only · EEPROM is written only on Set as Startup</span>
+        <div class="row">
+          <button id="btnSaveConfig" class="btn">Overwrite current config</button>
+          <button id="btnSaveAsConfig" class="btn secondary">Save As...</button>
+          <button id="btnSaveStartup" class="btn success" disabled title="Only available when there are no unsaved changes">Set as Startup</button>
+          <button id="btnCloseModal" class="btn secondary">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div id="toast" class="toast"></div>
 
@@ -546,9 +971,7 @@
           document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
           btn.classList.add("active");
           document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
-          if (btn.dataset.tab === "tune" && !currentConfig) {
-            loadConfig(activeTunePedal);
-          } else if (btn.dataset.tab === "scripts") {
+          if (btn.dataset.tab === "scripts") {
             plotDirty = true;
           }
         });
@@ -573,7 +996,10 @@
           <div class="kv"><span>DAP Protocol</span><strong id="pDap-${i}">-</strong></div>
           <div class="kv"><span>Pedal Version</span><strong id="pVer-${i}">-</strong></div>
           <div class="kv"><span>Config</span><strong id="pCfg-${i}">-</strong></div>
-          <select id="pCfgSel-${i}" class="pedal-cfg-select" data-pedal="${i}" style="width:100%;margin:4px 0 8px;"></select>
+          <div style="display:flex;align-items:center;gap:6px;margin:4px 0 8px;">
+            <select id="pCfgSel-${i}" class="pedal-cfg-select" data-pedal="${i}" style="flex:1;min-width:0;"></select>
+            <button class="btn btn-edit" data-pedal="${i}" style="padding:7px 12px;font-size:0.82rem;white-space:nowrap;">✎ Edit</button>
+          </div>
           <div class="toggle-row">
             <span>ABS Effect</span>
             <input type="checkbox" id="pAbs-${i}" data-pedal="${i}" class="quick-abs" />
@@ -588,6 +1014,12 @@
         `;
         cardsWrap.appendChild(card);
       }
+
+      document.querySelectorAll(".btn-edit").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          openEditModal(parseInt(e.currentTarget.dataset.pedal, 10));
+        });
+      });
 
       document.querySelectorAll(".btn-restart").forEach(btn => {
         btn.addEventListener("click", async (e) => {
@@ -659,10 +1091,6 @@
         });
       });
 
-      document.getElementById("tuneConfigSelect").addEventListener("change", (e) => {
-        applyPedalConfigFile(activeTunePedal, e.target.value);
-      });
-
       let availableConfigs = [];
       async function loadConfigs() {
         try {
@@ -672,8 +1100,7 @@
           const targets = [
             document.getElementById("pCfgSel-0"),
             document.getElementById("pCfgSel-1"),
-            document.getElementById("pCfgSel-2"),
-            document.getElementById("tuneConfigSelect")
+            document.getElementById("pCfgSel-2")
           ];
           targets.forEach(sel => {
             if (!sel) return;
@@ -730,25 +1157,148 @@
         }
       });
 
-      // Tune Pedal Selector
-      document.querySelectorAll("#tunePedalSelector button").forEach(btn => {
+      // Edit Modal & Sub-tabs
+      const editModal = document.getElementById("editModal");
+
+      function updateModalHeaderState() {
+        const titleEl = document.getElementById("modalPedalName");
+        titleEl.textContent = PEDAL_NAMES[activeTunePedal];
+        titleEl.style.color = PEDAL_COLORS[activeTunePedal];
+
+        const p = latestState && latestState.pedals ? latestState.pedals[activeTunePedal] : null;
+        const badgeEl = document.getElementById("modalConfigBadge");
+        const btnOverwrite = document.getElementById("btnSaveConfig");
+        const btnStartup = document.getElementById("btnSaveStartup");
+
+        if (p) {
+          const isStartup = p.configEditing && p.defaultConfig && p.configEditing === p.defaultConfig;
+          const label = (p.configEditing || "Unsaved") + (p.modified ? " *" : "") + (isStartup ? " (Startup)" : "");
+          badgeEl.textContent = label;
+          badgeEl.style.color = p.modified ? "var(--warn)" : (isStartup ? "var(--accent-2)" : "var(--muted)");
+          btnOverwrite.disabled = !p.configEditing;
+          btnStartup.disabled = !p.configEditing || !!p.modified;
+        } else {
+          badgeEl.textContent = "-";
+          btnOverwrite.disabled = true;
+          btnStartup.disabled = true;
+        }
+      }
+
+      async function openEditModal(pedal) {
+        activeTunePedal = pedal;
+        editingScriptIndex = -1;
+        document.getElementById("scriptEditorPanel").style.display = "none";
+        updateModalHeaderState();
+        editModal.classList.add("open");
+        editModal.setAttribute("aria-hidden", "false");
+        await loadConfig(activeTunePedal);
+        if (latestState && latestState.scripts) {
+          renderScriptsTable(latestState.scripts);
+        }
+      }
+
+      function closeEditModal() {
+        editModal.classList.remove("open");
+        editModal.setAttribute("aria-hidden", "true");
+      }
+
+      document.getElementById("btnCloseModalTop").addEventListener("click", closeEditModal);
+      document.getElementById("btnCloseModal").addEventListener("click", closeEditModal);
+      editModal.addEventListener("click", (e) => {
+        if (e.target === editModal) closeEditModal();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && editModal.classList.contains("open")) {
+          closeEditModal();
+        }
+      });
+
+      document.querySelectorAll("#modalSubnav button").forEach(btn => {
         btn.addEventListener("click", () => {
-          document.querySelectorAll("#tunePedalSelector button").forEach(b => b.classList.remove("active"));
+          document.querySelectorAll("#modalSubnav button").forEach(b => b.classList.remove("active"));
+          document.querySelectorAll(".modal-pane").forEach(p => p.classList.remove("active"));
           btn.classList.add("active");
-          activeTunePedal = parseInt(btn.dataset.pedal, 10);
-          loadConfig(activeTunePedal);
-          if (latestState && latestState.pedals && latestState.pedals[activeTunePedal]) {
-            const tuneSel = document.getElementById("tuneConfigSelect");
-            const cfgName = latestState.pedals[activeTunePedal].configEditing;
-            if (tuneSel) {
-              const matchOpt = Array.from(tuneSel.options).find(o => o.dataset && o.dataset.name === cfgName);
-              tuneSel.value = matchOpt ? matchOpt.value : "";
-            }
-          }
-          if (latestState && latestState.scripts) {
-            renderScriptsTable(latestState.scripts);
+          document.getElementById("pane-" + btn.dataset.pane).classList.add("active");
+          if (btn.dataset.pane === "curves") {
+            drawCurve();
+            drawJoyCurve();
+          } else if (btn.dataset.pane === "settings") {
+            drawKinematics();
           }
         });
+      });
+
+      async function saveConfigFile(fileName) {
+        try {
+          const res = await fetch("/api/configs/save", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ pedal: activeTunePedal, fileName: fileName || null })
+          });
+          const data = await res.json();
+          if (res.ok && data.ok) {
+            showToast("Overwritten config: " + data.saved);
+            await loadConfigs();
+            await loadConfig(activeTunePedal);
+            try {
+              const stRes = await fetch("/api/state");
+              if (stRes.ok) applyStateUpdate(await stRes.json());
+            } catch { }
+          } else {
+            showToast("Error: " + (data.error || "Save failed"));
+          }
+        } catch {
+          showToast("Network error");
+        }
+      }
+
+      document.getElementById("btnSaveConfig").addEventListener("click", async () => {
+        const p = latestState && latestState.pedals ? latestState.pedals[activeTunePedal] : null;
+        const targetName = p && p.configEditing ? p.configEditing : "";
+        if (!targetName) {
+          showToast("No current config applied. Use Save As...");
+          return;
+        }
+        await saveConfigFile(targetName.trim());
+      });
+
+      document.getElementById("btnSaveAsConfig").addEventListener("click", async () => {
+        const p = latestState && latestState.pedals ? latestState.pedals[activeTunePedal] : null;
+        const suggested = (p && p.configEditing ? p.configEditing.replace(/\.json$/i, "") + "_copy.json" : PEDAL_NAMES[activeTunePedal].toLowerCase() + "_custom.json");
+        const newName = prompt("Save config as:", suggested);
+        if (!newName || !newName.trim()) return;
+        await saveConfigFile(newName.trim());
+      });
+
+      document.getElementById("btnSaveStartup").addEventListener("click", async () => {
+        const p = latestState && latestState.pedals ? latestState.pedals[activeTunePedal] : null;
+        if (!p || !p.configEditing || p.modified) {
+          showToast("Overwrite current config before setting as startup.");
+          return;
+        }
+        const targetName = p.configEditing.trim();
+        if (!confirm("Set '" + targetName + "' as Startup for " + PEDAL_NAMES[activeTunePedal] + " and write to pedal EEPROM?")) return;
+        try {
+          const res = await fetch("/api/configs/startup", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ pedal: activeTunePedal, fileName: targetName, saveFirst: false })
+          });
+          const data = await res.json();
+          if (res.ok && data.ok) {
+            showToast("Set as Startup (EEPROM): " + data.startup);
+            await loadConfigs();
+            await loadConfig(activeTunePedal);
+            try {
+              const stRes = await fetch("/api/state");
+              if (stRes.ok) applyStateUpdate(await stRes.json());
+            } catch { }
+          } else {
+            showToast("Error: " + (data.error || "Set as Startup failed"));
+          }
+        } catch {
+          showToast("Network error");
+        }
       });
 
       async function loadConfig(pedal) {
@@ -787,97 +1337,520 @@
         }
       }
 
-      function populateConfigInputs(c) {
-        document.getElementById("inMaxForce").value = c.maxForce;
-        document.getElementById("valMaxForce").textContent = c.maxForce.toFixed(1) + " kg";
-        document.getElementById("inPreload").value = c.preloadForce;
-        document.getElementById("valPreload").textContent = c.preloadForce.toFixed(1) + " kg";
-        document.getElementById("inStartPos").value = c.pedalStartPosition;
-        document.getElementById("valStartPos").textContent = c.pedalStartPosition + " %";
-        document.getElementById("inEndPos").value = c.pedalEndPosition;
-        document.getElementById("valEndPos").textContent = c.pedalEndPosition + " %";
+      // WPF-aligned Slider + Synced Textbox Specs
+      const SLIDER_SPECS = [
+        { id: "inMaxForce", numId: "numMaxForce", min: 1, max: 150, step: 1, decimals: 1, scale: 1, get: c => c.maxForce },
+        { id: "inPreload", numId: "numPreload", min: 0, max: 50, step: 0.5, decimals: 1, scale: 1, get: c => c.preloadForce },
+        { id: "inStartPos", numId: "numStartPos", min: 0, max: 90, step: 1, decimals: 0, scale: 1, get: c => c.pedalStartPosition },
+        { id: "inEndPos", numId: "numEndPos", min: 10, max: 100, step: 1, decimals: 0, scale: 1, get: c => c.pedalEndPosition },
+        { id: "inMass", numId: "numMass", min: 0.1, max: 2.55, step: 0.01, decimals: 2, scale: 0.01, get: c => c.virtualPedalMass },
+        { id: "inFriction", numId: "numFriction", min: 0, max: 25.5, step: 0.1, decimals: 1, scale: 0.1, get: c => c.coulombFriction },
+        { id: "inDamping", numId: "numDamping", min: 50, max: 255, step: 1, decimals: 0, scale: 1, get: c => c.virtualPedalDamping },
+        { id: "inDampProg", numId: "numDampProg", min: 0, max: 100, step: 1, decimals: 0, scale: 1, get: c => c.dampingProgression },
+        { id: "inAbsFreq", numId: "numAbsFreq", min: 1, max: 50, step: 1, decimals: 0, scale: 1, get: c => c.abs.frequency },
+        { id: "inAbsAmp", numId: "numAbsAmp", min: 0, max: 20, step: 0.1, decimals: 1, scale: 0.1, get: c => c.abs.amplitude },
+        { id: "inBpTrig", numId: "numBpTrig", min: 0, max: 100, step: 1, decimals: 0, scale: 1, get: c => c.bitePoint.triggerValue },
+        { id: "inBpAmp", numId: "numBpAmp", min: 0, max: 255, step: 1, decimals: 0, scale: 1, get: c => c.bitePoint.amplitude },
+        { id: "inBpFreq", numId: "numBpFreq", min: 1, max: 50, step: 1, decimals: 0, scale: 1, get: c => c.bitePoint.frequency },
+        { id: "inMaxGameOut", numId: "numMaxGameOut", min: 1, max: 100, step: 1, decimals: 0, scale: 1, get: c => c.joystickMapping ? c.joystickMapping.maxGameOutput : 100 },
+        { id: "inGameOutMax", numId: "numGameOutMax", min: 1, max: 100, step: 1, decimals: 0, scale: 1, get: c => c.joystickMapping ? c.joystickMapping.maxGameOutput : 100 },
+        { id: "inServoThreshold", numId: "numServoThreshold", min: 10, max: 50, step: 1, decimals: 0, scale: 1, get: c => c.servo ? c.servo.endstopDetectionThreshold : 30 },
+        { id: "inServoTimeout", numId: "numServoTimeout", min: 0, max: 50, step: 1, decimals: 0, scale: 1, get: c => c.servo ? c.servo.idleTimeout : 0 },
+        { id: "inKfSpeed", numId: "numKfSpeed", min: 1, max: 255, step: 1, decimals: 0, scale: 1, get: c => c.loadCellFilter ? c.loadCellFilter.filterSpeed : 128 },
+        { id: "inKfJoySmooth", numId: "numKfJoySmooth", min: 1, max: 255, step: 1, decimals: 0, scale: 1, get: c => c.loadCellFilter ? c.loadCellFilter.joystickSmoothing : 1 },
+        { id: "inMinForceEffects", numId: "numMinForceEffects", min: 0, max: 10, step: 1, decimals: 0, scale: 1, get: c => c.globalEffects ? c.globalEffects.minForceForEffects : 0 }
+      ];
 
-        document.getElementById("inDamping").value = c.virtualPedalDamping;
-        document.getElementById("valDamping").textContent = c.virtualPedalDamping;
-        document.getElementById("inDampProg").value = c.dampingProgression;
-        document.getElementById("valDampProg").textContent = c.dampingProgression;
-        document.getElementById("inFriction").value = c.coulombFriction;
-        document.getElementById("valFriction").textContent = c.coulombFriction;
+      function clampAndSnap(val, spec) {
+        const clamped = Math.max(spec.min, Math.min(spec.max, val));
+        const snapped = Math.round(clamped / spec.step) * spec.step;
+        return Number(snapped.toFixed(spec.decimals));
+      }
+
+      function updateSliderFill(rangeEl, spec, val) {
+        if (!rangeEl) return;
+        const pct = spec.max > spec.min ? ((val - spec.min) / (spec.max - spec.min)) * 100 : 0;
+        rangeEl.style.setProperty("--slider-pct", Math.max(0, Math.min(100, pct)).toFixed(2) + "%");
+      }
+
+      function setSliderUiValue(spec, uiVal, updateTextbox) {
+        const clamped = clampAndSnap(uiVal, spec);
+        const rangeEl = document.getElementById(spec.id);
+        const numEl = document.getElementById(spec.numId);
+        if (rangeEl) {
+          rangeEl.value = clamped;
+          updateSliderFill(rangeEl, spec, clamped);
+        }
+        if (numEl && updateTextbox && document.activeElement !== numEl) {
+          numEl.value = clamped.toFixed(spec.decimals);
+        }
+      }
+
+      function getRawFromSlider(id) {
+        const spec = SLIDER_SPECS.find(s => s.id === id);
+        const rangeEl = document.getElementById(id);
+        const uiVal = parseFloat(rangeEl.value);
+        if (!spec || isNaN(uiVal)) return 0;
+        return spec.scale === 1 ? uiVal : Math.round(uiVal / spec.scale);
+      }
+
+      function updateKinematicsDisabled() {
+        const locked = document.getElementById("inKinLocked").checked;
+        ["inKinA", "inKinB", "inKinCH", "inKinCV", "inKinD", "inKinTravel"].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.disabled = locked;
+        });
+        document.querySelectorAll(".kin-step").forEach(btn => {
+          btn.disabled = locked;
+        });
+        drawKinematics();
+      }
+
+      function populateConfigInputs(c) {
+        SLIDER_SPECS.forEach(spec => {
+          const raw = spec.get(c);
+          if (raw == null || isNaN(raw)) return;
+          setSliderUiValue(spec, raw * spec.scale, true);
+        });
 
         document.getElementById("inAbsEnabled").checked = !!(c.abs && c.abs.enabled);
-        document.getElementById("inAbsFreq").value = c.abs.frequency;
-        document.getElementById("valAbsFreq").textContent = c.abs.frequency + " Hz";
-        document.getElementById("inAbsAmp").value = c.abs.amplitude;
-        document.getElementById("valAbsAmp").textContent = c.abs.amplitude;
         document.getElementById("inAbsPattern").value = String(c.abs.pattern);
         document.getElementById("inAbsMode").value = String(c.abs.forceOrTravel);
 
         document.getElementById("inBpEnabled").checked = !!(c.bitePoint && c.bitePoint.enabled);
-        document.getElementById("inBpTrig").value = c.bitePoint.triggerValue;
-        document.getElementById("valBpTrig").textContent = c.bitePoint.triggerValue + " %";
-        document.getElementById("inBpAmp").value = c.bitePoint.amplitude;
-        document.getElementById("valBpAmp").textContent = c.bitePoint.amplitude;
-        document.getElementById("inBpFreq").value = c.bitePoint.frequency;
-        document.getElementById("valBpFreq").textContent = c.bitePoint.frequency + " Hz";
 
         if (c.joystickMapping) {
           document.getElementById("inJoySource").value = c.joystickMapping.travelAsOutput ? "1" : "0";
-          document.getElementById("inMaxGameOut").value = c.joystickMapping.maxGameOutput;
-          document.getElementById("valMaxGameOut").textContent = c.joystickMapping.maxGameOutput + " %";
+          document.getElementById("inGameOutTravel").checked = !!c.joystickMapping.travelAsOutput;
+        }
+
+        if (c.kinematics) {
+          document.getElementById("inKinLocked").checked = !!c.kinematics.locked;
+          document.getElementById("inKinA").value = c.kinematics.a;
+          document.getElementById("inKinB").value = c.kinematics.b;
+          document.getElementById("inKinCH").value = c.kinematics.cHorizontal;
+          document.getElementById("inKinCV").value = c.kinematics.cVertical;
+          document.getElementById("inKinD").value = c.kinematics.d;
+          document.getElementById("inKinTravel").value = c.kinematics.travel;
+          updateKinematicsDisabled();
+        }
+
+        if (c.loadCellFilter) {
+          document.getElementById("inKfOrder").value = String(c.loadCellFilter.filterOrder != null ? c.loadCellFilter.filterOrder : 0);
+          document.getElementById("inKfJoyDenoise").checked = !!c.loadCellFilter.joystickDenoise;
         }
       }
 
       function collectConfigFromInputs() {
+        const kinLocked = document.getElementById("inKinLocked").checked;
         return {
-          maxForce: parseFloat(document.getElementById("inMaxForce").value),
-          preloadForce: parseFloat(document.getElementById("inPreload").value),
-          pedalStartPosition: parseInt(document.getElementById("inStartPos").value, 10),
-          pedalEndPosition: parseInt(document.getElementById("inEndPos").value, 10),
-          virtualPedalDamping: parseInt(document.getElementById("inDamping").value, 10),
-          dampingProgression: parseInt(document.getElementById("inDampProg").value, 10),
-          coulombFriction: parseInt(document.getElementById("inFriction").value, 10),
+          maxForce: getRawFromSlider("inMaxForce"),
+          preloadForce: getRawFromSlider("inPreload"),
+          pedalStartPosition: Math.round(getRawFromSlider("inStartPos")),
+          pedalEndPosition: Math.round(getRawFromSlider("inEndPos")),
+          virtualPedalMass: Math.round(getRawFromSlider("inMass")),
+          coulombFriction: Math.round(getRawFromSlider("inFriction")),
+          virtualPedalDamping: Math.round(getRawFromSlider("inDamping")),
+          dampingProgression: Math.round(getRawFromSlider("inDampProg")),
           curve: currentConfig ? currentConfig.curve : undefined,
           abs: {
             enabled: document.getElementById("inAbsEnabled").checked,
-            frequency: parseInt(document.getElementById("inAbsFreq").value, 10),
-            amplitude: parseInt(document.getElementById("inAbsAmp").value, 10),
+            frequency: Math.round(getRawFromSlider("inAbsFreq")),
+            amplitude: Math.round(getRawFromSlider("inAbsAmp")),
             pattern: parseInt(document.getElementById("inAbsPattern").value, 10),
             forceOrTravel: parseInt(document.getElementById("inAbsMode").value, 10)
           },
           bitePoint: {
             enabled: document.getElementById("inBpEnabled").checked,
-            triggerValue: parseInt(document.getElementById("inBpTrig").value, 10),
-            amplitude: parseInt(document.getElementById("inBpAmp").value, 10),
-            frequency: parseInt(document.getElementById("inBpFreq").value, 10)
+            triggerValue: Math.round(getRawFromSlider("inBpTrig")),
+            amplitude: Math.round(getRawFromSlider("inBpAmp")),
+            frequency: Math.round(getRawFromSlider("inBpFreq"))
           },
           joystickMapping: {
             travelAsOutput: document.getElementById("inJoySource").value === "1",
-            maxGameOutput: parseInt(document.getElementById("inMaxGameOut").value, 10),
+            maxGameOutput: Math.round(getRawFromSlider("inMaxGameOut")),
             count: currentConfig && currentConfig.joystickMapping ? currentConfig.joystickMapping.count : 6,
             orig: currentConfig && currentConfig.joystickMapping ? currentConfig.joystickMapping.orig : undefined,
             mapped: currentConfig && currentConfig.joystickMapping ? currentConfig.joystickMapping.mapped : undefined
+          },
+          kinematics: kinLocked ? { locked: true } : {
+            locked: false,
+            a: parseInt(document.getElementById("inKinA").value, 10) || 1,
+            b: parseInt(document.getElementById("inKinB").value, 10) || 1,
+            cHorizontal: parseInt(document.getElementById("inKinCH").value, 10) || 0,
+            cVertical: parseInt(document.getElementById("inKinCV").value, 10) || 0,
+            d: parseInt(document.getElementById("inKinD").value, 10) || 1,
+            travel: parseInt(document.getElementById("inKinTravel").value, 10) || 1
+          },
+          servo: {
+            endstopDetectionThreshold: Math.round(getRawFromSlider("inServoThreshold")),
+            idleTimeout: Math.round(getRawFromSlider("inServoTimeout"))
+          },
+          loadCellFilter: {
+            filterOrder: parseInt(document.getElementById("inKfOrder").value, 10),
+            filterSpeed: Math.round(getRawFromSlider("inKfSpeed")),
+            joystickDenoise: document.getElementById("inKfJoyDenoise").checked,
+            joystickSmoothing: Math.round(getRawFromSlider("inKfJoySmooth"))
+          },
+          globalEffects: {
+            minForceForEffects: Math.round(getRawFromSlider("inMinForceEffects"))
           }
         };
       }
 
       function scheduleLiveSend() {
         if (!currentConfig) return;
+        document.getElementById("btnSaveStartup").disabled = true;
         const payload = collectConfigFromInputs();
-        populateConfigInputs(payload);
         clearTimeout(sendTimer);
         sendTimer = setTimeout(() => postConfig(activeTunePedal, payload), 60);
       }
 
+      function syncPairedGameOutput(spec, val) {
+        if (spec.id === "inMaxGameOut") {
+          const paired = SLIDER_SPECS.find(s => s.id === "inGameOutMax");
+          if (paired) setSliderUiValue(paired, val, true);
+        } else if (spec.id === "inGameOutMax") {
+          const paired = SLIDER_SPECS.find(s => s.id === "inMaxGameOut");
+          if (paired) setSliderUiValue(paired, val, true);
+        }
+      }
+
+      SLIDER_SPECS.forEach(spec => {
+        const rangeEl = document.getElementById(spec.id);
+        const numEl = document.getElementById(spec.numId);
+
+        rangeEl.addEventListener("input", () => {
+          const val = parseFloat(rangeEl.value);
+          numEl.value = val.toFixed(spec.decimals);
+          updateSliderFill(rangeEl, spec, val);
+          syncPairedGameOutput(spec, val);
+          scheduleLiveSend();
+        });
+
+        numEl.addEventListener("input", () => {
+          const val = parseFloat(numEl.value);
+          if (!isNaN(val) && val >= spec.min && val <= spec.max) {
+            const snapped = clampAndSnap(val, spec);
+            rangeEl.value = snapped;
+            updateSliderFill(rangeEl, spec, snapped);
+            syncPairedGameOutput(spec, snapped);
+            scheduleLiveSend();
+          }
+        });
+
+        const commitTextbox = () => {
+          const val = parseFloat(numEl.value);
+          if (isNaN(val)) {
+            const cur = parseFloat(rangeEl.value);
+            numEl.value = cur.toFixed(spec.decimals);
+            updateSliderFill(rangeEl, spec, cur);
+            return;
+          }
+          const snapped = clampAndSnap(val, spec);
+          rangeEl.value = snapped;
+          numEl.value = snapped.toFixed(spec.decimals);
+          updateSliderFill(rangeEl, spec, snapped);
+          syncPairedGameOutput(spec, snapped);
+          scheduleLiveSend();
+        };
+
+        numEl.addEventListener("change", commitTextbox);
+        numEl.addEventListener("blur", commitTextbox);
+        numEl.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            commitTextbox();
+            numEl.blur();
+          }
+        });
+      });
+
+      document.getElementById("inJoySource").addEventListener("change", (e) => {
+        document.getElementById("inGameOutTravel").checked = (e.target.value === "1");
+        scheduleLiveSend();
+      });
+
+      document.getElementById("inGameOutTravel").addEventListener("change", (e) => {
+        document.getElementById("inJoySource").value = e.target.checked ? "1" : "0";
+        scheduleLiveSend();
+      });
+
+      document.getElementById("inKinLocked").addEventListener("change", () => {
+        updateKinematicsDisabled();
+        scheduleLiveSend();
+      });
+
+      document.querySelectorAll(".kin-step").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const el = document.getElementById(btn.dataset.target);
+          if (!el || el.disabled) return;
+          const cur = parseInt(el.value, 10) || 0;
+          const delta = parseInt(btn.dataset.delta, 10) || 0;
+          const min = parseInt(el.min, 10);
+          const max = parseInt(el.max, 10);
+          el.value = Math.max(min, Math.min(max, cur + delta));
+          drawKinematics();
+          scheduleLiveSend();
+        });
+      });
+
       [
-        "inMaxForce", "inPreload", "inStartPos", "inEndPos",
-        "inDamping", "inDampProg", "inFriction",
-        "inAbsEnabled", "inAbsFreq", "inAbsAmp", "inAbsPattern", "inAbsMode",
-        "inBpEnabled", "inBpTrig", "inBpAmp", "inBpFreq",
-        "inJoySource", "inMaxGameOut"
+        "inAbsEnabled", "inAbsPattern", "inAbsMode",
+        "inBpEnabled", "inKfOrder", "inKfJoyDenoise"
       ].forEach(id => {
-        document.getElementById(id).addEventListener("input", scheduleLiveSend);
         document.getElementById(id).addEventListener("change", scheduleLiveSend);
       });
+
+      ["inKinA", "inKinB", "inKinCH", "inKinCV", "inKinD", "inKinTravel"].forEach(id => {
+        document.getElementById(id).addEventListener("input", () => { drawKinematics(); scheduleLiveSend(); });
+        document.getElementById(id).addEventListener("change", () => { drawKinematics(); scheduleLiveSend(); });
+      });
+
+      // Interactive 2D Kinematics Schematic Canvas
+      const kinCanvas = document.getElementById("kinCanvas");
+      const kinCtx = kinCanvas.getContext("2d");
+      let kinTransform = { ox: 60, oy: 190, scale: 0.6 };
+      let kinDragTarget = null;
+
+      function computePedalAngleRad(oa, obPos, bc, ca) {
+        const oc = Math.sqrt(obPos * obPos + bc * bc);
+        if (oa <= 0 || oc <= 0 || ca <= 0) return NaN;
+        const cos1 = (oa * oa + oc * oc - ca * ca) / (2 * oa * oc);
+        if (cos1 < -1 || cos1 > 1) return NaN;
+        return Math.acos(cos1) + Math.atan2(bc, obPos);
+      }
+
+      function kinematicCheck(oa, ob, bc, ca, travel) {
+        const a0 = computePedalAngleRad(oa, ob, bc, ca);
+        const a1 = computePedalAngleRad(oa, ob + travel, bc, ca);
+        const oc1 = Math.sqrt((ob + travel) * (ob + travel) + bc * bc);
+        return !isNaN(a0) && !isNaN(a1) && a0 <= Math.PI * 0.65 && (oa + ca) > oc1;
+      }
+
+      function readKinInputs() {
+        return {
+          a: parseFloat(document.getElementById("inKinA").value) || 220,
+          b: parseFloat(document.getElementById("inKinB").value) || 160,
+          cH: parseFloat(document.getElementById("inKinCH").value) || 215,
+          cV: parseFloat(document.getElementById("inKinCV").value) || 60,
+          d: parseFloat(document.getElementById("inKinD").value) || 20,
+          travel: parseFloat(document.getElementById("inKinTravel").value) || 60
+        };
+      }
+
+      function kinWorldToCanvas(wx, wy) {
+        return {
+          x: kinTransform.ox + wx * kinTransform.scale,
+          y: kinTransform.oy - wy * kinTransform.scale
+        };
+      }
+
+      function kinCanvasToWorld(cx, cy) {
+        return {
+          x: (cx - kinTransform.ox) / kinTransform.scale,
+          y: (kinTransform.oy - cy) / kinTransform.scale
+        };
+      }
+
+      function drawKinematics() {
+        if (!kinCanvas) return;
+        const ctx = kinCtx;
+        const W = kinCanvas.width;
+        const H = kinCanvas.height;
+        ctx.clearRect(0, 0, W, H);
+
+        const k = readKinInputs();
+        const startRatio = Math.max(0, Math.min(1, (parseFloat(document.getElementById("inStartPos").value) || 0) / 100));
+        const endRatio = Math.max(startRatio + 0.01, Math.min(1, (parseFloat(document.getElementById("inEndPos").value) || 100) / 100));
+
+        const valid = kinematicCheck(k.b, k.cH, k.cV, k.a, k.travel);
+        const angStart = computePedalAngleRad(k.b, k.cH + k.travel * startRatio, k.cV, k.a);
+        const angEnd = computePedalAngleRad(k.b, k.cH + k.travel * endRatio, k.cV, k.a);
+        const angUse = isNaN(angStart) ? (Math.PI / 3) : angStart;
+
+        const od = k.b + k.d;
+        const cPtW = { x: k.b * Math.cos(angUse), y: k.b * Math.sin(angUse) };
+        const dPtW = { x: od * Math.cos(angUse), y: od * Math.sin(angUse) };
+        const bPtW = { x: k.cH + k.travel * startRatio, y: k.cV };
+        const aBaseW = { x: k.cH, y: 0 };
+        const tEndW = { x: k.cH + k.travel, y: 0 };
+
+        // Auto-fit transform
+        const maxX = Math.max(120, k.cH + k.travel + 40, dPtW.x + 40);
+        const minX = Math.min(-20, k.cH - 20, dPtW.x - 20);
+        const maxY = Math.max(100, dPtW.y + 30, k.cV + 30);
+        const minY = Math.min(-25, k.cV - 20);
+        const pad = 28;
+        const scaleX = (W - pad * 2) / (maxX - minX);
+        const scaleY = (H - pad * 2) / (maxY - minY);
+        kinTransform.scale = Math.max(0.2, Math.min(2.0, Math.min(scaleX, scaleY)));
+        kinTransform.ox = pad - minX * kinTransform.scale;
+        kinTransform.oy = H - pad + minY * kinTransform.scale;
+
+        // Grid
+        ctx.strokeStyle = "#1c2432";
+        ctx.lineWidth = 1;
+        for (let gx = Math.floor(minX / 50) * 50; gx <= maxX; gx += 50) {
+          const p = kinWorldToCanvas(gx, 0);
+          ctx.beginPath(); ctx.moveTo(p.x, 0); ctx.lineTo(p.x, H); ctx.stroke();
+        }
+        for (let gy = Math.floor(minY / 50) * 50; gy <= maxY; gy += 50) {
+          const p = kinWorldToCanvas(0, gy);
+          ctx.beginPath(); ctx.moveTo(0, p.y); ctx.lineTo(W, p.y); ctx.stroke();
+        }
+
+        const O = kinWorldToCanvas(0, 0);
+        const A = kinWorldToCanvas(aBaseW.x, aBaseW.y);
+        const Tend = kinWorldToCanvas(tEndW.x, tEndW.y);
+        const B = kinWorldToCanvas(bPtW.x, bPtW.y);
+        const C = kinWorldToCanvas(cPtW.x, cPtW.y);
+        const D = kinWorldToCanvas(dPtW.x, dPtW.y);
+
+        // Base rail (O -> A) & cV vertical carriage line (B.x, O.y -> B)
+        ctx.strokeStyle = "#475569";
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(O.x, O.y); ctx.lineTo(A.x, A.y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(B.x, O.y); ctx.lineTo(B.x, B.y); ctx.stroke();
+
+        // Travel bar
+        ctx.strokeStyle = "#f87171";
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(Tend.x, Tend.y); ctx.stroke();
+
+        // Pushrod a (B -> C)
+        const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#3b82f6";
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(B.x, B.y); ctx.lineTo(C.x, C.y); ctx.stroke();
+
+        // Pedal arm b + d (O -> C -> D)
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(O.x, O.y); ctx.lineTo(C.x, C.y); ctx.lineTo(D.x, D.y); ctx.stroke();
+
+        // Joints
+        const drawJoint = (pt, label, draggable) => {
+          ctx.fillStyle = draggable ? "#171c26" : "#0f1218";
+          ctx.strokeStyle = draggable ? accent : "#94a3b8";
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(pt.x, pt.y, draggable ? 6 : 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#e6edf7";
+          ctx.font = "11px sans-serif";
+          ctx.fillText(label, pt.x + 8, pt.y - 6);
+        };
+        drawJoint(O, "O", false);
+        drawJoint(A, "A", false);
+        drawJoint(Tend, "T", !document.getElementById("inKinLocked").checked);
+        drawJoint(B, "B", !document.getElementById("inKinLocked").checked);
+        drawJoint(C, "C", !document.getElementById("inKinLocked").checked);
+        drawJoint(D, "D", !document.getElementById("inKinLocked").checked);
+
+        // Dimension labels
+        ctx.fillStyle = "#8b9bb4";
+        ctx.font = "10px sans-serif";
+        ctx.fillText("a=" + Math.round(k.a), (B.x + C.x) / 2 + 4, (B.y + C.y) / 2);
+        ctx.fillText("b=" + Math.round(k.b), (O.x + C.x) / 2 - 22, (O.y + C.y) / 2);
+        ctx.fillText("d=" + Math.round(k.d), (C.x + D.x) / 2 + 6, (C.y + D.y) / 2);
+        ctx.fillText("cH=" + Math.round(k.cH), (O.x + A.x) / 2 - 12, O.y + 14);
+        ctx.fillText("cV=" + Math.round(k.cV), B.x + 6, (O.y + B.y) / 2 + 3);
+        ctx.fillText("Travel=" + Math.round(k.travel), (A.x + Tend.x) / 2 - 18, A.y + 14);
+
+        const infoEl = document.getElementById("kinAngleInfo");
+        if (infoEl) {
+          if (!valid || isNaN(angStart) || isNaN(angEnd)) {
+            infoEl.textContent = "Invalid geometry! Adjust link lengths so the linkage can close.";
+            infoEl.style.color = "var(--danger)";
+          } else {
+            const deg0 = Math.round(angStart * 180 / Math.PI);
+            const deg1 = Math.round(angEnd * 180 / Math.PI);
+            infoEl.textContent = `Start: ${deg0}° · End: ${deg1}° · Sweep: ${Math.abs(deg0 - deg1)}°`;
+            infoEl.style.color = "var(--muted)";
+          }
+        }
+      }
+
+      function getKinCanvasPos(ev) {
+        const rect = kinCanvas.getBoundingClientRect();
+        const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+        const clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+        return {
+          x: (clientX - rect.left) * (kinCanvas.width / rect.width),
+          y: (clientY - rect.top) * (kinCanvas.height / rect.height)
+        };
+      }
+
+      function kinPointerDown(ev) {
+        if (document.getElementById("inKinLocked").checked) return;
+        const pos = getKinCanvasPos(ev);
+        const k = readKinInputs();
+        const startRatio = Math.max(0, Math.min(1, (parseFloat(document.getElementById("inStartPos").value) || 0) / 100));
+        const angUse = computePedalAngleRad(k.b, k.cH + k.travel * startRatio, k.cV, k.a);
+        const od = k.b + k.d;
+
+        const targets = [
+          { name: "D", pt: isNaN(angUse) ? null : kinWorldToCanvas(od * Math.cos(angUse), od * Math.sin(angUse)) },
+          { name: "C", pt: isNaN(angUse) ? null : kinWorldToCanvas(k.b * Math.cos(angUse), k.b * Math.sin(angUse)) },
+          { name: "B", pt: kinWorldToCanvas(k.cH + k.travel * startRatio, k.cV) },
+          { name: "T", pt: kinWorldToCanvas(k.cH + k.travel, 0) }
+        ];
+        for (const t of targets) {
+          if (!t.pt) continue;
+          if (Math.hypot(pos.x - t.pt.x, pos.y - t.pt.y) <= 16) {
+            kinDragTarget = t.name;
+            ev.preventDefault();
+            return;
+          }
+        }
+      }
+
+      function kinPointerMove(ev) {
+        if (!kinDragTarget) return;
+        ev.preventDefault();
+        const pos = getKinCanvasPos(ev);
+        const w = kinCanvasToWorld(pos.x, pos.y);
+        const k = readKinInputs();
+        const startRatio = Math.max(0, Math.min(1, (parseFloat(document.getElementById("inStartPos").value) || 0) / 100));
+
+        if (kinDragTarget === "B") {
+          const newCH = Math.max(-300, Math.min(500, Math.round(w.x - k.travel * startRatio)));
+          const newCV = Math.max(-300, Math.min(500, Math.round(w.y)));
+          if (kinematicCheck(k.b, newCH, newCV, k.a, k.travel)) {
+            document.getElementById("inKinCH").value = newCH;
+            document.getElementById("inKinCV").value = newCV;
+          }
+        } else if (kinDragTarget === "T") {
+          const newTravel = Math.max(1, Math.min(500, Math.round(w.x - k.cH)));
+          if (kinematicCheck(k.b, k.cH, k.cV, k.a, newTravel)) {
+            document.getElementById("inKinTravel").value = newTravel;
+          }
+        } else if (kinDragTarget === "C") {
+          const newB = Math.max(1, Math.min(500, Math.round(Math.hypot(w.x, w.y))));
+          const bx = k.cH + k.travel * startRatio;
+          const by = k.cV;
+          const newA = Math.max(1, Math.min(500, Math.round(Math.hypot(w.x - bx, w.y - by))));
+          if (kinematicCheck(newB, k.cH, k.cV, newA, k.travel)) {
+            document.getElementById("inKinB").value = newB;
+            document.getElementById("inKinA").value = newA;
+          }
+        } else if (kinDragTarget === "D") {
+          const od = Math.hypot(w.x, w.y);
+          const newD = Math.max(1, Math.min(500, Math.round(od - k.b)));
+          document.getElementById("inKinD").value = newD;
+        }
+        drawKinematics();
+        scheduleLiveSend();
+      }
+
+      function kinPointerUp() {
+        kinDragTarget = null;
+      }
+
+      kinCanvas.addEventListener("mousedown", kinPointerDown);
+      window.addEventListener("mousemove", kinPointerMove);
+      window.addEventListener("mouseup", kinPointerUp);
+      kinCanvas.addEventListener("touchstart", kinPointerDown, { passive: false });
+      window.addEventListener("touchmove", kinPointerMove, { passive: false });
+      window.addEventListener("touchend", kinPointerUp);
 
       // Interactive Force-Travel Curve Canvas
       const curveCanvas = document.getElementById("curveCanvas");
@@ -900,6 +1873,90 @@
           travel: Math.round(Math.max(0, Math.min(100, ((cx - PAD) / w) * 100))),
           force: Math.round(Math.max(0, Math.min(100, (1 - (cy - PAD) / h) * 100)))
         };
+      }
+
+      // Natural Cubic Spline (1:1 port of SimHubPlugin/CubicSpline.cs)
+      function cubicSplineSample(xOrig, yOrig, sampleCount) {
+        const n = xOrig.length;
+        if (n < 2) return xOrig.map((x, i) => ({ x, y: yOrig[i] }));
+
+        // Ensure strictly increasing x for numerical stability
+        const x = xOrig.slice();
+        const y = yOrig.slice();
+        for (let i = 1; i < n; i++) {
+          if (x[i] <= x[i - 1]) x[i] = x[i - 1] + 1e-4;
+        }
+
+        const a = new Array(n - 1);
+        const b = new Array(n - 1);
+        const r = new Array(n);
+        const A = new Array(n).fill(0);
+        const B = new Array(n).fill(0);
+        const C = new Array(n).fill(0);
+
+        let dx1 = x[1] - x[0];
+        C[0] = 1.0 / dx1;
+        B[0] = 2.0 * C[0];
+        r[0] = 3.0 * (y[1] - y[0]) / (dx1 * dx1);
+
+        for (let i = 1; i < n - 1; i++) {
+          dx1 = x[i] - x[i - 1];
+          const dx2 = x[i + 1] - x[i];
+          A[i] = 1.0 / dx1;
+          C[i] = 1.0 / dx2;
+          B[i] = 2.0 * (A[i] + C[i]);
+          const dy1 = y[i] - y[i - 1];
+          const dy2 = y[i + 1] - y[i];
+          r[i] = 3.0 * (dy1 / (dx1 * dx1) + dy2 / (dx2 * dx2));
+        }
+
+        dx1 = x[n - 1] - x[n - 2];
+        const dyLast = y[n - 1] - y[n - 2];
+        A[n - 1] = 1.0 / dx1;
+        B[n - 1] = 2.0 * A[n - 1];
+        r[n - 1] = 3.0 * (dyLast / (dx1 * dx1));
+
+        const cPrime = new Array(n);
+        cPrime[0] = C[0] / B[0];
+        for (let i = 1; i < n; i++) {
+          cPrime[i] = C[i] / (B[i] - cPrime[i - 1] * A[i]);
+        }
+
+        const dPrime = new Array(n);
+        dPrime[0] = r[0] / B[0];
+        for (let i = 1; i < n; i++) {
+          dPrime[i] = (r[i] - dPrime[i - 1] * A[i]) / (B[i] - cPrime[i - 1] * A[i]);
+        }
+
+        const k = new Array(n);
+        k[n - 1] = dPrime[n - 1];
+        for (let i = n - 2; i >= 0; i--) {
+          k[i] = dPrime[i] - cPrime[i] * k[i + 1];
+        }
+
+        for (let i = 1; i < n; i++) {
+          dx1 = x[i] - x[i - 1];
+          const dy1 = y[i] - y[i - 1];
+          a[i - 1] = k[i - 1] * dx1 - dy1;
+          b[i - 1] = -k[i] * dx1 + dy1;
+        }
+
+        const out = [];
+        const xMin = x[0];
+        const xMax = x[n - 1];
+        const steps = Math.max(20, sampleCount || 100);
+        for (let s = 0; s <= steps; s++) {
+          const xi = xMin + (xMax - xMin) * (s / steps);
+          let j = 0;
+          for (j = 0; j < n - 2; j++) {
+            if (xi <= x[j + 1]) break;
+          }
+          const dx = x[j + 1] - x[j];
+          const t = (xi - x[j]) / dx;
+          const yi = (1 - t) * y[j] + t * y[j + 1] + t * (1 - t) * (a[j] * (1 - t) + b[j] * t);
+          out.push({ x: xi, y: Math.max(0, Math.min(100, yi)) });
+        }
+        return out;
       }
 
       function drawCurve() {
@@ -929,12 +1986,13 @@
         const tArr = currentConfig.curve.travel;
         const fArr = currentConfig.curve.force;
 
-        // Line
+        // Cubic spline curve (matching WPF Cubic.Interpolate1D)
+        const splinePts = cubicSplineSample(tArr.slice(0, count), fArr.slice(0, count), 120);
         ctx.strokeStyle = PEDAL_COLORS[activeTunePedal];
         ctx.lineWidth = 2.5;
         ctx.beginPath();
-        for (let i = 0; i < count; i++) {
-          const pt = curveToCanvas(tArr[i], fArr[i]);
+        for (let i = 0; i < splinePts.length; i++) {
+          const pt = curveToCanvas(splinePts[i].x, splinePts[i].y);
           if (i === 0) ctx.moveTo(pt.x, pt.y);
           else ctx.lineTo(pt.x, pt.y);
         }
@@ -1192,11 +2250,12 @@
         document.getElementById("btnJoyAdd").disabled = count >= 11;
         document.getElementById("btnJoyRemove").disabled = count <= 2;
 
+        const joySplinePts = cubicSplineSample(jm.orig.slice(0, count), jm.mapped.slice(0, count), 120);
         ctx.strokeStyle = PEDAL_COLORS[activeTunePedal];
         ctx.lineWidth = 2.5;
         ctx.beginPath();
-        for (let i = 0; i < count; i++) {
-          const pt = joyToCanvas(jm.orig[i], jm.mapped[i]);
+        for (let i = 0; i < joySplinePts.length; i++) {
+          const pt = joyToCanvas(joySplinePts[i].x, joySplinePts[i].y);
           if (i === 0) ctx.moveTo(pt.x, pt.y);
           else ctx.lineTo(pt.x, pt.y);
         }
@@ -1442,6 +2501,9 @@
 
       function applyStateUpdate(state) {
         latestState = state;
+        if (state.accentColor) {
+          document.documentElement.style.setProperty("--accent", state.accentColor);
+        }
         document.getElementById("hdrProfile").textContent = state.currentProfile || "-";
         document.getElementById("hdrRudder").style.display = state.rudderMode ? "inline-flex" : "none";
         document.getElementById("wpfNotice").style.display = state.wpfReady ? "none" : "block";
@@ -1479,18 +2541,15 @@
             servoEl.style.color = p.servoLevel === "ok" ? "var(--accent-2)" : (p.servoLevel === "error" ? "var(--danger)" : "var(--muted)");
             document.getElementById("pDap-" + i).textContent = p.dapProtocol != null ? p.dapProtocol : "-";
             document.getElementById("pVer-" + i).textContent = p.pedalVersion || "No data";
-            document.getElementById("pCfg-" + i).textContent = (p.configEditing || "-") + (p.modified ? " *" : "");
+            const isStartup = p.configEditing && p.defaultConfig && p.configEditing === p.defaultConfig;
+            document.getElementById("pCfg-" + i).textContent = (p.configEditing || "-") + (p.modified ? " *" : "") + (isStartup ? " (Startup)" : "");
             const cfgSel = document.getElementById("pCfgSel-" + i);
             if (cfgSel && document.activeElement !== cfgSel && p.configEditing) {
               const matchOpt = Array.from(cfgSel.options).find(o => o.dataset && o.dataset.name === p.configEditing);
               if (matchOpt && cfgSel.value !== matchOpt.value) cfgSel.value = matchOpt.value;
             }
-            if (i === activeTunePedal) {
-              const tuneSel = document.getElementById("tuneConfigSelect");
-              if (tuneSel && document.activeElement !== tuneSel && p.configEditing) {
-                const matchOpt = Array.from(tuneSel.options).find(o => o.dataset && o.dataset.name === p.configEditing);
-                if (matchOpt && tuneSel.value !== matchOpt.value) tuneSel.value = matchOpt.value;
-              }
+            if (i === activeTunePedal && editModal.classList.contains("open")) {
+              updateModalHeaderState();
             }
             document.getElementById("pAbs-" + i).checked = !!p.absEnabled;
             document.getElementById("pBp-" + i).checked = !!p.bitePointEnabled;
@@ -1506,6 +2565,161 @@
         }
       }
 
+      let editingScriptIndex = -1;
+
+      async function loadScriptLibrary() {
+        try {
+          const res = await fetch("/api/scripts/library");
+          const data = await res.json();
+          const sel = document.getElementById("scriptLibrarySelect");
+          if (!sel) return;
+          const prev = sel.value;
+          sel.innerHTML = '<option value="">-- Select Script Preset --</option>';
+          (data.presets || []).forEach(p => {
+            const opt = document.createElement("option");
+            opt.value = p.fileName;
+            opt.textContent = (p.category ? "[" + p.category + "] " : "") + p.name + " (" + p.language + ")";
+            sel.appendChild(opt);
+          });
+          if (prev) sel.value = prev;
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      async function refreshStateNow() {
+        try {
+          const stRes = await fetch("/api/state");
+          if (stRes.ok) applyStateUpdate(await stRes.json());
+        } catch { }
+      }
+
+      document.getElementById("btnMountScript").addEventListener("click", async () => {
+        const fileName = document.getElementById("scriptLibrarySelect").value;
+        if (!fileName) {
+          showToast("Please select a script preset first.");
+          return;
+        }
+        try {
+          const res = await fetch("/api/scripts/mount", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ pedal: activeTunePedal, fileName, enabled: true })
+          });
+          const data = await res.json();
+          if (res.ok && data.ok) {
+            showToast("Mounted script: " + (data.name || fileName));
+            await refreshStateNow();
+          } else {
+            showToast("Error: " + (data.error || "Mount failed"));
+          }
+        } catch {
+          showToast("Network error");
+        }
+      });
+
+      document.getElementById("btnMountCustomScript").addEventListener("click", async () => {
+        const name = prompt("New custom script name:", "Custom Script");
+        if (!name || !name.trim()) return;
+        try {
+          const res = await fetch("/api/scripts/mount", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ pedal: activeTunePedal, name: name.trim(), enabled: true })
+          });
+          const data = await res.json();
+          if (res.ok && data.ok) {
+            showToast("Mounted custom script: " + data.name);
+            await refreshStateNow();
+          } else {
+            showToast("Error: " + (data.error || "Mount failed"));
+          }
+        } catch {
+          showToast("Network error");
+        }
+      });
+
+      function openScriptEditor(slot) {
+        if (!slot) return;
+        editingScriptIndex = slot.index;
+        document.getElementById("seName").value = slot.name || "";
+        document.getElementById("seLang").value = slot.language === "NCalc" ? "NCalc" : "JavaScript";
+        document.getElementById("seOffsetType").value = String(slot.offsetType != null ? slot.offsetType : 2);
+        document.getElementById("seGain").value = num(slot.gain).toFixed(2);
+        document.getElementById("seFreqScript").value = slot.freqScript || "";
+        document.getElementById("seScript").value = slot.script || "";
+        document.getElementById("seEnabled").checked = !!slot.enabled;
+        document.getElementById("seFileLabel").textContent = slot.scriptFile ? ("(" + slot.scriptFile + ")") : "(unsaved)";
+        document.getElementById("seTestOut").textContent = slot.error ? ("Last error: " + slot.error) : "";
+        document.getElementById("scriptEditorPanel").style.display = "block";
+      }
+
+      document.getElementById("btnSeClose").addEventListener("click", () => {
+        editingScriptIndex = -1;
+        document.getElementById("scriptEditorPanel").style.display = "none";
+      });
+
+      async function saveScriptEdits(saveToFile) {
+        if (editingScriptIndex < 0) return;
+        try {
+          const res = await fetch("/api/scripts/update", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              pedal: activeTunePedal,
+              index: editingScriptIndex,
+              name: document.getElementById("seName").value,
+              language: document.getElementById("seLang").value,
+              offsetType: parseInt(document.getElementById("seOffsetType").value, 10),
+              gain: parseFloat(document.getElementById("seGain").value) || 0,
+              freqScript: document.getElementById("seFreqScript").value,
+              script: document.getElementById("seScript").value,
+              enabled: document.getElementById("seEnabled").checked,
+              saveToFile: !!saveToFile
+            })
+          });
+          const data = await res.json();
+          if (res.ok && data.ok) {
+            showToast(saveToFile ? ("Saved to effects\\" + data.scriptFile) : "Script updated");
+            if (saveToFile && data.scriptFile) {
+              document.getElementById("seFileLabel").textContent = "(" + data.scriptFile + ")";
+              await loadScriptLibrary();
+            }
+            await refreshStateNow();
+          } else {
+            showToast("Error: " + (data.error || "Update failed"));
+          }
+        } catch {
+          showToast("Network error");
+        }
+      }
+
+      document.getElementById("btnSeApply").addEventListener("click", () => saveScriptEdits(false));
+      document.getElementById("btnSeSaveFile").addEventListener("click", () => saveScriptEdits(true));
+
+      document.getElementById("btnSeTest").addEventListener("click", async () => {
+        const outEl = document.getElementById("seTestOut");
+        outEl.textContent = "Testing...";
+        try {
+          const res = await fetch("/api/scripts/test", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              pedal: activeTunePedal,
+              language: document.getElementById("seLang").value,
+              offsetType: parseInt(document.getElementById("seOffsetType").value, 10),
+              gain: parseFloat(document.getElementById("seGain").value) || 1.0,
+              freqScript: document.getElementById("seFreqScript").value,
+              script: document.getElementById("seScript").value
+            })
+          });
+          const data = await res.json();
+          outEl.textContent = res.ok ? ("Test output: " + data.output) : ("Error: " + (data.error || "Failed"));
+        } catch {
+          outEl.textContent = "Network error";
+        }
+      });
+
       function renderScriptsTable(scriptsByPedal) {
         const badge = document.getElementById("scriptsPedalBadge");
         if (badge) {
@@ -1517,7 +2731,7 @@
         const group = (scriptsByPedal || []).find(g => g.pedal === activeTunePedal);
         const slots = group && group.slots ? group.slots : [];
 
-        const keyParts = slots.map(slot => activeTunePedal + ":" + slot.index + ":" + slot.name + ":" + slot.language);
+        const keyParts = slots.map(slot => activeTunePedal + ":" + slot.index + ":" + slot.name + ":" + slot.language + ":" + (slot.scriptFile || ""));
         const newKey = activeTunePedal + "|" + keyParts.join("|");
 
         if (newKey !== scriptsKey) {
@@ -1531,10 +2745,16 @@
               <td id="${rowId}-g">${num(slot.gain).toFixed(2)}</td>
               <td id="${rowId}-o">${num(slot.lastOutput).toFixed(3)}</td>
               <td><input id="${rowId}-e" type="checkbox" ${slot.enabled ? "checked" : ""} onchange="window.__toggleScript(${activeTunePedal},${slot.index},this.checked)" /></td>
+              <td>
+                <div class="row" style="gap:6px;">
+                  <button class="btn secondary" style="padding:3px 8px;font-size:0.76rem;" onclick="window.__editScript(${activeTunePedal},${slot.index})">Edit</button>
+                  <button class="btn secondary" style="padding:3px 8px;font-size:0.76rem;color:var(--danger);" onclick="window.__unmountScript(${activeTunePedal},${slot.index})">Unmount</button>
+                </div>
+              </td>
             </tr>`;
           });
           if (!html) {
-            html = `<tr><td colspan="5" style="color:var(--muted);">No scripts mounted on ${PEDAL_NAMES[activeTunePedal]}.</td></tr>`;
+            html = `<tr><td colspan="6" style="color:var(--muted);">No scripts mounted on ${PEDAL_NAMES[activeTunePedal]}.</td></tr>`;
           }
           tbody.innerHTML = html;
           return;
@@ -1550,6 +2770,36 @@
           if (eEl && eEl.checked !== !!slot.enabled) eEl.checked = !!slot.enabled;
         });
       }
+
+      window.__editScript = function (pedal, index) {
+        const group = (latestState && latestState.scripts || []).find(g => g.pedal === pedal);
+        const slot = group && group.slots ? group.slots.find(s => s.index === index) : null;
+        if (slot) openScriptEditor(slot);
+      };
+
+      window.__unmountScript = async function (pedal, index) {
+        if (!confirm("Unmount this script from " + PEDAL_NAMES[pedal] + "?")) return;
+        try {
+          const res = await fetch("/api/scripts/unmount", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ pedal, index })
+          });
+          const data = await res.json();
+          if (res.ok && data.ok) {
+            if (editingScriptIndex === index) {
+              editingScriptIndex = -1;
+              document.getElementById("scriptEditorPanel").style.display = "none";
+            }
+            showToast("Script unmounted");
+            await refreshStateNow();
+          } else {
+            showToast("Error: " + (data.error || "Unmount failed"));
+          }
+        } catch {
+          showToast("Network error");
+        }
+      };
 
       window.__toggleScript = async function (pedal, index, enabled) {
         await fetch("/api/scripts/toggle", {
@@ -1619,6 +2869,7 @@
       // Initial boot
       loadProfiles();
       loadConfigs();
+      loadScriptLibrary();
       fetch("/api/state").then(r => r.json()).then(applyStateUpdate).catch(() => { });
       connectWs();
     })();

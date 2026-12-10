@@ -265,6 +265,11 @@ namespace DiyFfbPedal
                         await WriteJsonResponseAsync(stream, 200, "OK", BuildScriptsPayload()).ConfigureAwait(false);
                         return;
                     }
+                    if (string.Equals(req.Path, "/api/scripts/library", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await WriteJsonResponseAsync(stream, 200, "OK", BuildScriptLibraryPayload()).ConfigureAwait(false);
+                        return;
+                    }
                 }
                 else if (string.Equals(req.Method, "POST", StringComparison.OrdinalIgnoreCase))
                 {
@@ -283,9 +288,39 @@ namespace DiyFfbPedal
                         await HandleApplyConfigFileAsync(stream, req.Body).ConfigureAwait(false);
                         return;
                     }
+                    if (string.Equals(req.Path, "/api/configs/save", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleSaveConfigFileAsync(stream, req.Body).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/configs/startup", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleSetStartupConfigAsync(stream, req.Body).ConfigureAwait(false);
+                        return;
+                    }
                     if (string.Equals(req.Path, "/api/scripts/toggle", StringComparison.OrdinalIgnoreCase))
                     {
                         await HandleToggleScriptAsync(stream, req.Body).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/scripts/mount", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleMountScriptAsync(stream, req.Body).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/scripts/unmount", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleUnmountScriptAsync(stream, req.Body).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/scripts/update", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleUpdateScriptAsync(stream, req.Body).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/scripts/test", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleTestScriptAsync(stream, req.Body).ConfigureAwait(false);
                         return;
                     }
                     if (string.Equals(req.Path, "/api/pedal/restart", StringComparison.OrdinalIgnoreCase))
@@ -447,6 +482,34 @@ namespace DiyFfbPedal
             }
         }
 
+        private string _cachedAccentHex = "#3b82f6";
+
+        private string GetThemeAccentHex()
+        {
+            try
+            {
+                object res = System.Windows.Application.Current?.TryFindResource("AccentColor");
+                if (res is System.Windows.Media.Color c)
+                {
+                    _cachedAccentHex = string.Format("#{0:X2}{1:X2}{2:X2}", c.R, c.G, c.B);
+                }
+                else
+                {
+                    object brushRes = System.Windows.Application.Current?.TryFindResource("AccentColorBrush");
+                    if (brushRes is System.Windows.Media.SolidColorBrush b)
+                    {
+                        System.Windows.Media.Color bc = b.Color;
+                        _cachedAccentHex = string.Format("#{0:X2}{1:X2}{2:X2}", bc.R, bc.G, bc.B);
+                    }
+                }
+            }
+            catch
+            {
+                // Keep cached fallback if called off-thread or resource lookup fails
+            }
+            return _cachedAccentHex;
+        }
+
         private object BuildStatePayload()
         {
             PedalStatus status = _plugin.PedalStatusInstance;
@@ -511,6 +574,7 @@ namespace DiyFfbPedal
                     absEnabled = absEnabled,
                     bitePointEnabled = bitePointEnabled,
                     configEditing = calc?.ConfigEditing != null && calc.ConfigEditing.Length > i ? calc.ConfigEditing[i] : "",
+                    defaultConfig = settings?.DefaultConfig != null && settings.DefaultConfig.Length > i ? settings.DefaultConfig[i] : "",
                     modified = calc?.IsModifiedConfigNotSave != null && calc.IsModifiedConfigNotSave.Length > i && calc.IsModifiedConfigNotSave[i]
                 });
             }
@@ -542,6 +606,7 @@ namespace DiyFfbPedal
                 wpfReady = true,
                 wpfOpened = wpf != null,
                 currentProfile = calc?.ProfileSelected ?? "",
+                accentColor = GetThemeAccentHex(),
                 selectedPedal = settings != null ? (int)settings.table_selected : 1,
                 rudderMode = _plugin.Rudder_status,
                 bridge = new
@@ -585,10 +650,14 @@ namespace DiyFfbPedal
                         {
                             index = idx,
                             name = string.IsNullOrWhiteSpace(s.Name) ? ("Script " + (idx + 1)) : s.Name,
+                            scriptFile = s.ScriptFile ?? "",
                             enabled = s.Enabled,
                             offsetType = s.OffsetType,
                             gain = double.IsNaN(s.Gain) || double.IsInfinity(s.Gain) ? 0.0 : s.Gain,
                             language = s.Language.ToString(),
+                            script = s.Script ?? "",
+                            freqScript = s.FreqScript ?? "",
+                            error = engine.GetError(s) ?? "",
                             lastOutput = SanitizeDouble(engine.GetLastOutput(s))
                         });
                     }
@@ -736,6 +805,253 @@ namespace DiyFfbPedal
             }
 
             await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, pedal = pedal, applied = matched.FileName }).ConfigureAwait(false);
+        }
+
+        private async Task<T> RunPluginMutationAsync<T>(Func<T> action)
+        {
+            DIYFFBPedalControlUI wpf = _plugin.wpfHandle;
+            if (wpf != null)
+            {
+                TaskCompletionSource<T> tcs = new TaskCompletionSource<T>();
+                _ = wpf.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    try { tcs.TrySetResult(action()); }
+                    catch (Exception ex) { tcs.TrySetException(ex); }
+                }));
+                return await tcs.Task.ConfigureAwait(false);
+            }
+
+            lock (_plugin.dap_config_st)
+            {
+                return action();
+            }
+        }
+
+        private async Task HandleSaveConfigFileAsync(NetworkStream stream, string body)
+        {
+            JObject payload;
+            try
+            {
+                payload = string.IsNullOrWhiteSpace(body) ? new JObject() : JObject.Parse(body);
+            }
+            catch (Exception ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid JSON: " + ex.Message }).ConfigureAwait(false);
+                return;
+            }
+
+            int pedal = payload["pedal"] != null ? payload["pedal"].Value<int>() : -1;
+            if (pedal < 0 || pedal > 2)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid pedal parameter (expected 0, 1, or 2)" }).ConfigureAwait(false);
+                return;
+            }
+
+            DIY_FFB_Pedal.ConfigListService cs = _plugin.ConfigService;
+            if (cs == null)
+            {
+                await WriteJsonResponseAsync(stream, 503, "Service Unavailable", new { error = "ConfigService not ready" }).ConfigureAwait(false);
+                return;
+            }
+
+            string requestedName = payload["fileName"] != null ? payload["fileName"].Value<string>() : null;
+            if (string.IsNullOrWhiteSpace(requestedName))
+            {
+                requestedName = _plugin._calculations?.ConfigEditing != null && _plugin._calculations.ConfigEditing.Length > pedal
+                    ? _plugin._calculations.ConfigEditing[pedal]
+                    : null;
+            }
+
+            if (string.IsNullOrWhiteSpace(requestedName))
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "No config file name specified. Use Save As to create one." }).ConfigureAwait(false);
+                return;
+            }
+
+            string savedFileName;
+            try
+            {
+                savedFileName = await RunPluginMutationAsync(() =>
+                {
+                    DAP_config_st cfg = _plugin.dap_config_st[pedal];
+                    if (_plugin.HardwareGuard != null)
+                    {
+                        cfg = _plugin.HardwareGuard.Protect(pedal, cfg, notify: false);
+                    }
+
+                    string saved = cs.SaveConfigFile(cfg, requestedName, (byte)pedal);
+                    cfg.payloadPedalConfig_.configHash_u32 = cs.ConfigHashMap.Fnv1aHash(saved);
+                    cfg.payloadHeader_.PedalTag = (byte)pedal;
+                    cfg.payloadHeader_.storeToEeprom = 0;
+                    cfg.payloadPedalConfig_.pedal_type = (byte)pedal;
+
+                    _plugin.dap_config_st[pedal] = cfg;
+                    _plugin.SendConfigWithoutSaveToEEPROM(cfg, (byte)pedal);
+
+                    if (_plugin._calculations != null)
+                    {
+                        _plugin._calculations.ConfigEditing[pedal] = saved;
+                        _plugin._calculations.IsModifiedConfigNotSave[pedal] = false;
+                    }
+                    cs.UpdateConfigLabelDefaultAndEditing();
+
+                    DIYFFBPedalControlUI wpfUi = _plugin.wpfHandle;
+                    if (wpfUi != null && _plugin.Settings != null && _plugin.Settings.table_selected == (uint)pedal)
+                    {
+                        wpfUi.updateTheGuiFromConfig();
+                    }
+
+                    return saved;
+                }).ConfigureAwait(false);
+            }
+            catch (ArgumentException ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = ex.Message }).ConfigureAwait(false);
+                return;
+            }
+
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, pedal = pedal, saved = savedFileName }).ConfigureAwait(false);
+        }
+
+        private async Task HandleSetStartupConfigAsync(NetworkStream stream, string body)
+        {
+            JObject payload;
+            try
+            {
+                payload = string.IsNullOrWhiteSpace(body) ? new JObject() : JObject.Parse(body);
+            }
+            catch (Exception ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid JSON: " + ex.Message }).ConfigureAwait(false);
+                return;
+            }
+
+            int pedal = payload["pedal"] != null ? payload["pedal"].Value<int>() : -1;
+            if (pedal < 0 || pedal > 2)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid pedal parameter (expected 0, 1, or 2)" }).ConfigureAwait(false);
+                return;
+            }
+
+            DIY_FFB_Pedal.ConfigListService cs = _plugin.ConfigService;
+            if (cs == null || cs.ConfigList == null)
+            {
+                await WriteJsonResponseAsync(stream, 503, "Service Unavailable", new { error = "ConfigService not ready" }).ConfigureAwait(false);
+                return;
+            }
+
+            string targetName = payload["fileName"] != null ? payload["fileName"].Value<string>() : null;
+            if (string.IsNullOrWhiteSpace(targetName))
+            {
+                targetName = _plugin._calculations?.ConfigEditing != null && _plugin._calculations.ConfigEditing.Length > pedal
+                    ? _plugin._calculations.ConfigEditing[pedal]
+                    : null;
+            }
+
+            if (string.IsNullOrWhiteSpace(targetName))
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "No config file selected to save as startup." }).ConfigureAwait(false);
+                return;
+            }
+
+            if (_plugin._calculations?.IsModifiedConfigNotSave != null &&
+                _plugin._calculations.IsModifiedConfigNotSave.Length > pedal &&
+                _plugin._calculations.IsModifiedConfigNotSave[pedal])
+            {
+                await WriteJsonResponseAsync(stream, 409, "Conflict", new { error = "Unsaved changes detected. Please overwrite current config or Save As before setting as startup." }).ConfigureAwait(false);
+                return;
+            }
+
+            bool saveBeforeStartup = payload["saveFirst"] != null && payload["saveFirst"].Value<bool>();
+
+            string startupFileName;
+            try
+            {
+                startupFileName = await RunPluginMutationAsync(() =>
+                {
+                    DAP_config_st cfg = _plugin.dap_config_st[pedal];
+                    if (_plugin.HardwareGuard != null)
+                    {
+                        cfg = _plugin.HardwareGuard.Protect(pedal, cfg, notify: false);
+                    }
+
+                    string resolvedName;
+                    if (saveBeforeStartup)
+                    {
+                        resolvedName = cs.SaveConfigFile(cfg, targetName, (byte)pedal);
+                        if (_plugin._calculations != null)
+                        {
+                            _plugin._calculations.ConfigEditing[pedal] = resolvedName;
+                            _plugin._calculations.IsModifiedConfigNotSave[pedal] = false;
+                        }
+                    }
+                    else
+                    {
+                        ConfigListItem matched = cs.ConfigList.FirstOrDefault(item =>
+                            string.Equals(item.FileName, targetName, StringComparison.OrdinalIgnoreCase));
+                        if (matched == null || !File.Exists(matched.FullPath))
+                        {
+                            throw new FileNotFoundException("Config file not found: " + targetName);
+                        }
+                        cfg = cs.ReadConfig(matched.FullPath);
+                        if (_plugin.HardwareGuard != null)
+                        {
+                            cfg = _plugin.HardwareGuard.Protect(pedal, cfg, notify: false);
+                        }
+                        resolvedName = matched.FileName;
+                    }
+
+                    if (_plugin.Settings?.DefaultConfig != null && _plugin.Settings.DefaultConfig.Length > pedal)
+                    {
+                        _plugin.Settings.DefaultConfig[pedal] = resolvedName;
+                    }
+
+                    cfg.payloadHeader_.PedalTag = (byte)pedal;
+                    cfg.payloadHeader_.storeToEeprom = 1;
+                    cfg.payloadPedalConfig_.pedal_type = (byte)pedal;
+                    cfg.payloadPedalConfig_.configHash_u32 = cs.ConfigHashMap.Fnv1aHash(resolvedName);
+                    ApplyConfigChecksum(ref cfg);
+
+                    _plugin.dap_config_st[pedal] = cfg;
+                    _plugin.SendConfig(cfg, (byte)pedal);
+                    cs.UpdateConfigLabelDefaultAndEditing();
+
+                    DIYFFBPedalControlUI wpfUi = _plugin.wpfHandle;
+                    if (wpfUi != null && _plugin.Settings != null && _plugin.Settings.table_selected == (uint)pedal)
+                    {
+                        wpfUi.updateTheGuiFromConfig();
+                    }
+
+                    return resolvedName;
+                }).ConfigureAwait(false);
+            }
+            catch (FileNotFoundException ex)
+            {
+                await WriteJsonResponseAsync(stream, 404, "Not Found", new { error = ex.Message }).ConfigureAwait(false);
+                return;
+            }
+            catch (ArgumentException ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = ex.Message }).ConfigureAwait(false);
+                return;
+            }
+
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, pedal = pedal, startup = startupFileName }).ConfigureAwait(false);
+        }
+
+        private unsafe void ApplyConfigChecksum(ref DAP_config_st cfg)
+        {
+            cfg.payloadHeader_.startOfFrame0_u8 = _plugin.STARTOFFRAMCHAR[0];
+            cfg.payloadHeader_.startOfFrame1_u8 = _plugin.STARTOFFRAMCHAR[1];
+            cfg.payloadFooter_.enfOfFrame0_u8 = _plugin.ENDOFFRAMCHAR[0];
+            cfg.payloadFooter_.enfOfFrame1_u8 = _plugin.ENDOFFRAMCHAR[1];
+            cfg.payloadHeader_.payloadType = (byte)Constants.pedalConfigPayload_type;
+            cfg.payloadHeader_.version = (byte)Constants.pedalConfigPayload_version;
+            fixed (DAP_config_st* v = &cfg)
+            {
+                byte* p = (byte*)v;
+                cfg.payloadFooter_.checkSum = _plugin.checksumCalc(p, sizeof(payloadHeader) + sizeof(payloadPedalConfig));
+            }
         }
 
         private async Task HandleGetConfigAsync(NetworkStream stream, HttpReq req)
@@ -968,6 +1284,267 @@ namespace DiyFfbPedal
             }).ConfigureAwait(false);
         }
 
+        private object BuildScriptLibraryPayload()
+        {
+            List<string> errors;
+            List<EffectPreset> presets = EffectPresetFiles.Load(out errors);
+            var list = new List<object>();
+            if (presets != null)
+            {
+                foreach (EffectPreset p in presets)
+                {
+                    list.Add(new
+                    {
+                        fileName = EffectPresetFiles.FileName(p),
+                        name = p.Name ?? "",
+                        category = p.Category ?? "",
+                        description = p.Description ?? "",
+                        suggestedPedal = p.SuggestedPedal,
+                        offsetType = (byte)p.OffsetType,
+                        language = p.Language.ToString()
+                    });
+                }
+            }
+            return new { presets = list };
+        }
+
+        private void NotifyWpfScriptChanged(int pedal)
+        {
+            DIYFFBPedalControlUI wpf = _plugin.wpfHandle;
+            if (wpf != null)
+            {
+                _ = wpf.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    try
+                    {
+                        if (_plugin.Settings != null && _plugin.Settings.table_selected == (uint)pedal)
+                        {
+                            wpf.updateTheGuiFromConfig();
+                        }
+                    }
+                    catch { }
+                }));
+            }
+        }
+
+        private async Task HandleMountScriptAsync(NetworkStream stream, string body)
+        {
+            JObject payload;
+            try { payload = string.IsNullOrWhiteSpace(body) ? new JObject() : JObject.Parse(body); }
+            catch (Exception ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid JSON: " + ex.Message }).ConfigureAwait(false);
+                return;
+            }
+
+            int pedal = payload["pedal"] != null ? payload["pedal"].Value<int>() : -1;
+            if (pedal < 0 || pedal > 2)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid pedal parameter" }).ConfigureAwait(false);
+                return;
+            }
+
+            EffectPipelineEngine engine = _plugin.EffectPipelines;
+            if (engine == null)
+            {
+                await WriteJsonResponseAsync(stream, 503, "Service Unavailable", new { error = "EffectPipelineEngine not ready" }).ConfigureAwait(false);
+                return;
+            }
+
+            var template = new PipelineScriptSlot { Pedal = pedal, Enabled = true, Gain = 1.0 };
+            string fileName = payload["fileName"] != null ? payload["fileName"].Value<string>() : null;
+            if (!string.IsNullOrWhiteSpace(fileName))
+            {
+                EffectPreset preset = EffectPresetFiles.FindByFileName(fileName);
+                if (preset == null)
+                {
+                    await WriteJsonResponseAsync(stream, 404, "Not Found", new { error = "Script preset not found: " + fileName }).ConfigureAwait(false);
+                    return;
+                }
+                template.ApplyFromPreset(preset);
+            }
+            else
+            {
+                template.Name = payload["name"] != null ? payload["name"].Value<string>() : "Custom Script";
+                template.Language = PipelineScriptLanguage.JavaScript;
+                template.OffsetType = (byte)EffectPipelineOffsetType.Angle_deg;
+                template.Script = "return 0;";
+            }
+
+            if (payload["enabled"] != null) template.Enabled = payload["enabled"].Value<bool>();
+
+            PipelineScriptSlot added = await RunPluginMutationAsync(() =>
+            {
+                PipelineScriptSlot s = engine.AddSlot(pedal, template);
+                return s;
+            }).ConfigureAwait(false);
+
+            NotifyWpfScriptChanged(pedal);
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, pedal = pedal, name = added?.Name ?? "" }).ConfigureAwait(false);
+        }
+
+        private async Task HandleUnmountScriptAsync(NetworkStream stream, string body)
+        {
+            JObject payload;
+            try { payload = string.IsNullOrWhiteSpace(body) ? new JObject() : JObject.Parse(body); }
+            catch (Exception ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid JSON: " + ex.Message }).ConfigureAwait(false);
+                return;
+            }
+
+            int pedal = payload["pedal"] != null ? payload["pedal"].Value<int>() : -1;
+            int index = payload["index"] != null ? payload["index"].Value<int>() : -1;
+            if (pedal < 0 || pedal > 2 || index < 0)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid pedal or slot index" }).ConfigureAwait(false);
+                return;
+            }
+
+            EffectPipelineEngine engine = _plugin.EffectPipelines;
+            if (engine == null)
+            {
+                await WriteJsonResponseAsync(stream, 503, "Service Unavailable", new { error = "EffectPipelineEngine not ready" }).ConfigureAwait(false);
+                return;
+            }
+
+            bool removed = await RunPluginMutationAsync(() =>
+            {
+                List<PipelineScriptSlot> slots = engine.GetSlots(pedal);
+                if (index < 0 || index >= slots.Count) return false;
+                engine.RemoveSlot(slots[index]);
+                return true;
+            }).ConfigureAwait(false);
+
+            if (!removed)
+            {
+                await WriteJsonResponseAsync(stream, 404, "Not Found", new { error = "Script slot not found" }).ConfigureAwait(false);
+                return;
+            }
+
+            NotifyWpfScriptChanged(pedal);
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, pedal = pedal, index = index }).ConfigureAwait(false);
+        }
+
+        private async Task HandleUpdateScriptAsync(NetworkStream stream, string body)
+        {
+            JObject payload;
+            try { payload = string.IsNullOrWhiteSpace(body) ? new JObject() : JObject.Parse(body); }
+            catch (Exception ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid JSON: " + ex.Message }).ConfigureAwait(false);
+                return;
+            }
+
+            int pedal = payload["pedal"] != null ? payload["pedal"].Value<int>() : -1;
+            int index = payload["index"] != null ? payload["index"].Value<int>() : -1;
+            if (pedal < 0 || pedal > 2 || index < 0)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid pedal or slot index" }).ConfigureAwait(false);
+                return;
+            }
+
+            EffectPipelineEngine engine = _plugin.EffectPipelines;
+            if (engine == null)
+            {
+                await WriteJsonResponseAsync(stream, 503, "Service Unavailable", new { error = "EffectPipelineEngine not ready" }).ConfigureAwait(false);
+                return;
+            }
+
+            bool saveToFile = payload["saveToFile"] != null && payload["saveToFile"].Value<bool>();
+
+            string savedFileName = null;
+            bool found = await RunPluginMutationAsync(() =>
+            {
+                List<PipelineScriptSlot> slots = engine.GetSlots(pedal);
+                if (index < 0 || index >= slots.Count) return false;
+                PipelineScriptSlot slot = slots[index];
+
+                if (payload["name"] != null) slot.Name = payload["name"].Value<string>() ?? "";
+                if (payload["enabled"] != null) slot.Enabled = payload["enabled"].Value<bool>();
+                if (payload["gain"] != null) slot.Gain = Math.Max(0.0, Math.Min(10.0, payload["gain"].Value<double>()));
+                if (payload["offsetType"] != null) slot.OffsetType = ClampByte(payload["offsetType"].Value<int>(), 0, 3);
+                if (payload["language"] != null)
+                {
+                    string langStr = payload["language"].Value<string>();
+                    PipelineScriptLanguage parsedLang;
+                    if (Enum.TryParse(langStr, true, out parsedLang)) slot.Language = parsedLang;
+                }
+                if (payload["script"] != null) slot.Script = payload["script"].Value<string>() ?? "";
+                if (payload["freqScript"] != null) slot.FreqScript = payload["freqScript"].Value<string>() ?? "";
+
+                if (saveToFile)
+                {
+                    var preset = new EffectPreset
+                    {
+                        Category = "Custom",
+                        Name = string.IsNullOrWhiteSpace(slot.Name) ? "CustomScript" : slot.Name.Trim(),
+                        SuggestedPedal = pedal,
+                        OffsetType = (EffectPipelineOffsetType)slot.OffsetType,
+                        Language = slot.Language,
+                        Script = slot.Script ?? "",
+                        FreqScript = slot.FreqScript ?? ""
+                    };
+                    savedFileName = EffectPresetFiles.SaveUserPreset(preset, string.IsNullOrWhiteSpace(slot.ScriptFile) ? null : slot.ScriptFile);
+                    slot.ScriptFile = savedFileName;
+                    engine.ReloadFromPresetFile(savedFileName, preset);
+                }
+
+                return true;
+            }).ConfigureAwait(false);
+
+            if (!found)
+            {
+                await WriteJsonResponseAsync(stream, 404, "Not Found", new { error = "Script slot not found" }).ConfigureAwait(false);
+                return;
+            }
+
+            NotifyWpfScriptChanged(pedal);
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, pedal = pedal, index = index, scriptFile = savedFileName ?? "" }).ConfigureAwait(false);
+        }
+
+        private async Task HandleTestScriptAsync(NetworkStream stream, string body)
+        {
+            JObject payload;
+            try { payload = string.IsNullOrWhiteSpace(body) ? new JObject() : JObject.Parse(body); }
+            catch (Exception ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid JSON: " + ex.Message }).ConfigureAwait(false);
+                return;
+            }
+
+            int pedal = payload["pedal"] != null ? payload["pedal"].Value<int>() : 1;
+            if (pedal < 0 || pedal > 2) pedal = 1;
+
+            EffectPipelineEngine engine = _plugin.EffectPipelines;
+            if (engine == null)
+            {
+                await WriteJsonResponseAsync(stream, 503, "Service Unavailable", new { error = "EffectPipelineEngine not ready" }).ConfigureAwait(false);
+                return;
+            }
+
+            var testSlot = new PipelineScriptSlot
+            {
+                Pedal = pedal,
+                Enabled = true,
+                Gain = payload["gain"] != null ? Math.Max(0.0, Math.Min(10.0, payload["gain"].Value<double>())) : 1.0,
+                OffsetType = payload["offsetType"] != null ? ClampByte(payload["offsetType"].Value<int>(), 0, 3) : (byte)EffectPipelineOffsetType.Angle_deg,
+                Script = payload["script"] != null ? (payload["script"].Value<string>() ?? "") : "",
+                FreqScript = payload["freqScript"] != null ? (payload["freqScript"].Value<string>() ?? "") : ""
+            };
+            if (payload["language"] != null)
+            {
+                PipelineScriptLanguage parsedLang;
+                if (Enum.TryParse(payload["language"].Value<string>(), true, out parsedLang))
+                {
+                    testSlot.Language = parsedLang;
+                }
+            }
+
+            string result = engine.TestScript(testSlot, _plugin.PluginManager);
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, output = result ?? "" }).ConfigureAwait(false);
+        }
+
         private async Task HandleRestartPedalAsync(NetworkStream stream, HttpReq req)
         {
             int pedal = -1;
@@ -1079,6 +1656,22 @@ namespace DiyFfbPedal
                     cVertical = p.lengthPedal_c_vertical,
                     d = p.lengthPedal_d,
                     travel = p.lengthPedal_travel
+                },
+                servo = new
+                {
+                    endstopDetectionThreshold = p.endstopDetectionThreshold,
+                    idleTimeout = p.servoIdleTimeout
+                },
+                loadCellFilter = new
+                {
+                    filterOrder = p.kf_modelOrder,
+                    filterSpeed = p.kf_modelNoise,
+                    joystickDenoise = p.kf_Joystick_u8 != 0,
+                    joystickSmoothing = p.kf_modelNoise_joystick
+                },
+                globalEffects = new
+                {
+                    minForceForEffects = p.minForceForEffects
                 }
             };
         }
@@ -1167,6 +1760,28 @@ namespace DiyFfbPedal
                     if (kin["d"] != null) { p.lengthPedal_d = ClampShort(kin["d"].Value<int>(), 1, 500); kinematicsModified = true; }
                     if (kin["travel"] != null) { p.lengthPedal_travel = ClampShort(kin["travel"].Value<int>(), 1, 500); kinematicsModified = true; }
                 }
+            }
+
+            JObject servo = dto["servo"] as JObject;
+            if (servo != null)
+            {
+                if (servo["endstopDetectionThreshold"] != null) p.endstopDetectionThreshold = ClampByte(servo["endstopDetectionThreshold"].Value<int>(), 10, 50);
+                if (servo["idleTimeout"] != null) p.servoIdleTimeout = ClampByte(servo["idleTimeout"].Value<int>(), 0, 50);
+            }
+
+            JObject lcf = dto["loadCellFilter"] as JObject;
+            if (lcf != null)
+            {
+                if (lcf["filterOrder"] != null) p.kf_modelOrder = ClampByte(lcf["filterOrder"].Value<int>(), 0, 4);
+                if (lcf["filterSpeed"] != null) p.kf_modelNoise = ClampByte(lcf["filterSpeed"].Value<int>(), 1, 255);
+                if (lcf["joystickDenoise"] != null) p.kf_Joystick_u8 = (byte)(lcf["joystickDenoise"].Value<bool>() ? 1 : 0);
+                if (lcf["joystickSmoothing"] != null) p.kf_modelNoise_joystick = ClampByte(lcf["joystickSmoothing"].Value<int>(), 1, 255);
+            }
+
+            JObject ge = dto["globalEffects"] as JObject;
+            if (ge != null)
+            {
+                if (ge["minForceForEffects"] != null) p.minForceForEffects = ClampByte(ge["minForceForEffects"].Value<int>(), 0, 10);
             }
 
             cfg.payloadPedalConfig_ = p;
