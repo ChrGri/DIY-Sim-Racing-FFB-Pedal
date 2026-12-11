@@ -1524,22 +1524,72 @@
               </div>
             </div>
 
-            <div class="card">
-              <h3>Servo Settings</h3>
-              <div class="field">
-                <div class="field-head"><span>Homing endstop threshold</span></div>
-                <div class="slider-row">
-                  <input id="inServoThreshold" type="range" min="10" max="50" step="1" />
-                  <input id="numServoThreshold" type="number" class="slider-num" min="10" max="50" step="1" />
-                  <span class="slider-unit">%</span>
+            <div style="display:flex;flex-direction:column;">
+              <div class="card">
+                <h3>Hardware (Mechanics &amp; Safety)</h3>
+                <div style="font-size:0.76rem;color:var(--muted);margin:-4px 0 10px;">Unlock hardware on the left to edit physical build, regen handling &amp; safety settings</div>
+                <div class="grid-2" style="gap:8px;margin-bottom:10px;">
+                  <div style="font-size:0.82rem;color:var(--muted);">
+                    <label for="inHwLoadcellCap" style="display:block;" title="Rated capacity of your load cell in kg (2 - 510, stored in 2 kg steps). Takes effect after saving to startup config and restarting the pedal.">Load cell capacity (kg)</label>
+                    <input id="inHwLoadcellCap" type="number" min="2" max="510" step="2" style="width:100%;margin-top:3px;text-align:center;" />
+                  </div>
+                  <div style="font-size:0.82rem;color:var(--muted);">
+                    <label for="inHwSpindlePitch" style="display:block;" title="Spindle pitch of the linear module in mm per motor revolution (1 - 10, e.g. 5 for a 1605 ball screw).">Spindle pitch (mm/rev)</label>
+                    <input id="inHwSpindlePitch" type="number" min="1" max="10" step="1" style="width:100%;margin-top:3px;text-align:center;" />
+                  </div>
+                </div>
+                <div class="toggle-row" title="Inverts the sign of the load cell reading. Takes effect after saving to startup config and restarting the pedal.">
+                  <span>Invert load cell signal</span>
+                  <input id="inHwInvertLoadcell" type="checkbox" />
+                </div>
+                <div class="toggle-row" title="Reverses the direction the servo turns. Takes effect after saving to startup config and restarting the pedal.">
+                  <span>Invert servo direction</span>
+                  <input id="inHwInvertMotor" type="checkbox" />
+                </div>
+                <div class="row" style="gap:8px;margin:8px 0;align-items:flex-end;">
+                  <label style="font-size:0.82rem;color:var(--muted);flex:1;">Regen handling
+                    <select id="inHwBrakeResistorMode" style="width:100%;margin-top:3px;">
+                      <option value="0">Servo internal bleeder</option>
+                      <option value="1">Servo bleeder + external brake resistor</option>
+                      <option value="2">Hardware brake resistor circuit only</option>
+                    </select>
+                  </label>
+                  <div style="font-size:0.82rem;color:var(--muted);width:96px;">
+                    <label for="inHwBrakeResistorOhm" style="display:block;" title="Resistance of the fitted external brake resistor in Ohm (1 - 255).">Resistor (&Omega;)</label>
+                    <input id="inHwBrakeResistorOhm" type="number" min="1" max="255" step="1" style="width:100%;margin-top:3px;text-align:center;" />
+                  </div>
+                </div>
+                <div class="toggle-row" title="Keeps the pedal position in sync with the servo encoder while resting in the first 10% of travel.">
+                  <span>Step loss recovery</span>
+                  <input id="inHwStepLossRecov" type="checkbox" />
+                </div>
+                <div class="toggle-row" title="Protects the servo by backing off slightly if it stalls against a mechanical hard stop with high current.">
+                  <span>Endstop crash protection</span>
+                  <input id="inHwCrashDetect" type="checkbox" />
+                </div>
+                <div class="toggle-row" style="margin-bottom:0;" title="Pedal stays in standby on power-up and only initializes/homes when SimHub connects.">
+                  <span>Wait for SimHub before homing</span>
+                  <input id="inHwWakeOnPluginOnly" type="checkbox" />
                 </div>
               </div>
-              <div class="field">
-                <div class="field-head"><span>Servo Idle Timeout</span></div>
-                <div class="slider-row">
-                  <input id="inServoTimeout" type="range" min="0" max="50" step="1" />
-                  <input id="numServoTimeout" type="number" class="slider-num" min="0" max="50" step="1" />
-                  <span class="slider-unit">mins</span>
+
+              <div class="card" style="flex:1;">
+                <h3>Servo Settings</h3>
+                <div class="field">
+                  <div class="field-head"><span>Homing endstop threshold</span></div>
+                  <div class="slider-row">
+                    <input id="inServoThreshold" type="range" min="10" max="50" step="1" />
+                    <input id="numServoThreshold" type="number" class="slider-num" min="10" max="50" step="1" />
+                    <span class="slider-unit">%</span>
+                  </div>
+                </div>
+                <div class="field" style="margin-bottom:0;">
+                  <div class="field-head"><span>Servo Idle Timeout</span></div>
+                  <div class="slider-row">
+                    <input id="inServoTimeout" type="range" min="0" max="50" step="1" />
+                    <input id="numServoTimeout" type="number" class="slider-num" min="0" max="50" step="1" />
+                    <span class="slider-unit">mins</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -2772,10 +2822,17 @@
 
       function updateKinematicsDisabled() {
         const locked = document.getElementById("inKinLocked").checked;
-        ["inKinA", "inKinB", "inKinCH", "inKinCV", "inKinD", "inKinTravel"].forEach(id => {
+        [
+          "inKinA", "inKinB", "inKinCH", "inKinCV", "inKinD", "inKinTravel",
+          "inHwLoadcellCap", "inHwSpindlePitch", "inHwInvertLoadcell", "inHwInvertMotor",
+          "inHwBrakeResistorMode", "inHwStepLossRecov", "inHwCrashDetect", "inHwWakeOnPluginOnly"
+        ].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.disabled = locked;
         });
+        const resistorMode = parseInt(document.getElementById("inHwBrakeResistorMode").value, 10);
+        const ohmEl = document.getElementById("inHwBrakeResistorOhm");
+        if (ohmEl) ohmEl.disabled = locked || resistorMode !== 1;
         document.querySelectorAll(".kin-step").forEach(btn => {
           btn.disabled = locked;
         });
@@ -2807,8 +2864,21 @@
           document.getElementById("inKinCV").value = c.kinematics.cVertical;
           document.getElementById("inKinD").value = c.kinematics.d;
           document.getElementById("inKinTravel").value = c.kinematics.travel;
-          updateKinematicsDisabled();
         }
+
+        if (c.hardware) {
+          document.getElementById("inHwLoadcellCap").value = c.hardware.loadcellCapacity != null ? c.hardware.loadcellCapacity : 300;
+          document.getElementById("inHwSpindlePitch").value = c.hardware.spindlePitch != null ? c.hardware.spindlePitch : 5;
+          document.getElementById("inHwInvertLoadcell").checked = !!c.hardware.invertLoadcell;
+          document.getElementById("inHwInvertMotor").checked = !!c.hardware.invertMotor;
+          document.getElementById("inHwBrakeResistorMode").value = String(c.hardware.brakeResistorMode != null ? c.hardware.brakeResistorMode : 1);
+          document.getElementById("inHwBrakeResistorOhm").value = c.hardware.brakeResistorResistance != null ? c.hardware.brakeResistorResistance : 10;
+          document.getElementById("inHwStepLossRecov").checked = !!c.hardware.stepLossRecovery;
+          document.getElementById("inHwCrashDetect").checked = !!c.hardware.crashDetection;
+          document.getElementById("inHwWakeOnPluginOnly").checked = !!c.hardware.wakeOnPluginOnly;
+        }
+
+        updateKinematicsDisabled();
 
         if (c.loadCellFilter) {
           document.getElementById("inKfOrder").value = String(c.loadCellFilter.filterOrder != null ? c.loadCellFilter.filterOrder : 0);
@@ -2856,6 +2926,17 @@
             cVertical: Math.round(parseKinNum("inKinCV", 60)),
             d: Math.round(parseKinNum("inKinD", 0)),
             travel: Math.round(parseKinNum("inKinTravel", 60))
+          },
+          hardware: kinLocked ? undefined : {
+            loadcellCapacity: Math.max(2, Math.min(510, Math.round(parseKinNum("inHwLoadcellCap", 300)))),
+            spindlePitch: Math.max(1, Math.min(10, Math.round(parseKinNum("inHwSpindlePitch", 5)))),
+            invertLoadcell: document.getElementById("inHwInvertLoadcell").checked,
+            invertMotor: document.getElementById("inHwInvertMotor").checked,
+            brakeResistorMode: parseInt(document.getElementById("inHwBrakeResistorMode").value, 10),
+            brakeResistorResistance: Math.max(1, Math.min(255, Math.round(parseKinNum("inHwBrakeResistorOhm", 10)))),
+            stepLossRecovery: document.getElementById("inHwStepLossRecov").checked,
+            crashDetection: document.getElementById("inHwCrashDetect").checked,
+            wakeOnPluginOnly: document.getElementById("inHwWakeOnPluginOnly").checked
           },
           servo: {
             endstopDetectionThreshold: Math.round(getRawFromSlider("inServoThreshold")),
@@ -2955,9 +3036,37 @@
 
       [
         "inAbsEnabled", "inAbsPattern", "inAbsMode",
-        "inBpEnabled", "inKfOrder", "inKfJoyDenoise"
+        "inBpEnabled", "inKfOrder", "inKfJoyDenoise",
+        "inHwInvertLoadcell", "inHwInvertMotor",
+        "inHwStepLossRecov", "inHwCrashDetect", "inHwWakeOnPluginOnly"
       ].forEach(id => {
         document.getElementById(id).addEventListener("change", scheduleLiveSend);
+      });
+
+      document.getElementById("inHwBrakeResistorMode").addEventListener("change", () => {
+        updateKinematicsDisabled();
+        scheduleLiveSend();
+      });
+
+      [
+        { id: "inHwLoadcellCap", min: 2, max: 510, fallback: 300, even: true },
+        { id: "inHwSpindlePitch", min: 1, max: 10, fallback: 5, even: false },
+        { id: "inHwBrakeResistorOhm", min: 1, max: 255, fallback: 10, even: false }
+      ].forEach(cfg => {
+        const el = document.getElementById(cfg.id);
+        const commitHwNum = () => {
+          let v = parseInt(el.value, 10);
+          if (isNaN(v)) v = cfg.fallback;
+          v = Math.max(cfg.min, Math.min(cfg.max, v));
+          if (cfg.even) v = Math.min(510, Math.round(v / 2) * 2);
+          el.value = v;
+          scheduleLiveSend();
+        };
+        el.addEventListener("change", commitHwNum);
+        el.addEventListener("blur", commitHwNum);
+        el.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") { commitHwNum(); el.blur(); }
+        });
       });
 
       ["inKinA", "inKinB", "inKinCH", "inKinCV", "inKinD", "inKinTravel"].forEach(id => {

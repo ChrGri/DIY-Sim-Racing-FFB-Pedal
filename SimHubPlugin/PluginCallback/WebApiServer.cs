@@ -3906,6 +3906,18 @@ namespace DiyFfbPedal
                     d = p.lengthPedal_d,
                     travel = p.lengthPedal_travel
                 },
+                hardware = new
+                {
+                    loadcellCapacity = (int)p.loadcell_rating * 2,
+                    spindlePitch = p.spindlePitch_mmPerRev_u8 == 0 ? 5 : (int)p.spindlePitch_mmPerRev_u8,
+                    invertLoadcell = p.invertLoadcellReading_u8 != 0,
+                    invertMotor = p.invertMotorDirection_u8 != 0,
+                    brakeResistorMode = Math.Min((int)p.enableBrakeResistor_u8, 2),
+                    brakeResistorResistance = p.brakeResistorResistance_Ohm_u8 == 0 ? 10 : (int)p.brakeResistorResistance_Ohm_u8,
+                    stepLossRecovery = ((p.stepLossFunctionFlags_u8 >> 0) & 1) != 0,
+                    crashDetection = ((p.stepLossFunctionFlags_u8 >> 1) & 1) != 0,
+                    wakeOnPluginOnly = p.wakeOnPluginOnly_u8 != 0
+                },
                 servo = new
                 {
                     endstopDetectionThreshold = p.endstopDetectionThreshold,
@@ -4011,11 +4023,72 @@ namespace DiyFfbPedal
                 }
             }
 
+            JObject hw = dto["hardware"] as JObject;
+            if (hw != null)
+            {
+                bool isLocked = _plugin.Settings?.HardwareLocked != null && _plugin.Settings.HardwareLocked.Length > pedal && _plugin.Settings.HardwareLocked[pedal];
+                if (!isLocked)
+                {
+                    if (hw["loadcellCapacity"] != null)
+                    {
+                        int capKg = Math.Max(2, Math.Min(510, hw["loadcellCapacity"].Value<int>()));
+                        p.loadcell_rating = (byte)Math.Min(255, (capKg + 1) / 2);
+                        kinematicsModified = true;
+                    }
+                    if (hw["spindlePitch"] != null)
+                    {
+                        p.spindlePitch_mmPerRev_u8 = ClampByte(hw["spindlePitch"].Value<int>(), 1, 10);
+                        kinematicsModified = true;
+                    }
+                    if (hw["invertLoadcell"] != null)
+                    {
+                        p.invertLoadcellReading_u8 = (byte)(hw["invertLoadcell"].Value<bool>() ? 1 : 0);
+                        kinematicsModified = true;
+                    }
+                    if (hw["invertMotor"] != null)
+                    {
+                        p.invertMotorDirection_u8 = (byte)(hw["invertMotor"].Value<bool>() ? 1 : 0);
+                        kinematicsModified = true;
+                    }
+                    if (hw["brakeResistorMode"] != null)
+                    {
+                        p.enableBrakeResistor_u8 = ClampByte(hw["brakeResistorMode"].Value<int>(), 0, 2);
+                        kinematicsModified = true;
+                    }
+                    if (hw["brakeResistorResistance"] != null)
+                    {
+                        p.brakeResistorResistance_Ohm_u8 = ClampByte(hw["brakeResistorResistance"].Value<int>(), 1, 255);
+                        kinematicsModified = true;
+                    }
+                    if (hw["stepLossRecovery"] != null)
+                    {
+                        if (hw["stepLossRecovery"].Value<bool>())
+                            p.stepLossFunctionFlags_u8 |= (1 << 0);
+                        else
+                            p.stepLossFunctionFlags_u8 = (byte)(p.stepLossFunctionFlags_u8 & ~(1 << 0));
+                        kinematicsModified = true;
+                    }
+                    if (hw["crashDetection"] != null)
+                    {
+                        if (hw["crashDetection"].Value<bool>())
+                            p.stepLossFunctionFlags_u8 |= (1 << 1);
+                        else
+                            p.stepLossFunctionFlags_u8 = (byte)(p.stepLossFunctionFlags_u8 & ~(1 << 1));
+                        kinematicsModified = true;
+                    }
+                    if (hw["wakeOnPluginOnly"] != null)
+                    {
+                        p.wakeOnPluginOnly_u8 = (byte)(hw["wakeOnPluginOnly"].Value<bool>() ? 1 : 0);
+                        kinematicsModified = true;
+                    }
+                }
+            }
+
             JObject servo = dto["servo"] as JObject;
             if (servo != null)
             {
-                if (servo["endstopDetectionThreshold"] != null) p.endstopDetectionThreshold = ClampByte(servo["endstopDetectionThreshold"].Value<int>(), 10, 50);
-                if (servo["idleTimeout"] != null) p.servoIdleTimeout = ClampByte(servo["idleTimeout"].Value<int>(), 0, 50);
+                if (servo["endstopDetectionThreshold"] != null) { p.endstopDetectionThreshold = ClampByte(servo["endstopDetectionThreshold"].Value<int>(), 10, 50); kinematicsModified = true; }
+                if (servo["idleTimeout"] != null) { p.servoIdleTimeout = ClampByte(servo["idleTimeout"].Value<int>(), 0, 50); kinematicsModified = true; }
             }
 
             JObject lcf = dto["loadCellFilter"] as JObject;
