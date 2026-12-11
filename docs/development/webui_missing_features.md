@@ -1,106 +1,106 @@
-# WebAPI / WebUI 移除 WPF UI 缺口清單
+# WebAPI / WebUI Gap Checklist for Removing WPF UI
 
-本文件整理目前 DIY FFB Pedal SimHub 外掛中，若要**完全移除 WPF UI（`DIYFFBPedalControlUI`、`UICallback`、`UIFunction`、`UIElement`）**並改為純 WebAPI / WebUI 運作時，仍需處理的**底層架構耦合**與**尚未實作的功能缺口**。
-
----
-
-## 已完成項目
-
-- [x] **踏板硬體機械與安全設定**（對應 `GeneralSetting_PedalSetting.xaml`）
-  - 已加入 `GET/POST /api/config` 的 `hardware` 欄位與 WebUI Config Editor → Settings 分頁，並與 `HardwareLocked` / `HardwareGuard` 整合：
-    - `loadcell_rating`（Load cell capacity, 2–510 kg）
-    - `spindlePitch_mmPerRev_u8`（導程 1–10 mm/rev）
-    - `invertLoadcellReading_u8`（反轉荷重元訊號）
-    - `invertMotorDirection_u8`（反轉伺服方向）
-    - `enableBrakeResistor_u8` / `brakeResistorResistance_Ohm_u8`（回生煞車電阻模式與阻值）
-    - `stepLossFunctionFlags_u8`（失步恢復、終點防撞保護）
-    - `wakeOnPluginOnly_u8`（等待 SimHub 連線後才回原點）
+This document tracks the remaining **architectural coupling** and **missing features** in the DIY FFB Pedal SimHub plugin required to completely remove the WPF UI (`DIYFFBPedalControlUI`, `UICallback`, `UIFunction`, `UIElement`) and run solely on the WebAPI / WebUI.
 
 ---
 
-## 一、底層架構耦合（移除 WPF UI 前的必要重構）
+## Completed
 
-目前部分核心通訊與背景服務仍綁定在 `DIYFFBPedalControlUI` 與 `UICallback/`，若直接移除 WPF UI 會導致硬體通訊失效或拋出例外。
-
-### 1. 硬體通訊與背景計時器抽離
-- [ ] **自動連線計時器（`connect_timer`）**：從 `DIYFFBPedalControlUI.xaml.cs` / `UICallback/AutoConnectTimer.cs` 抽離至 `PluginCallback/` 背景服務（改用 `System.Threading.Timer` 或背景 `Task`，移除 `System.Windows.Forms.Timer` 依賴）。
-- [ ] **踏板 Serial 讀取迴圈（`pedal_serial_read_timer`）**：從 `UICallback/SerialTImer.cs` 抽離至純背景 Service。
-- [ ] **Bridge Serial 讀取迴圈（`ESP_host_serial_timer`）**：從 `UICallback/BridgeSerialTimer.cs` 抽離至純背景 Service。
-- [ ] **Bridge HID 接收訂閱**：`Plugin.BridgeHidService.OnDataReceived += HidRecieveCallback;` 目前僅在 `DIYFFBPedalControlUI` 建構子註冊，需改至 `DIY_FFB_Pedal.Init()` 並將 `UICallback/HidRecieveCallback.cs` 去 UI 化。
-
-### 2. vJoy 生命週期與軸值寫入
-- [ ] **vJoy Acquire / Relinquish**：將 `AcquireVJD()` / `RelinquishVJD()` 從 `UIFunction/SettingSection_System.xaml.cs` 與 `DIYFFBPedal.cs` (`wpfHandle.PedalSettingsSection._joystick`) 抽離至獨立服務，讓 `POST /api/system/settings` 切換 `vjoyOutput` / `vjoyOrder` 時能即時生效。
-- [ ] **vJoy 軸值更新**：確保抽離 `SerialTImer` 與 `BridgeSerialTimer` 後仍持續寫入 vJoy 軸值。
-
-### 3. `wpfHandle` 空參考防護與共用類別搬移
-- [ ] **SimHub Actions 空參考修正**：`DIYFFBPedal.cs` 中 `ApplyProfile`、6 組 Profile Shortcut Actions 與 `Log Pedal State` 直接呼叫 `wpfHandle`（未檢查 `null`），需改為條件呼叫或移除 UI 依賴。
-- [ ] **I/O 錯誤處理去 UI 化**：`PluginCallback/PedalIoCallback.cs` 發生錯誤時直接存取 `wpfHandle.TextBox2.Text`，需改為寫入 Log 或狀態緩衝區。
-- [ ] **搬移 `ServoLedIndicator`**：`PluginCallback/EffectPipelineEngine.cs` 與 `PluginCallback/WebApiServer.cs` 直接引用 `UIFunction.ServoLedIndicator`，需搬移至 `PluginCallback/` 或 `VariablesStruct/`。
-
-### 4. 現有 WebAPI 端點解除 `wpfHandle` 依賴
-- [ ] `POST /api/pedal/connect`：抽離 `ConnectPedalSerial` / `DisconnectPedalSerial`（目前無 `wpfHandle` 會回傳 `409 Conflict`）。
-- [ ] `POST /api/bridge/connect`：抽離 `ConnectBridgeSerial` / `DisconnectBridgeSerial`（目前無 `wpfHandle` 會回傳 `409 Conflict`）。
-- [ ] `GET /api/bridge/log` & `POST /api/bridge/log/clear`：將 Bridge Serial Log 改為存放在背景 Ring Buffer（如 `CalculationVariables`），不再讀取 `wpf.TextBox_serialMonitor_bridge`。
-- [ ] `GET /api/wireless/telemetry`：將 ESP-NOW Delay / Rate / Jitter 統計從 `DIYFFBPedalControlUI.UpdateRudderLatency` 移至背景服務（且不應受限於 `Tab_Rudder.IsSelected`）。
-- [ ] `GET /api/wireless/spectrum` & `POST /api/wireless/scan`：將 Wi-Fi 頻譜快照與掃描指令（`SendWifiChannelCommand`）抽離至背景服務。
-- [ ] `POST /api/rudder/toggle` & `POST /api/rudder`：將 `RudderActions()`（2/3 踏板偵測、下發 Rudder Config、關閉時還原原踏板設定）與 `RudderParameterLiveUpdate()` 抽離至背景服務。
-- [ ] `GetThemeAccentHex()`：移除對 `System.Windows.Application.Current` 的依賴或提供純設定值 fallback。
+- [x] **Pedal Hardware Mechanics & Safety Settings** (mirrors `GeneralSetting_PedalSetting.xaml`)
+  - Added the `hardware` object to `GET/POST /api/config` and the **Hardware (Mechanics & Safety)** card in WebUI Config Editor → Settings, integrated with `HardwareLocked` and `HardwareGuard`:
+    - `loadcell_rating` (Load cell capacity, 2–510 kg in 2 kg steps)
+    - `spindlePitch_mmPerRev_u8` (Spindle pitch, 1–10 mm/rev)
+    - `invertLoadcellReading_u8` (Invert load cell signal)
+    - `invertMotorDirection_u8` (Invert servo direction)
+    - `enableBrakeResistor_u8` / `brakeResistorResistance_Ohm_u8` (Regen handling mode & resistance in Ohm)
+    - `stepLossFunctionFlags_u8` (Step loss recovery & endstop crash protection)
+    - `wakeOnPluginOnly_u8` (Wait for SimHub before homing)
 
 ---
 
-## 二、WebAPI / WebUI 尚未實作的功能缺口
+## 1. Core Architectural Coupling (Required Before Removing WPF UI)
 
-### 1. 踏板動態與 ABS 進階參數
-- [ ] **Soft Endstop 動態設定**（對應 `UIFunction/GeneralSetting_Dynamics.xaml`）
-  - `endstopTravelRange_mm_u8`（Soft endstop travel, 0–10 mm）
-  - `endstopStiffness_kg_mm_u8`（Soft endstop stiffness, 10–200 kg/mm）
-- [ ] **ABS 測試與力道門檻模擬**（對應 `UIFunction/EffectsTab_ABS.xaml`）
-  - `Test ABS/TC` 即時震動測試開關
-  - `Simulate_ABS_trigger`（ABS above force threshold）與 `Simulate_ABS_value`（門檻值）
+Several non-UI hardware communication loops and background services are currently owned by `DIYFFBPedalControlUI` and `UICallback/`. Removing WPF UI without decoupling these will break hardware I/O or cause runtime exceptions.
 
-### 2. 伺服馬達 Modbus 暫存器管理
-（對應 `UIFunction/ServoRegisterWindow.xaml.cs`、`UICallback/ServoCallbacks.cs`）
-- [ ] 讀取 / 批次讀取伺服 Modbus 暫存器
-- [ ] 單筆 / 批次寫入伺服 Modbus 暫存器
-- [ ] 套用推薦參數組（Smooth / Standard 等）
-- [ ] 寫入伺服 Flash（`FlashToServo`）
-- [ ] 清除伺服警報（`ClearServoAlarms`）
-- [ ] 恢復伺服原廠設定（`ResetToFactory`）
-- [ ] 伺服參數匯入 / 匯出
+### 1.1 Hardware Communication & Background Timers
+- [ ] **Auto-connect timer (`connect_timer`)**: Move out of `DIYFFBPedalControlUI.xaml.cs` / `UICallback/AutoConnectTimer.cs` into a headless service under `PluginCallback/` (replace `System.Windows.Forms.Timer` with `System.Threading.Timer` or a background `Task`).
+- [ ] **Pedal serial read loop (`pedal_serial_read_timer`)**: Extract from `UICallback/SerialTImer.cs` into a headless background service.
+- [ ] **Bridge serial read loop (`ESP_host_serial_timer`)**: Extract from `UICallback/BridgeSerialTimer.cs` into a headless background service.
+- [ ] **Bridge HID receive subscription**: `Plugin.BridgeHidService.OnDataReceived += HidRecieveCallback;` is currently only subscribed in the `DIYFFBPedalControlUI` constructor. Move subscription into `DIY_FFB_Pedal.Init()` and decouple `UICallback/HidRecieveCallback.cs` from WPF controls.
 
-### 3. Live Telemetry Plotter（Extended State 即時示波器）
-（對應 `UIFunction/LivePlot_ExtendedState.xaml`）
-- [ ] 透過 WebSocket 或專屬端點推播 Extended State 訊號（伺服電流、速度、目標位置、濾波前後力道、母線電壓、回生功率等）
-- [ ] 前端示波器介面（訊號選擇、縮放/平移、Latency Check / Power 預設模式與觸發標記）
-- [ ] 匯出顯示區間的 Pedal State Log（`.txt` + 設定 `.json`）
+### 1.2 vJoy Lifecycle & Axis Output
+- [ ] **vJoy Acquire / Relinquish**: Move `AcquireVJD()` / `RelinquishVJD()` out of `UIFunction/SettingSection_System.xaml.cs` and `DIYFFBPedal.cs` (`wpfHandle.PedalSettingsSection._joystick`) into a standalone service so toggling `vjoyOutput` / `vjoyOrder` via `POST /api/system/settings` takes effect immediately.
+- [ ] **vJoy axis updates**: Ensure vJoy axis writes remain active once `SerialTImer` and `BridgeSerialTimer` are extracted.
 
-### 4. Config 檔案進階管理
-（對應 `UIFunction/Listbox_PedalConfig.xaml`、`UICallback/btnCallbacks.cs`）
-- [ ] 刪除 Config 檔案（Delete）
-- [ ] 重新命名 Config 檔案（Rename）
-- [ ] 從踏板讀取目前設定（Read Config from Pedal）
-- [ ] 重設為預設設定（Reset to Default）
-- [ ] 匯入 / 匯出單一 Config JSON 檔案
-- [ ] Rudder Config 匯入 / 匯出
-- [ ] 舊版 Config 批次升級工具（對應 `ConfigUpdateWIndow.xaml`）
+### 1.3 `wpfHandle` Null-Safety & Shared Helper Relocation
+- [ ] **SimHub Actions null-safety**: `DIYFFBPedal.cs` calls `wpfHandle` without null checks in `ApplyProfile`, the 6 Profile Shortcut actions, and `Log Pedal State`. Guard or remove WPF calls.
+- [ ] **Decouple I/O error reporting**: `PluginCallback/PedalIoCallback.cs` writes directly to `wpfHandle.TextBox2.Text` on errors; redirect to plugin logging or a shared status buffer.
+- [ ] **Relocate `ServoLedIndicator`**: `PluginCallback/EffectPipelineEngine.cs` and `PluginCallback/WebApiServer.cs` reference `UIFunction.ServoLedIndicator`; move it into `PluginCallback/` or `VariablesStruct/`.
 
-### 5. Bridge 進階功能與韌體更新缺口
-（對應 `UICallback/btnCallbacks.cs`、`UIFunction/SettingSection_System.xaml`）
-- [ ] **Fanatec Vibration 切換**：讀寫 Bridge 的 Fanatec 震動開關（`FanatecVibrationToggle`）
-- [ ] **Bridge OTA 更新**：透過 Wi-Fi 更新 Bridge 韌體
-- [ ] **Bridge 進入 Bootloader 模式**
-- [ ] **Bridge Debug Log 列印**
-- [ ] **Bridge Joystick Flashing / Debug**
-- [ ] **USB 刷寫自訂本地韌體**：目前 `POST /api/firmware/usb/flash` 拒絕 `board == "CUSTOM_LOCAL"`，需支援上傳自訂 `.bin` 檔案刷寫
+### 1.4 Existing WebAPI Endpoints Still Dependent on `wpfHandle`
+- [ ] `POST /api/pedal/connect`: Extract `ConnectPedalSerial` / `DisconnectPedalSerial` from WPF (currently returns `409 Conflict` when `wpfHandle == null`).
+- [ ] `POST /api/bridge/connect`: Extract `ConnectBridgeSerial` / `DisconnectBridgeSerial` from WPF (currently returns `409 Conflict` when `wpfHandle == null`).
+- [ ] `GET /api/bridge/log` & `POST /api/bridge/log/clear`: Store Bridge serial logs in a headless ring buffer (e.g., in `CalculationVariables`) instead of reading `wpf.TextBox_serialMonitor_bridge`.
+- [ ] `GET /api/wireless/telemetry`: Move ESP-NOW delay / packet rate / jitter tracking out of `DIYFFBPedalControlUI.UpdateRudderLatency` into a background service (and remove the `Tab_Rudder.IsSelected` gate).
+- [ ] `GET /api/wireless/spectrum` & `POST /api/wireless/scan`: Move Wi-Fi spectrum snapshot storage and `SendWifiChannelCommand` out of `DIYFFBPedalControlUI`.
+- [ ] `POST /api/rudder/toggle` & `POST /api/rudder`: Move `RudderActions()` (2/3-pedal detection, sending rudder config, restoring original pedal configs on disable) and `RudderParameterLiveUpdate()` into a headless service.
+- [ ] `GetThemeAccentHex()`: Remove dependency on `System.Windows.Application.Current` or replace with a settings-based accent color fallback.
 
-### 6. Script Pipeline 輔助工具
-（對應 `UIFunction/EffectPipelinePlotWindow.cs`、`EffectTestWindow.cs`、`AskAiScriptWindow.cs`）
-- [ ] 即時效果波形繪圖（Effect Pipeline Plot）
-- [ ] 內建測試情境模擬器（`EffectTestScenarios` 連續模擬測試，目前 `/api/scripts/test` 僅為單次靜態求值）
-- [ ] AI 產生腳本輔助（Ask AI Script）
+---
 
-### 7. 外掛系統與線上功能
-- [ ] **WebServer 自身設定**：Port、Localhost Only、mDNS Hostname、啟用/停用開關（移除 WPF 後需能由 WebUI 或獨立設定頁修改）
-- [ ] **外掛自動更新檢查與安裝**（對應 `PluginUpdaterWindow.xaml`、`UpdateSettingWindow.xaml`）
-- [ ] **線上 Profile 瀏覽、預覽與下載**（對應 `OnlineProfile.xaml`）
-- [ ] **多語系語言包下載與切換**（對應 `LanguageDownloadWindow.xaml`）
+## 2. Missing Features in WebAPI / WebUI
+
+### 2.1 Pedal Dynamics & Advanced ABS Parameters
+- [ ] **Soft Endstop dynamics** (mirrors `UIFunction/GeneralSetting_Dynamics.xaml`)
+  - `endstopTravelRange_mm_u8` (Soft endstop travel, 0–10 mm)
+  - `endstopStiffness_kg_mm_u8` (Soft endstop stiffness, 10–200 kg/mm)
+- [ ] **ABS/TC test & force-threshold simulation** (mirrors `UIFunction/EffectsTab_ABS.xaml`)
+  - `Test ABS/TC` live vibration test toggle
+  - `Simulate_ABS_trigger` (ABS above force threshold) and `Simulate_ABS_value`
+
+### 2.2 Servo Modbus Register Management
+(Mirrors `UIFunction/ServoRegisterWindow.xaml.cs`, `UICallback/ServoCallbacks.cs`)
+- [ ] Read / batch-read servo Modbus registers
+- [ ] Write / batch-write servo Modbus registers
+- [ ] Apply recommended parameter presets (e.g., Smooth / Standard)
+- [ ] Flash parameters to servo EEPROM (`FlashToServo`)
+- [ ] Clear servo alarms (`ClearServoAlarms`)
+- [ ] Reset servo to factory defaults (`ResetToFactory`)
+- [ ] Import / export servo parameter sets
+
+### 2.3 Live Telemetry Plotter (Extended State Oscilloscope)
+(Mirrors `UIFunction/LivePlot_ExtendedState.xaml`)
+- [ ] Stream Extended State telemetry via WebSocket or dedicated endpoint (servo current, velocity, target position, raw/filtered force, bus voltage, regen power, etc.)
+- [ ] WebUI live oscilloscope view (signal selector, zoom/pan, Latency Check & Power presets with trigger markers)
+- [ ] Export displayed time window in pedal state log format (`.txt` + config `.json`)
+
+### 2.4 Advanced Config File Management
+(Mirrors `UIFunction/Listbox_PedalConfig.xaml`, `UICallback/btnCallbacks.cs`)
+- [ ] Delete config file
+- [ ] Rename config file
+- [ ] Read current config from pedal (`ReadConfigFromPedal`)
+- [ ] Reset active config to defaults (`Reset to Default`)
+- [ ] Import / export individual pedal config JSON files
+- [ ] Import / export rudder config files
+- [ ] Batch legacy config upgrade tool (mirrors `ConfigUpdateWIndow.xaml`)
+
+### 2.5 Bridge Advanced Features & Firmware Flashing Gaps
+(Mirrors `UICallback/btnCallbacks.cs`, `UIFunction/SettingSection_System.xaml`)
+- [ ] **Fanatec Vibration toggle**: Read/write Bridge Fanatec vibration setting (`FanatecVibrationToggle`)
+- [ ] **Bridge OTA update**: Update Bridge firmware over Wi-Fi
+- [ ] **Bridge bootloader mode**: Reboot Bridge into download/bootloader mode
+- [ ] **Bridge debug log print**: Trigger Bridge debug info printout
+- [ ] **Bridge joystick flashing & debug**
+- [ ] **Custom local USB firmware flashing**: `POST /api/firmware/usb/flash` currently rejects `board == "CUSTOM_LOCAL"`; add support for uploading custom `.bin` files
+
+### 2.6 Script Pipeline Helper Tools
+(Mirrors `UIFunction/EffectPipelinePlotWindow.cs`, `EffectTestWindow.cs`, `AskAiScriptWindow.cs`)
+- [ ] Real-time effect pipeline waveform plot
+- [ ] Built-in test scenario simulator (`EffectTestScenarios` continuous simulation; `/api/scripts/test` currently only performs a single static evaluation)
+- [ ] AI script generation helper (`AskAiScriptWindow`)
+
+### 2.7 Plugin System & Online Features
+- [ ] **WebServer configuration**: Port, Localhost-only toggle, mDNS hostname, enable/disable toggle (needed in WebUI or standalone config once WPF is removed)
+- [ ] **Plugin self-updater & update settings** (mirrors `PluginUpdaterWindow.xaml`, `UpdateSettingWindow.xaml`)
+- [ ] **Online Profiles browser, preview & download** (mirrors `OnlineProfile.xaml`)
+- [ ] **Language pack download & localization switching** (mirrors `LanguageDownloadWindow.xaml`)
