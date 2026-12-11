@@ -1046,7 +1046,7 @@ namespace DiyFfbPedal
                                 // print all non identified structs to serial monitor
                                 // If non known array datatype was received, assume a text message was received and print it
                                 // only print debug messages when debug mode is active as it degrades performance
-                            if (_serial_monitor_window != null)
+                            if (_serial_monitor_window != null || (Plugin._calculations != null && Plugin._calculations.WebSerialLogEnabled))
                             {
                                 // Create a list to hold filtered elements
                                 List<byte> filteredList = new List<byte>();
@@ -1086,6 +1086,7 @@ namespace DiyFfbPedal
 
                                     if (resultString.Length > 3)
                                     {
+                                        bool autoClean = Plugin.Settings != null && Plugin.Settings.Serial_auto_clean;
                                         string str_chk = resultString.Substring(0, 3);
                                         if (String.Equals(str_chk, "[L]"))
                                         {
@@ -1096,6 +1097,10 @@ namespace DiyFfbPedal
                                             if (_serial_monitor_window != null)
                                             {
                                                 _serial_monitor_window.TextBox_SerialMonitor.Text += temp + "\n";
+                                            }
+                                            if (Plugin._calculations != null && Plugin._calculations.WebSerialLogEnabled)
+                                            {
+                                                Plugin._calculations.AppendPedalSerialLog(temp + "\n", autoClean);
                                             }
                                             TextBox_serialMonitor_bridge.ScrollToEnd();
 
@@ -1109,6 +1114,10 @@ namespace DiyFfbPedal
                                             if (_serial_monitor_window != null)
                                             {
                                                 _serial_monitor_window.TextBox_SerialMonitor.Text += resultString + "\n";
+                                            }
+                                            if (Plugin._calculations != null && Plugin._calculations.WebSerialLogEnabled)
+                                            {
+                                                Plugin._calculations.AppendPedalSerialLog(resultString + "\n", autoClean);
                                             }
                                             TextBox_serialMonitor_bridge.ScrollToEnd();
                                         }

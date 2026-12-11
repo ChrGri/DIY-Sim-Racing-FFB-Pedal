@@ -33,32 +33,38 @@
     }
     * { box-sizing: border-box; }
     html {
-      overflow-y: auto;
+      height: 100%;
+      overflow: hidden;
     }
     body {
       margin: 0;
-      min-height: 100vh;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
       background: var(--bg);
       color: var(--text);
       line-height: 1.45;
     }
     header {
+      flex-shrink: 0;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 14px 20px;
+      justify-content: center;
+      gap: 12px 24px;
+      padding: 14px max(18px, calc((100% - 1244px) / 2));
       background: var(--panel);
       border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
       z-index: 20;
     }
     .brand {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
+      justify-content: center;
       gap: 10px;
       font-weight: 700;
       font-size: 1.05rem;
@@ -83,11 +89,15 @@
     .dot.ok { background: var(--accent-2); }
     .dot.warn { background: var(--warn); }
     nav {
+      flex-shrink: 0;
       display: flex;
+      justify-content: center;
+      justify-content: safe center;
       gap: 8px;
-      padding: 10px 20px 0;
+      padding: 10px max(18px, calc((100% - 1244px) / 2)) 0;
       border-bottom: 1px solid var(--border);
       background: var(--panel);
+      overflow-x: auto;
     }
     nav button {
       background: transparent;
@@ -98,17 +108,33 @@
       font-size: 0.92rem;
       font-weight: 600;
       border-bottom: 2px solid transparent;
+      white-space: nowrap;
     }
     nav button.active {
       color: var(--text);
       border-bottom-color: var(--accent);
     }
     main {
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 18px 18px 36px;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
     }
-    .tab { display: none; }
+    main > .notice {
+      flex-shrink: 0;
+      width: calc(100% - 36px);
+      max-width: 1244px;
+      margin: 14px auto 0;
+    }
+    .tab {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 18px max(18px, calc((100% - 1244px) / 2)) 36px;
+    }
     .tab.active { display: block; }
     .grid-4 {
       display: grid;
@@ -412,11 +438,16 @@
       border-bottom: 1px solid var(--border);
     }
     .modal-subnav {
+      flex-shrink: 0;
       display: flex;
+      flex-wrap: nowrap;
       gap: 8px;
       padding: 8px 16px 0;
       background: var(--panel);
       border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
     }
     .modal-subnav button {
       background: transparent;
@@ -427,6 +458,8 @@
       font-size: 0.88rem;
       font-weight: 600;
       border-bottom: 2px solid transparent;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .modal-subnav button.active {
       color: var(--text);
@@ -451,11 +484,14 @@
     }
     .subnav {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       gap: 6px;
       margin-bottom: 14px;
       border-bottom: 1px solid var(--border);
       padding-bottom: 2px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
     }
     .subnav button {
       background: transparent;
@@ -466,6 +502,8 @@
       font-size: 0.88rem;
       font-weight: 600;
       border-bottom: 2px solid transparent;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .subnav button.active {
       color: var(--text);
@@ -689,45 +727,65 @@
 
       <!-- RUDDER PANE 1: CURVES -->
       <div id="rpane-curves" class="sys-pane active">
+        <div class="card">
+          <h3>
+            <span>Rudder Force vs. Travel (Bilateral)</span>
+            <span class="badge" id="rForceProfileBadge">Linear</span>
+          </h3>
+          <canvas id="rForceCanvas" width="960" height="220"></canvas>
+          <div class="grid-4" style="gap:8px;margin-top:10px;">
+            <label style="font-size:0.82rem;color:var(--muted);">Min Force (kg)
+              <input id="rMinForce" type="number" step="0.5" min="0" max="200" style="width:100%;margin-top:3px;" />
+            </label>
+            <label style="font-size:0.82rem;color:var(--muted);">Max Force (kg)
+              <input id="rMaxForce" type="number" step="0.5" min="1" max="200" style="width:100%;margin-top:3px;" />
+            </label>
+            <label style="font-size:0.82rem;color:var(--muted);">Min Travel (%)
+              <input id="rMinTravel" type="number" step="1" min="0" max="99" style="width:100%;margin-top:3px;" />
+            </label>
+            <label style="font-size:0.82rem;color:var(--muted);">Max Travel (%)
+              <input id="rMaxTravel" type="number" step="1" min="1" max="100" style="width:100%;margin-top:3px;" />
+            </label>
+          </div>
+        </div>
+
         <div class="grid-2">
           <div class="card">
             <h3>
-              <span>Rudder Force vs. Travel (Bilateral)</span>
-              <span class="badge" id="rForceProfileBadge">Linear</span>
+              <span>Yaw Mapping (50% - 100%) <span class="badge" style="color:var(--accent-2);margin-left:4px;">SYMMETRICAL</span></span>
+              <span class="row" style="gap:6px;">
+                <span class="badge" id="rYawCountBadge">6 / 11</span>
+                <button id="btnRYawAdd" class="btn secondary" style="padding:4px 8px;font-size:0.78rem;">+ Add</button>
+                <button id="btnRYawRem" class="btn secondary" style="padding:4px 8px;font-size:0.78rem;">- Remove</button>
+              </span>
             </h3>
-            <canvas id="rForceCanvas" width="520" height="240"></canvas>
-            <div class="grid-2" style="gap:8px;margin-top:10px;">
-              <label style="font-size:0.82rem;color:var(--muted);">Min Force (kg)
-                <input id="rMinForce" type="number" step="0.5" min="0" max="200" style="width:100%;margin-top:3px;" />
-              </label>
-              <label style="font-size:0.82rem;color:var(--muted);">Max Force (kg)
-                <input id="rMaxForce" type="number" step="0.5" min="1" max="200" style="width:100%;margin-top:3px;" />
-              </label>
-              <label style="font-size:0.82rem;color:var(--muted);">Min Travel (%)
-                <input id="rMinTravel" type="number" step="1" min="0" max="99" style="width:100%;margin-top:3px;" />
-              </label>
-              <label style="font-size:0.82rem;color:var(--muted);">Max Travel (%)
-                <input id="rMaxTravel" type="number" step="1" min="1" max="100" style="width:100%;margin-top:3px;" />
-              </label>
+            <div style="font-size:0.78rem;color:var(--muted);margin:-6px 0 8px;">Drag points · Select + Add to add · Right-click to delete (2–11 pts)</div>
+            <canvas id="rYawCanvas" width="520" height="240"></canvas>
+            <div class="row" style="margin-top:10px;justify-content:center;gap:8px;">
+              <button type="button" class="btn secondary r-joy-preset-btn" data-target="yaw" data-preset="linear" style="flex:1;max-width:110px;padding:5px 10px;font-size:0.8rem;">Linear</button>
+              <button type="button" class="btn secondary r-joy-preset-btn" data-target="yaw" data-preset="scurve" style="flex:1;max-width:110px;padding:5px 10px;font-size:0.8rem;">S-Curve</button>
+              <button type="button" class="btn secondary r-joy-preset-btn" data-target="yaw" data-preset="expo" style="flex:1;max-width:110px;padding:5px 10px;font-size:0.8rem;">Expo</button>
+              <button type="button" class="btn secondary r-joy-preset-btn" data-target="yaw" data-preset="log" style="flex:1;max-width:110px;padding:5px 10px;font-size:0.8rem;">Log</button>
             </div>
           </div>
 
           <div class="card">
             <h3>
-              <span>Rudder Joystick Mapping</span>
+              <span>Toe Brake Mapping (0% - 100%) <span class="badge" style="color:var(--warn);margin-left:4px;">UNIPOLAR</span></span>
               <span class="row" style="gap:6px;">
-                <select id="rJoyMapType" style="font-size:0.78rem;padding:4px 8px;">
-                  <option value="std">Standard</option>
-                  <option value="yaw">Yaw (50-100%)</option>
-                  <option value="toe">Toe Brake</option>
-                </select>
-                <span class="badge" id="rJoyCountBadge">6 / 11</span>
-                <button id="btnRJoyAdd" class="btn secondary" style="padding:4px 8px;font-size:0.78rem;">+ Add</button>
-                <button id="btnRJoyRem" class="btn secondary" style="padding:4px 8px;font-size:0.78rem;">- Remove</button>
+                <span class="badge" id="rToeCountBadge">6 / 11</span>
+                <button id="btnRToeAdd" class="btn secondary" style="padding:4px 8px;font-size:0.78rem;">+ Add</button>
+                <button id="btnRToeRem" class="btn secondary" style="padding:4px 8px;font-size:0.78rem;">- Remove</button>
               </span>
             </h3>
-            <canvas id="rJoyCanvas" width="520" height="240"></canvas>
-            <div style="font-size:0.78rem;color:var(--muted);margin-top:8px;">Drag points · Tap area to add · Tap point + Remove (2–11 pts)</div>
+            <div style="font-size:0.78rem;color:var(--muted);margin:-6px 0 8px;">Drag points · Select + Add to add · Right-click to delete (2–11 pts)</div>
+            <canvas id="rToeCanvas" width="520" height="240"></canvas>
+            <div class="row" style="margin-top:10px;justify-content:center;gap:8px;">
+              <button type="button" class="btn secondary r-joy-preset-btn" data-target="toe" data-preset="linear" style="flex:1;max-width:110px;padding:5px 10px;font-size:0.8rem;">Linear</button>
+              <button type="button" class="btn secondary r-joy-preset-btn" data-target="toe" data-preset="scurve" style="flex:1;max-width:110px;padding:5px 10px;font-size:0.8rem;">S-Curve</button>
+              <button type="button" class="btn secondary r-joy-preset-btn" data-target="toe" data-preset="expo" style="flex:1;max-width:110px;padding:5px 10px;font-size:0.8rem;">Expo</button>
+              <button type="button" class="btn secondary r-joy-preset-btn" data-target="toe" data-preset="log" style="flex:1;max-width:110px;padding:5px 10px;font-size:0.8rem;">Log</button>
+            </div>
           </div>
         </div>
       </div>
@@ -1207,7 +1265,7 @@
                   <button id="btnCurveRemove" class="btn secondary" style="padding:4px 10px;font-size:0.78rem;">- Remove</button>
                 </span>
               </h3>
-              <div id="curveHint" style="font-size:0.78rem;color:var(--muted);margin:-6px 0 8px;">Drag inner points · Endpoints locked · Tap area to add · Double-tap / right-click to delete (2–11 pts)</div>
+              <div id="curveHint" style="font-size:0.78rem;color:var(--muted);margin:-6px 0 8px;">Drag inner points · Endpoints locked · Select + Add Point to add · Double-tap / right-click to delete (2–11 pts)</div>
               <canvas id="curveCanvas" width="520" height="280"></canvas>
               <div class="row" style="margin-top:10px;justify-content:center;gap:8px;">
                 <button type="button" class="btn secondary curve-preset-btn" data-preset="linear" style="flex:1;max-width:110px;padding:5px 10px;font-size:0.8rem;">Linear</button>
@@ -1226,7 +1284,7 @@
                   <button id="btnJoyRemove" class="btn secondary" style="padding:4px 10px;font-size:0.78rem;">- Remove</button>
                 </span>
               </h3>
-              <div style="font-size:0.78rem;color:var(--muted);margin:-6px 0 8px;">Drag points (endpoints slide on X) · Tap area to add · Double-tap / right-click to delete (2–11 pts)</div>
+              <div style="font-size:0.78rem;color:var(--muted);margin:-6px 0 8px;">Drag points (endpoints slide on X) · Select + Add Point to add · Double-tap / right-click to delete (2–11 pts)</div>
               <canvas id="joyCanvas" width="520" height="280"></canvas>
               <div class="row" style="margin-top:10px;justify-content:center;gap:8px;">
                 <button type="button" class="btn secondary joy-preset-btn" data-preset="linear" style="flex:1;max-width:110px;padding:5px 10px;font-size:0.8rem;">Linear</button>
@@ -1811,6 +1869,19 @@
       let sendTimer = null;
       let draggingIdx = -1;
       let selectedIdx = -1;
+      let curveAddMode = false;
+      let joyAddMode = false;
+      function syncAddModeBtn(btnId, canvasId, active) {
+        const btn = document.getElementById(btnId);
+        const canvas = document.getElementById(canvasId);
+        if (btn) {
+          btn.classList.toggle("secondary", !active);
+          btn.setAttribute("aria-pressed", active ? "true" : "false");
+        }
+        if (canvas) {
+          canvas.style.cursor = active ? "crosshair" : "default";
+        }
+      }
       let lastTapIdx = -1;
       let lastTapTime = 0;
       let ws = null;
@@ -1839,16 +1910,25 @@
           } else if (btn.dataset.tab === "system") {
             loadActiveSystemPane();
           } else if (btn.dataset.tab === "rudder") {
-            if (rudderData) { drawRudderForceCurve(); drawRudderJoyCurve(); }
+            if (rudderData) { drawRudderForceCurve(); drawRudderJoyCurves(); }
             loadRudder();
           }
           updateBridgeLogPolling();
         });
       });
 
-      // Build Dashboard Pedal Cards
+      document.querySelectorAll(".subnav, .modal-subnav").forEach(el => {
+        el.addEventListener("wheel", (e) => {
+          if (el.scrollWidth > el.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+            e.preventDefault();
+            el.scrollLeft += e.deltaY;
+          }
+        }, { passive: false });
+      });
+
+      // Build Dashboard Pedal Cards (Brake, Throttle, Clutch)
       const cardsWrap = document.getElementById("pedalCards");
-      for (let i = 0; i < 3; i++) {
+      for (const i of [1, 2, 0]) {
         const card = document.createElement("div");
         card.className = "card";
         card.innerHTML = `
@@ -3459,6 +3539,8 @@
         if (!currentConfig || !currentConfig.curve) return;
         const count = Math.max(2, Math.min(11, currentConfig.curve.count || 6));
         document.getElementById("curveCountBadge").textContent = count + " / 11 pts";
+        if (count >= 11 && curveAddMode) curveAddMode = false;
+        syncAddModeBtn("btnCurveAdd", "curveCanvas", curveAddMode);
         document.getElementById("btnCurveAdd").disabled = count >= 11;
         document.getElementById("btnCurveRemove").disabled = count <= 2;
         const tArr = currentConfig.curve.travel;
@@ -3576,16 +3658,9 @@
       document.getElementById("btnCurveAdd").addEventListener("click", () => {
         if (!currentConfig || !currentConfig.curve) return;
         const count = Math.max(2, Math.min(11, currentConfig.curve.count || 6));
-        let bestGap = -1, midT = 50, midF = 50;
-        for (let i = 0; i < count - 1; i++) {
-          const gap = currentConfig.curve.travel[i + 1] - currentConfig.curve.travel[i];
-          if (gap > bestGap) {
-            bestGap = gap;
-            midT = Math.round((currentConfig.curve.travel[i] + currentConfig.curve.travel[i + 1]) / 2);
-            midF = Math.round((currentConfig.curve.force[i] + currentConfig.curve.force[i + 1]) / 2);
-          }
-        }
-        insertCurvePoint(midT, midF);
+        if (count >= 11) { curveAddMode = false; syncAddModeBtn("btnCurveAdd", "curveCanvas", false); return; }
+        curveAddMode = !curveAddMode;
+        syncAddModeBtn("btnCurveAdd", "curveCanvas", curveAddMode);
       });
 
       document.getElementById("btnCurveRemove").addEventListener("click", () => {
@@ -3653,13 +3728,16 @@
           selectedIdx = best;
           draggingIdx = best;
           drawCurve();
-        } else if (pos.x >= PAD && pos.x <= curveCanvas.width - PAD && pos.y >= PAD && pos.y <= curveCanvas.height - PAD) {
+        } else if (curveAddMode && pos.x >= PAD && pos.x <= curveCanvas.width - PAD && pos.y >= PAD && pos.y <= curveCanvas.height - PAD) {
           const val = canvasToCurve(pos.x, pos.y);
           const inserted = insertCurvePoint(val.travel, val.force);
           if (inserted > 0 && inserted < (currentConfig.curve.count - 1)) {
             selectedIdx = inserted;
             draggingIdx = inserted;
           }
+        } else {
+          selectedIdx = -1;
+          drawCurve();
         }
       }
 
@@ -3755,6 +3833,8 @@
         const jm = currentConfig.joystickMapping;
         const count = Math.max(2, Math.min(11, jm.count || 6));
         document.getElementById("joyCountBadge").textContent = count + " / 11 pts";
+        if (count >= 11 && joyAddMode) joyAddMode = false;
+        syncAddModeBtn("btnJoyAdd", "joyCanvas", joyAddMode);
         document.getElementById("btnJoyAdd").disabled = count >= 11;
         document.getElementById("btnJoyRemove").disabled = count <= 2;
 
@@ -3854,18 +3934,10 @@
 
       document.getElementById("btnJoyAdd").addEventListener("click", () => {
         if (!currentConfig || !currentConfig.joystickMapping) return;
-        const jm = currentConfig.joystickMapping;
-        const count = Math.max(2, Math.min(11, jm.count || 6));
-        let bestGap = -1, midX = 50, midY = 50;
-        for (let i = 0; i < count - 1; i++) {
-          const gap = jm.orig[i + 1] - jm.orig[i];
-          if (gap > bestGap) {
-            bestGap = gap;
-            midX = Math.round((jm.orig[i] + jm.orig[i + 1]) / 2);
-            midY = Math.round((jm.mapped[i] + jm.mapped[i + 1]) / 2);
-          }
-        }
-        insertJoyPoint(midX, midY);
+        const count = Math.max(2, Math.min(11, currentConfig.joystickMapping.count || 6));
+        if (count >= 11) { joyAddMode = false; syncAddModeBtn("btnJoyAdd", "joyCanvas", false); return; }
+        joyAddMode = !joyAddMode;
+        syncAddModeBtn("btnJoyAdd", "joyCanvas", joyAddMode);
       });
 
       document.getElementById("btnJoyRemove").addEventListener("click", () => {
@@ -3911,13 +3983,16 @@
           joySelectedIdx = best;
           joyDraggingIdx = best;
           drawJoyCurve();
-        } else if (pos.x >= PAD && pos.x <= joyCanvas.width - PAD && pos.y >= PAD && pos.y <= joyCanvas.height - PAD) {
+        } else if (joyAddMode && pos.x >= PAD && pos.x <= joyCanvas.width - PAD && pos.y >= PAD && pos.y <= joyCanvas.height - PAD) {
           const val = canvasToJoy(pos.x, pos.y);
           const inserted = insertJoyPoint(val.orig, val.mapped);
           if (inserted >= 0) {
             joySelectedIdx = inserted;
             joyDraggingIdx = inserted;
           }
+        } else {
+          joySelectedIdx = -1;
+          drawJoyCurve();
         }
       }
 
@@ -4471,7 +4546,10 @@
       // ============================================================
       let rudderData = null;
       let rForceSelIdx = -1;
-      let rJoySelIdx = -1;
+      let rYawSelIdx = -1;
+      let rToeSelIdx = -1;
+      let rYawAddMode = false;
+      let rToeAddMode = false;
 
       document.querySelectorAll("#rudderSubnav button").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -4479,17 +4557,22 @@
           document.querySelectorAll("#tab-rudder .sys-pane").forEach(p => p.classList.remove("active"));
           btn.classList.add("active");
           document.getElementById("rpane-" + btn.dataset.rpane).classList.add("active");
-          if (btn.dataset.rpane === "curves") { drawRudderForceCurve(); drawRudderJoyCurve(); }
+          if (btn.dataset.rpane === "curves") { drawRudderForceCurve(); drawRudderJoyCurves(); }
         });
       });
 
-      function getRudderJoyTarget() {
-        const t = document.getElementById("rJoyMapType").value;
-        if (!rudderData || !rudderData.joystick) return { countKey: "count", origKey: "orig", mapKey: "mapped", minX: 0 };
-        if (t === "yaw") return { countKey: "yawCount", origKey: "yawOrig", mapKey: "yawMapped", minX: 50 };
-        if (t === "toe") return { countKey: "toeCount", origKey: "toeOrig", mapKey: "toeMapped", minX: 0 };
-        return { countKey: "count", origKey: "orig", mapKey: "mapped", minX: 0 };
-      }
+      const RUDDER_JOY_META = {
+        yaw: {
+          canvasId: "rYawCanvas", badgeId: "rYawCountBadge", btnAddId: "btnRYawAdd", btnRemId: "btnRYawRem",
+          countKey: "yawCount", origKey: "yawOrig", mapKey: "yawMapped", minX: 50,
+          leftLabel: "50% (CTR)", rightLabel: "100% (FULL)"
+        },
+        toe: {
+          canvasId: "rToeCanvas", badgeId: "rToeCountBadge", btnAddId: "btnRToeAdd", btnRemId: "btnRToeRem",
+          countKey: "toeCount", origKey: "toeOrig", mapKey: "toeMapped", minX: 0,
+          leftLabel: "0% (RELEASE)", rightLabel: "100% (FULL)"
+        }
+      };
 
       function drawRudderForceCurve() {
         const canvas = document.getElementById("rForceCanvas");
@@ -4585,14 +4668,23 @@
         }
       }
 
-      function drawRudderJoyCurve() {
-        const canvas = document.getElementById("rJoyCanvas");
+      function drawRudderJoyCurveFor(targetKey) {
+        const meta = RUDDER_JOY_META[targetKey];
+        const canvas = document.getElementById(meta.canvasId);
         if (!canvas || !rudderData || !rudderData.joystick) return;
-        const meta = getRudderJoyTarget();
         const j = rudderData.joystick;
-        const cnt = j[meta.countKey] || 6;
+        const cnt = Math.max(2, Math.min(11, j[meta.countKey] || 6));
         const xs = j[meta.origKey], ys = j[meta.mapKey];
-        document.getElementById("rJoyCountBadge").textContent = `${cnt} / 11`;
+        const selIdx = targetKey === "yaw" ? rYawSelIdx : rToeSelIdx;
+        let addMode = targetKey === "yaw" ? rYawAddMode : rToeAddMode;
+        if (cnt >= 11 && addMode) {
+          if (targetKey === "yaw") rYawAddMode = false; else rToeAddMode = false;
+          addMode = false;
+        }
+        syncAddModeBtn(meta.btnAddId, meta.canvasId, addMode);
+        document.getElementById(meta.btnAddId).disabled = cnt >= 11;
+        document.getElementById(meta.btnRemId).disabled = cnt <= 2;
+        document.getElementById(meta.badgeId).textContent = `${cnt} / 11`;
 
         const ctx = canvas.getContext("2d");
         const w = canvas.width, h = canvas.height;
@@ -4610,6 +4702,14 @@
           ctx.beginPath(); ctx.moveTo(pad.l, gy); ctx.lineTo(w - pad.r, gy); ctx.stroke();
           ctx.beginPath(); ctx.moveTo(gx, pad.t); ctx.lineTo(gx, h - pad.b); ctx.stroke();
         }
+
+        ctx.fillStyle = "#abb4be";
+        ctx.font = "11px sans-serif";
+        ctx.fillText(meta.leftLabel, pad.l, h - 10);
+        const rightW = ctx.measureText(meta.rightLabel).width;
+        ctx.fillText(meta.rightLabel, w - pad.r - rightW, h - 10);
+        ctx.fillText("100%", 4, pad.t + 8);
+        ctx.fillText("0%", 12, h - pad.b);
 
         const toPx = (x, y) => [pad.l + ((x - meta.minX) / (100 - meta.minX)) * pw, h - pad.b - (y / 100) * ph];
         const sx = [], sy = [];
@@ -4648,8 +4748,8 @@
         for (let i = 0; i < cnt; i++) {
           const [px, py] = toPx(xs[i], ys[i]);
           ctx.beginPath();
-          ctx.arc(px, py, i === rJoySelIdx ? 7 : 5, 0, Math.PI * 2);
-          ctx.fillStyle = i === rJoySelIdx ? "#fbbf24" : "#4cd137";
+          ctx.arc(px, py, i === selIdx ? 7 : 5, 0, Math.PI * 2);
+          ctx.fillStyle = i === selIdx ? "#fbbf24" : "#4cd137";
           ctx.fill();
           ctx.strokeStyle = "#141414";
           ctx.lineWidth = 1.5;
@@ -4657,7 +4757,12 @@
         }
       }
 
-      function attachRudderCanvasEvents(canvasId, getModel, setSel, onRedraw) {
+      function drawRudderJoyCurves() {
+        drawRudderJoyCurveFor("yaw");
+        drawRudderJoyCurveFor("toe");
+      }
+
+      function attachRudderCanvasEvents(canvasId, getModel, setSel, isAddMode, onRedraw) {
         const canvas = document.getElementById(canvasId);
         if (!canvas) return;
         const pad = { l: 38, r: 16, t: 16, b: 28 };
@@ -4666,7 +4771,15 @@
           const rect = canvas.getBoundingClientRect();
           return [(ev.clientX - rect.left) * (canvas.width / rect.width), (ev.clientY - rect.top) * (canvas.height / rect.height)];
         };
+        const removeInnerPoint = (m, idx) => {
+          if (m.count <= 2 || idx <= 0 || idx >= m.count - 1) return;
+          for (let i = idx; i < m.count - 1; i++) { m.xs[i] = m.xs[i + 1]; m.ys[i] = m.ys[i + 1]; }
+          m.setCount(m.count - 1);
+          setSel(-1);
+          onRedraw();
+        };
         canvas.addEventListener("pointerdown", ev => {
+          if (ev.button === 2) return;
           const m = getModel();
           if (!m) return;
           const [cx, cy] = getCoords(ev);
@@ -4682,7 +4795,7 @@
             setSel(hit);
             canvas.setPointerCapture(ev.pointerId);
             onRedraw();
-          } else if (m.count < 11) {
+          } else if (isAddMode() && m.count < 11 && cx >= pad.l && cx <= canvas.width - pad.r && cy >= pad.t && cy <= canvas.height - pad.b) {
             const nx = Math.round(Math.max(m.minX, Math.min(100, m.minX + ((cx - pad.l) / pw) * (100 - m.minX))));
             const ny = Math.round(Math.max(0, Math.min(100, ((canvas.height - pad.b - cy) / ph) * 100)));
             const pts = [];
@@ -4695,6 +4808,9 @@
               setSel(pts.findIndex(p => p.x === nx));
               onRedraw();
             }
+          } else {
+            setSel(-1);
+            onRedraw();
           }
         });
         canvas.addEventListener("pointermove", ev => {
@@ -4712,46 +4828,98 @@
           onRedraw();
         });
         canvas.addEventListener("pointerup", () => { dragging = -1; });
+        canvas.addEventListener("contextmenu", ev => {
+          ev.preventDefault();
+          const m = getModel();
+          if (!m) return;
+          const [cx, cy] = getCoords(ev);
+          const pw = canvas.width - pad.l - pad.r, ph = canvas.height - pad.t - pad.b;
+          for (let i = 1; i < m.count - 1; i++) {
+            const px = pad.l + ((m.xs[i] - m.minX) / (100 - m.minX)) * pw;
+            const py = canvas.height - pad.b - (m.ys[i] / 100) * ph;
+            if (Math.hypot(cx - px, cy - py) <= 14) { removeInnerPoint(m, i); break; }
+          }
+        });
       }
 
-      attachRudderCanvasEvents("rJoyCanvas", () => {
-        if (!rudderData) return null;
-        const meta = getRudderJoyTarget();
-        return {
-          xs: rudderData.joystick[meta.origKey], ys: rudderData.joystick[meta.mapKey],
-          count: rudderData.joystick[meta.countKey], minX: meta.minX,
-          setCount: c => { rudderData.joystick[meta.countKey] = c; }
-        };
-      }, idx => { rJoySelIdx = idx; }, drawRudderJoyCurve);
+      function bindRudderJoyEditor(targetKey) {
+        const meta = RUDDER_JOY_META[targetKey];
+        attachRudderCanvasEvents(
+          meta.canvasId,
+          () => {
+            if (!rudderData || !rudderData.joystick) return null;
+            return {
+              xs: rudderData.joystick[meta.origKey], ys: rudderData.joystick[meta.mapKey],
+              count: rudderData.joystick[meta.countKey] || 6, minX: meta.minX,
+              setCount: c => { rudderData.joystick[meta.countKey] = c; }
+            };
+          },
+          idx => { if (targetKey === "yaw") rYawSelIdx = idx; else rToeSelIdx = idx; },
+          () => targetKey === "yaw" ? rYawAddMode : rToeAddMode,
+          () => drawRudderJoyCurveFor(targetKey)
+        );
+
+        document.getElementById(meta.btnAddId).addEventListener("click", () => {
+          if (!rudderData || !rudderData.joystick) return;
+          const c = rudderData.joystick[meta.countKey] || 6;
+          if (c >= 11) {
+            if (targetKey === "yaw") rYawAddMode = false; else rToeAddMode = false;
+            syncAddModeBtn(meta.btnAddId, meta.canvasId, false);
+            return;
+          }
+          const next = !(targetKey === "yaw" ? rYawAddMode : rToeAddMode);
+          if (targetKey === "yaw") rYawAddMode = next; else rToeAddMode = next;
+          syncAddModeBtn(meta.btnAddId, meta.canvasId, next);
+        });
+
+        document.getElementById(meta.btnRemId).addEventListener("click", () => {
+          if (!rudderData || !rudderData.joystick) return;
+          const j = rudderData.joystick, c = j[meta.countKey] || 6;
+          if (c <= 2) return;
+          const xs = j[meta.origKey], ys = j[meta.mapKey];
+          const selIdx = targetKey === "yaw" ? rYawSelIdx : rToeSelIdx;
+          const rm = (selIdx > 0 && selIdx < c - 1) ? selIdx : c - 2;
+          for (let i = rm; i < c - 1; i++) { xs[i] = xs[i + 1]; ys[i] = ys[i + 1]; }
+          j[meta.countKey] = c - 1;
+          if (targetKey === "yaw") rYawSelIdx = -1; else rToeSelIdx = -1;
+          drawRudderJoyCurveFor(targetKey);
+        });
+      }
+
+      bindRudderJoyEditor("yaw");
+      bindRudderJoyEditor("toe");
+
+      document.querySelectorAll(".r-joy-preset-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (!rudderData || !rudderData.joystick) return;
+          const targetKey = btn.dataset.target;
+          const meta = RUDDER_JOY_META[targetKey];
+          if (!meta) return;
+          const j = rudderData.joystick;
+          const xs = j[meta.origKey], ys = j[meta.mapKey];
+          const count = 6;
+          const minX = meta.minX, maxX = 100;
+          const preset = btn.dataset.preset;
+          for (let i = 0; i < count; i++) {
+            const t = i / (count - 1);
+            xs[i] = (i === 0) ? minX : (i === count - 1 ? maxX : Math.round(minX + (maxX - minX) * t));
+            if (i === 0) ys[i] = 0;
+            else if (i === count - 1) ys[i] = 100;
+            else if (preset === "scurve") ys[i] = Math.round(100 * (t * t * (3 - 2 * t)));
+            else if (preset === "expo") ys[i] = Math.round(100 * ((Math.pow(5.0, t) - 1.0) / 4.0));
+            else if (preset === "log") ys[i] = Math.round(100 * (Math.log(t * 6.0 + 1.0) / Math.log(7.0)));
+            else ys[i] = Math.round(100 * t);
+          }
+          for (let i = count; i < 11; i++) { xs[i] = 0; ys[i] = 0; }
+          j[meta.countKey] = count;
+          if (targetKey === "yaw") rYawSelIdx = -1; else rToeSelIdx = -1;
+          drawRudderJoyCurveFor(targetKey);
+        });
+      });
 
       ["rudderModeSelect", "rMinForce", "rDynCenterForce", "rDynCenterProfile", "rDynDeadzone", "rDynTrim"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.addEventListener("input", drawRudderForceCurve);
-      });
-      document.getElementById("rJoyMapType").addEventListener("change", () => { rJoySelIdx = -1; drawRudderJoyCurve(); });
-      document.getElementById("btnRJoyAdd").addEventListener("click", () => {
-        if (!rudderData) return;
-        const meta = getRudderJoyTarget(), j = rudderData.joystick, c = j[meta.countKey];
-        if (c >= 11) return;
-        const xs = j[meta.origKey], ys = j[meta.mapKey];
-        const nx = Math.min(99, Math.round((xs[c - 2] + xs[c - 1]) / 2));
-        const ny = Math.round((ys[c - 2] + ys[c - 1]) / 2);
-        const pts = [];
-        for (let i = 0; i < c; i++) pts.push({ x: xs[i], y: ys[i] });
-        if (pts.some(p => p.x === nx)) return;
-        pts.push({ x: nx, y: ny }); pts.sort((a, b) => a.x - b.x);
-        j[meta.countKey] = pts.length;
-        pts.forEach((p, idx) => { xs[idx] = p.x; ys[idx] = p.y; });
-        drawRudderJoyCurve();
-      });
-      document.getElementById("btnRJoyRem").addEventListener("click", () => {
-        if (!rudderData) return;
-        const meta = getRudderJoyTarget(), j = rudderData.joystick, c = j[meta.countKey];
-        if (c <= 2) return;
-        const xs = j[meta.origKey], ys = j[meta.mapKey];
-        const rm = (rJoySelIdx > 0 && rJoySelIdx < c - 1) ? rJoySelIdx : c - 2;
-        for (let i = rm; i < c - 1; i++) { xs[i] = xs[i + 1]; ys[i] = ys[i + 1]; }
-        j[meta.countKey] = c - 1; rJoySelIdx = -1; drawRudderJoyCurve();
       });
 
       function applyRudderUi(d) {
@@ -4804,7 +4972,7 @@
         document.getElementById("rEffWindEn").checked = !!eff.accWindForce;
 
         drawRudderForceCurve();
-        drawRudderJoyCurve();
+        drawRudderJoyCurves();
       }
 
       async function loadRudder() {
@@ -4897,7 +5065,7 @@
       document.querySelectorAll("#sysSubnav button").forEach(btn => {
         btn.addEventListener("click", () => {
           document.querySelectorAll("#sysSubnav button").forEach(b => b.classList.remove("active"));
-          document.querySelectorAll(".sys-pane").forEach(p => p.classList.remove("active"));
+          document.querySelectorAll("#tab-system .sys-pane").forEach(p => p.classList.remove("active"));
           btn.classList.add("active");
           activeSysPane = btn.dataset.syspane;
           document.getElementById("syspane-" + activeSysPane).classList.add("active");
@@ -5553,13 +5721,46 @@
         } catch { }
       }
 
+      let wifiScanPollTimer = null;
       document.getElementById("btnWifiScan").addEventListener("click", async () => {
-        document.getElementById("wifiScanStatus").textContent = "Scanning all 2.4 GHz channels (1-13)... please wait (~1s)...";
-        const res = await fetch("/api/wireless/scan", { method: "POST" });
-        if (res.ok) setTimeout(loadWifiSpectrum, 1200);
-        else {
-          const d = await res.json().catch(() => ({}));
-          document.getElementById("wifiScanStatus").textContent = d.error || "Scan failed";
+        if (wifiScanPollTimer) { clearInterval(wifiScanPollTimer); wifiScanPollTimer = null; }
+        const btn = document.getElementById("btnWifiScan");
+        const statusEl = document.getElementById("wifiScanStatus");
+        statusEl.textContent = "Scanning all 2.4 GHz channels (1-13)... please wait (~1s)...";
+        btn.disabled = true;
+        try {
+          const res = await fetch("/api/wireless/scan", { method: "POST" });
+          if (res.ok) {
+            let attempts = 0;
+            wifiScanPollTimer = setInterval(async () => {
+              attempts++;
+              try {
+                const sRes = await fetch("/api/wireless/spectrum");
+                if (sRes.ok) {
+                  const d = await sRes.json();
+                  renderWifiSpectrum(d);
+                  if ((d.statusText && d.statusText.startsWith("Scan complete")) || attempts >= 20) {
+                    clearInterval(wifiScanPollTimer);
+                    wifiScanPollTimer = null;
+                    btn.disabled = false;
+                  }
+                }
+              } catch {
+                if (attempts >= 20) {
+                  clearInterval(wifiScanPollTimer);
+                  wifiScanPollTimer = null;
+                  btn.disabled = false;
+                }
+              }
+            }, 500);
+          } else {
+            const d = await res.json().catch(() => ({}));
+            statusEl.textContent = d.error || "Scan failed";
+            btn.disabled = false;
+          }
+        } catch {
+          statusEl.textContent = "Network error during scan";
+          btn.disabled = false;
         }
       });
 

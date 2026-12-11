@@ -1818,7 +1818,12 @@ namespace DiyFfbPedal
 
             DAP_action_st tmp = default(DAP_action_st);
             tmp.payloadPedalAction_.system_action_u8 = (byte)PedalSystemAction.PRINT_PEDAL_INFO;
-            _plugin.SendPedalAction(tmp, (byte)pedal);
+            bool sent = _plugin.SendPedalAction(tmp, (byte)pedal);
+            if (!sent)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { ok = false, error = PedalNames[pedal] + " pedal is not connected" }).ConfigureAwait(false);
+                return;
+            }
 
             await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, pedal = pedal, pedalName = PedalNames[pedal] }).ConfigureAwait(false);
         }
@@ -3609,10 +3614,29 @@ namespace DiyFfbPedal
                 await WriteJsonResponseAsync(stream, 503, "Service Unavailable", new { error = "Open DIY FFB Pedal in SimHub once to enable spectrum scan." }).ConfigureAwait(false);
                 return;
             }
+            bool bridgeConnected = (_plugin.BridgeHidService != null && _plugin.BridgeHidService.IsConnected)
+                || (_plugin.ESPsync_serialPort != null && _plugin.ESPsync_serialPort.IsOpen);
+            if (!bridgeConnected)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Bridge is not connected (HID or Serial)." }).ConfigureAwait(false);
+                return;
+            }
+
+            TaskCompletionSource<bool> tcs = new TaskCompletionSource<bool>();
             _ = wpf.Dispatcher.BeginInvoke(new Action(() =>
             {
-                try { wpf.SendWifiChannelCommand(Constants.WIFI_CH_CMD_SCAN_REQ); } catch { }
+                try
+                {
+                    if (wpf.tb_wifi_scan_status != null)
+                    {
+                        wpf.tb_wifi_scan_status.Text = "Scanning all 2.4 GHz channels (1-13)... please wait (~1s)...";
+                    }
+                    wpf.SendWifiChannelCommand(Constants.WIFI_CH_CMD_SCAN_REQ);
+                    tcs.TrySetResult(true);
+                }
+                catch (Exception ex) { tcs.TrySetException(ex); }
             }));
+            await tcs.Task.ConfigureAwait(false);
             await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true }).ConfigureAwait(false);
         }
 

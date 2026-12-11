@@ -788,6 +788,10 @@ namespace DiyFfbPedal
                                     }
                                     catch { }
                                 }
+                                if (Plugin._calculations != null && Plugin._calculations.WebSerialLogEnabled)
+                                {
+                                    Plugin._calculations.AppendPedalSerialLog(textContent + "\n", Plugin.Settings != null && Plugin.Settings.Serial_auto_clean);
+                                }
                             }
                         }
                     }
