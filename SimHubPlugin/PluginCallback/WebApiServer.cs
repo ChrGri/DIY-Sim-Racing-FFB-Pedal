@@ -247,8 +247,8 @@ namespace DiyFfbPedal
                             short_name = "Pedal Control Panel",
                             start_url = "/",
                             display = "standalone",
-                            background_color = "#0f1218",
-                            theme_color = "#171c26"
+                            background_color = "#252525",
+                            theme_color = "#1e1e1e"
                         }));
                         await WriteHttpResponseAsync(stream, 200, "OK", "application/manifest+json; charset=utf-8", manifestBytes).ConfigureAwait(false);
                         return;
@@ -4006,7 +4006,7 @@ namespace DiyFfbPedal
                     if (kin["b"] != null) { p.lengthPedal_b = ClampShort(kin["b"].Value<int>(), 1, 500); kinematicsModified = true; }
                     if (kin["cHorizontal"] != null) { p.lengthPedal_c_horizontal = ClampShort(kin["cHorizontal"].Value<int>(), -300, 500); kinematicsModified = true; }
                     if (kin["cVertical"] != null) { p.lengthPedal_c_vertical = ClampShort(kin["cVertical"].Value<int>(), -300, 500); kinematicsModified = true; }
-                    if (kin["d"] != null) { p.lengthPedal_d = ClampShort(kin["d"].Value<int>(), 1, 500); kinematicsModified = true; }
+                    if (kin["d"] != null) { p.lengthPedal_d = ClampShort(kin["d"].Value<int>(), 0, 500); kinematicsModified = true; }
                     if (kin["travel"] != null) { p.lengthPedal_travel = ClampShort(kin["travel"].Value<int>(), 1, 500); kinematicsModified = true; }
                 }
             }

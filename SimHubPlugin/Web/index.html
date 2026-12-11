@@ -7,28 +7,37 @@
   <meta name="apple-mobile-web-app-title" content="Pedal Control Panel" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#171c26" />
+  <meta name="theme-color" content="#1e1e1e" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <title>Pedal Control Panel</title>
   <style>
     :root {
-      --bg: #0f1218;
-      --panel: #171c26;
-      --panel-2: #1f2633;
-      --border: #2a3344;
-      --text: #e6edf7;
-      --muted: #8b9bb4;
+      --bg: #252525;
+      --panel: #1e1e1e;
+      --panel-2: #2a2a2a;
+      --panel-hover: #383838;
+      --panel-active: #4e4e4e;
+      --surface-deep: #141414;
+      --border: #333333;
+      --border-ctl: #444444;
+      --border-hover: #666666;
+      --text: #ffffff;
+      --muted: #abb4be;
       --accent: #3b82f6;
-      --accent-2: #22c55e;
+      --accent-2: #10b981;
       --warn: #f59e0b;
       --danger: #ef4444;
-      --clutch: #38bdf8;
-      --brake: #f87171;
-      --throttle: #4ade80;
+      --clutch: #33d1cc;
+      --brake: #e02424;
+      --throttle: #4cd137;
     }
     * { box-sizing: border-box; }
+    html {
+      overflow-y: auto;
+    }
     body {
       margin: 0;
+      min-height: 100vh;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
       background: var(--bg);
       color: var(--text);
@@ -97,7 +106,7 @@
     main {
       max-width: 1280px;
       margin: 0 auto;
-      padding: 18px;
+      padding: 18px 18px 36px;
     }
     .tab { display: none; }
     .tab.active { display: block; }
@@ -136,7 +145,7 @@
       align-items: center;
     }
     .bar-wrap {
-      background: #0b0e14;
+      background: var(--surface-deep);
       border: 1px solid var(--border);
       border-radius: 6px;
       height: 16px;
@@ -162,13 +171,17 @@
       align-items: center;
       gap: 10px;
     }
-    select, input[type="number"], input[type="text"] {
+    select, input[type="number"], input[type="text"], input[type="password"] {
       background: var(--panel-2);
       color: var(--text);
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-ctl);
       border-radius: 6px;
       padding: 7px 10px;
       font-size: 0.88rem;
+    }
+    select:focus, input[type="number"]:focus, input[type="text"]:focus, input[type="password"]:focus {
+      outline: none;
+      border-color: var(--accent);
     }
     input[type="range"] {
       width: 100%;
@@ -186,10 +199,25 @@
     }
     .btn.secondary {
       background: var(--panel-2);
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-ctl);
+      color: #d0d0d0;
+    }
+    .btn.secondary:hover:not(:disabled) {
+      background: var(--panel-hover);
+      border-color: var(--border-hover);
       color: var(--text);
     }
-    .btn.success { background: #16a34a; }
+    .btn.danger {
+      background: rgba(239, 68, 68, 0.22);
+      border: 1px solid rgba(239, 68, 68, 0.65);
+      color: #f87171;
+    }
+    .btn.danger:hover:not(:disabled) {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #fff;
+    }
+    .btn.success { background: #10b981; }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .toggle-row {
       display: flex;
@@ -216,7 +244,7 @@
     }
     canvas {
       width: 100%;
-      background: #0b0e14;
+      background: var(--surface-deep);
       border: 1px solid var(--border);
       border-radius: 8px;
       display: block;
@@ -350,7 +378,7 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(6, 8, 12, 0.78);
+      background: rgba(10, 10, 10, 0.78);
       backdrop-filter: blur(3px);
       z-index: 40;
       display: none;
@@ -451,7 +479,7 @@
       justify-content: space-between;
       gap: 12px;
       padding: 8px 0;
-      border-bottom: 1px solid rgba(42, 51, 68, 0.55);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     }
     .switch-row:last-child { border-bottom: none; }
     .switch-row label {
@@ -462,7 +490,7 @@
     .profile-list {
       border: 1px solid var(--border);
       border-radius: 8px;
-      background: var(--panel-2);
+      background: var(--surface-deep);
       max-height: 320px;
       overflow-y: auto;
     }
@@ -473,13 +501,13 @@
       gap: 8px;
       padding: 8px 12px;
       cursor: pointer;
-      border-bottom: 1px solid rgba(42, 51, 68, 0.45);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
       font-size: 0.88rem;
     }
     .profile-item:last-child { border-bottom: none; }
-    .profile-item:hover { background: rgba(59, 130, 246, 0.12); }
+    .profile-item:hover { background: rgba(255, 255, 255, 0.13); }
     .profile-item.active {
-      background: rgba(59, 130, 246, 0.24);
+      background: var(--accent);
       color: #fff;
       font-weight: 600;
     }
@@ -487,7 +515,7 @@
       overflow-x: auto;
       border: 1px solid var(--border);
       border-radius: 8px;
-      background: var(--panel-2);
+      background: var(--surface-deep);
     }
     table.tbl {
       width: 100%;
@@ -497,7 +525,7 @@
     table.tbl th, table.tbl td {
       padding: 8px 10px;
       text-align: left;
-      border-bottom: 1px solid rgba(42, 51, 68, 0.55);
+      border-bottom: 1px solid var(--border);
       vertical-align: middle;
     }
     table.tbl th {
@@ -506,7 +534,7 @@
       font-size: 0.78rem;
       text-transform: uppercase;
       letter-spacing: 0.03em;
-      background: rgba(15, 18, 24, 0.45);
+      background: var(--panel);
     }
     table.tbl tr:last-child td { border-bottom: none; }
     .mac-input {
@@ -520,29 +548,51 @@
       color: var(--text);
     }
     .license-text a {
-      color: #60a5fa;
+      color: var(--accent);
       text-decoration: none;
     }
     .license-text a:hover { text-decoration: underline; }
     .pedal-tools-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
+      grid-template-columns: repeat(3, 76px);
+      justify-content: center;
+      gap: 8px;
     }
     .pedal-tool-btn {
-      padding: 7px 6px;
-      font-size: 0.78rem;
+      width: 76px;
+      height: 76px;
+      aspect-ratio: 1 / 1;
+      padding: 6px 4px;
+      font-size: 0.72rem;
+      background: rgba(255, 255, 255, 0.133);
+      border: 1px solid transparent;
+      color: #ffffff;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 3px;
+      gap: 4px;
       text-align: center;
       line-height: 1.15;
     }
+    .pedal-tool-btn:hover:not(:disabled) {
+      background: var(--accent);
+      border-color: rgba(255, 255, 255, 0.35);
+      color: #ffffff;
+    }
     .pedal-tool-btn .tool-ico {
-      font-size: 1.05rem;
+      width: 30px;
+      height: 30px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       line-height: 1;
+      flex-shrink: 0;
+    }
+    .pedal-tool-btn .tool-ico svg {
+      width: 30px;
+      height: 30px;
+      display: block;
     }
   </style>
 </head>
@@ -554,7 +604,7 @@
       <span class="badge"><span id="wsDot" class="dot"></span><span id="wsText">Connecting...</span></span>
     </div>
     <div class="row">
-      <span class="badge">Profile: <strong id="hdrProfile">-</strong></span>
+      <span class="badge">Profile: <strong id="hdrProfile">None</strong></span>
       <span class="badge" id="hdrRudder" style="display:none;">Rudder Mode</span>
     </div>
   </header>
@@ -608,7 +658,7 @@
           <span>Rudder Control</span>
           <div class="row" style="gap:8px;">
             <span class="badge" id="rudderStatusBadge">Inactive</span>
-            <a href="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/blob/develop/docs/rudder_modes_flight_dynamics.md" target="_blank" rel="noopener noreferrer" style="font-size:0.78rem;color:#60a5fa;">Flight Docs</a>
+            <a href="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/blob/develop/docs/rudder_modes_flight_dynamics.md" target="_blank" rel="noopener noreferrer" style="font-size:0.78rem;color:var(--accent);">Flight Docs</a>
           </div>
         </h3>
         <div class="row" style="justify-content:space-between;">
@@ -861,7 +911,7 @@
               <button id="btnBridgeLogClear" class="btn secondary" style="padding:4px 10px;font-size:0.78rem;">Clear</button>
             </div>
           </h3>
-          <pre id="bridgeLogBox" style="margin:0;padding:10px;height:240px;overflow-y:auto;background:#0b0e14;border:1px solid var(--border);border-radius:8px;font-family:Consolas,ui-monospace,monospace;font-size:0.8rem;color:#cbd5e1;white-space:pre-wrap;word-break:break-word;">Waiting for Bridge log...</pre>
+          <pre id="bridgeLogBox" style="margin:0;padding:10px;height:240px;overflow-y:auto;background:var(--surface-deep);border:1px solid var(--border);border-radius:8px;font-family:Consolas,ui-monospace,monospace;font-size:0.8rem;color:#d0d0d0;white-space:pre-wrap;word-break:break-word;">Waiting for Bridge log...</pre>
         </div>
       </div>
 
@@ -886,7 +936,7 @@
           <div class="card">
             <h3>
               <span>Profile Editor: <span id="profEditorTitle" style="color:var(--accent);">-</span></span>
-              <a href="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/blob/develop/docs/profile_usage_guide.md" target="_blank" rel="noopener noreferrer" style="font-size:0.78rem;color:#60a5fa;">Profile Guide</a>
+              <a href="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/blob/develop/docs/profile_usage_guide.md" target="_blank" rel="noopener noreferrer" style="font-size:0.78rem;color:var(--accent);">Profile Guide</a>
             </h3>
 
             <div class="field">
@@ -1157,8 +1207,14 @@
                   <button id="btnCurveRemove" class="btn secondary" style="padding:4px 10px;font-size:0.78rem;">- Remove</button>
                 </span>
               </h3>
-              <div id="curveHint" style="font-size:0.78rem;color:var(--muted);margin:-6px 0 8px;">Drag points · Tap area to add · Tap point + Remove (or double-tap / right-click) to delete (2–11 pts)</div>
+              <div id="curveHint" style="font-size:0.78rem;color:var(--muted);margin:-6px 0 8px;">Drag inner points · Endpoints locked · Tap area to add · Double-tap / right-click to delete (2–11 pts)</div>
               <canvas id="curveCanvas" width="520" height="280"></canvas>
+              <div class="row" style="margin-top:10px;justify-content:center;gap:8px;">
+                <button type="button" class="btn secondary curve-preset-btn" data-preset="linear" style="flex:1;max-width:110px;padding:5px 10px;font-size:0.8rem;">Linear</button>
+                <button type="button" class="btn secondary curve-preset-btn" data-preset="scurve" style="flex:1;max-width:110px;padding:5px 10px;font-size:0.8rem;">S-Curve</button>
+                <button type="button" class="btn secondary curve-preset-btn" data-preset="expo" style="flex:1;max-width:110px;padding:5px 10px;font-size:0.8rem;">Expo</button>
+                <button type="button" class="btn secondary curve-preset-btn" data-preset="log" style="flex:1;max-width:110px;padding:5px 10px;font-size:0.8rem;">Log</button>
+              </div>
             </div>
 
             <div class="card" style="display:flex;flex-direction:column;">
@@ -1170,23 +1226,13 @@
                   <button id="btnJoyRemove" class="btn secondary" style="padding:4px 10px;font-size:0.78rem;">- Remove</button>
                 </span>
               </h3>
-              <div style="font-size:0.78rem;color:var(--muted);margin:-6px 0 8px;">Drag points · Tap area to add · Tap point + Remove (or double-tap / right-click) to delete (2–11 pts)</div>
+              <div style="font-size:0.78rem;color:var(--muted);margin:-6px 0 8px;">Drag points (endpoints slide on X) · Tap area to add · Double-tap / right-click to delete (2–11 pts)</div>
               <canvas id="joyCanvas" width="520" height="280"></canvas>
-              <div class="row" style="margin-top:12px;justify-content:space-between;align-items:flex-end;">
-                <label style="font-size:0.84rem;color:var(--muted);">Output Source:
-                  <select id="inJoySource">
-                    <option value="0">Load Cell Force</option>
-                    <option value="1">Pedal Travel</option>
-                  </select>
-                </label>
-                <div class="field" style="flex:1;min-width:220px;margin-bottom:0;">
-                  <div class="field-head"><span>Max Game Output</span></div>
-                  <div class="slider-row">
-                    <input id="inMaxGameOut" type="range" min="1" max="100" step="1" />
-                    <input id="numMaxGameOut" type="number" class="slider-num" min="1" max="100" step="1" />
-                    <span class="slider-unit">%</span>
-                  </div>
-                </div>
+              <div class="row" style="margin-top:10px;justify-content:center;gap:8px;">
+                <button type="button" class="btn secondary joy-preset-btn" data-preset="linear" style="flex:1;max-width:110px;padding:5px 10px;font-size:0.8rem;">Linear</button>
+                <button type="button" class="btn secondary joy-preset-btn" data-preset="scurve" style="flex:1;max-width:110px;padding:5px 10px;font-size:0.8rem;">S-Curve</button>
+                <button type="button" class="btn secondary joy-preset-btn" data-preset="expo" style="flex:1;max-width:110px;padding:5px 10px;font-size:0.8rem;">Expo</button>
+                <button type="button" class="btn secondary joy-preset-btn" data-preset="log" style="flex:1;max-width:110px;padding:5px 10px;font-size:0.8rem;">Log</button>
               </div>
             </div>
           </div>
@@ -1427,48 +1473,54 @@
               <canvas id="kinCanvas" width="520" height="230" style="margin-bottom:8px;"></canvas>
               <div style="font-size:0.76rem;color:var(--muted);margin-bottom:10px;">Unlock hardware to drag joints (B, C, D, Travel) on the diagram or adjust below</div>
               <div class="grid-2" style="gap:8px;">
-                <label style="font-size:0.82rem;color:var(--muted);">Length a (mm)
+                <div style="font-size:0.82rem;color:var(--muted);">
+                  <label for="inKinA" style="display:block;">Length a (mm)</label>
                   <div class="row" style="gap:4px;margin-top:3px;flex-wrap:nowrap;">
                     <button type="button" class="btn secondary kin-step" data-target="inKinA" data-delta="-1" style="padding:4px 9px;">-</button>
                     <input id="inKinA" type="number" min="1" max="500" step="1" style="flex:1;min-width:0;text-align:center;" />
                     <button type="button" class="btn secondary kin-step" data-target="inKinA" data-delta="1" style="padding:4px 9px;">+</button>
                   </div>
-                </label>
-                <label style="font-size:0.82rem;color:var(--muted);">Length b (mm)
+                </div>
+                <div style="font-size:0.82rem;color:var(--muted);">
+                  <label for="inKinB" style="display:block;">Length b (mm)</label>
                   <div class="row" style="gap:4px;margin-top:3px;flex-wrap:nowrap;">
                     <button type="button" class="btn secondary kin-step" data-target="inKinB" data-delta="-1" style="padding:4px 9px;">-</button>
                     <input id="inKinB" type="number" min="1" max="500" step="1" style="flex:1;min-width:0;text-align:center;" />
                     <button type="button" class="btn secondary kin-step" data-target="inKinB" data-delta="1" style="padding:4px 9px;">+</button>
                   </div>
-                </label>
-                <label style="font-size:0.82rem;color:var(--muted);">c Horizontal (mm)
+                </div>
+                <div style="font-size:0.82rem;color:var(--muted);">
+                  <label for="inKinCH" style="display:block;">c Horizontal (mm)</label>
                   <div class="row" style="gap:4px;margin-top:3px;flex-wrap:nowrap;">
                     <button type="button" class="btn secondary kin-step" data-target="inKinCH" data-delta="-1" style="padding:4px 9px;">-</button>
                     <input id="inKinCH" type="number" min="-300" max="500" step="1" style="flex:1;min-width:0;text-align:center;" />
                     <button type="button" class="btn secondary kin-step" data-target="inKinCH" data-delta="1" style="padding:4px 9px;">+</button>
                   </div>
-                </label>
-                <label style="font-size:0.82rem;color:var(--muted);">c Vertical (mm)
+                </div>
+                <div style="font-size:0.82rem;color:var(--muted);">
+                  <label for="inKinCV" style="display:block;">c Vertical (mm)</label>
                   <div class="row" style="gap:4px;margin-top:3px;flex-wrap:nowrap;">
                     <button type="button" class="btn secondary kin-step" data-target="inKinCV" data-delta="-1" style="padding:4px 9px;">-</button>
                     <input id="inKinCV" type="number" min="-300" max="500" step="1" style="flex:1;min-width:0;text-align:center;" />
                     <button type="button" class="btn secondary kin-step" data-target="inKinCV" data-delta="1" style="padding:4px 9px;">+</button>
                   </div>
-                </label>
-                <label style="font-size:0.82rem;color:var(--muted);">Length d (mm)
+                </div>
+                <div style="font-size:0.82rem;color:var(--muted);">
+                  <label for="inKinD" style="display:block;">Length d (mm)</label>
                   <div class="row" style="gap:4px;margin-top:3px;flex-wrap:nowrap;">
                     <button type="button" class="btn secondary kin-step" data-target="inKinD" data-delta="-1" style="padding:4px 9px;">-</button>
-                    <input id="inKinD" type="number" min="1" max="500" step="1" style="flex:1;min-width:0;text-align:center;" />
+                    <input id="inKinD" type="number" min="0" max="500" step="1" style="flex:1;min-width:0;text-align:center;" />
                     <button type="button" class="btn secondary kin-step" data-target="inKinD" data-delta="1" style="padding:4px 9px;">+</button>
                   </div>
-                </label>
-                <label style="font-size:0.82rem;color:var(--muted);">Travel (mm)
+                </div>
+                <div style="font-size:0.82rem;color:var(--muted);">
+                  <label for="inKinTravel" style="display:block;">Travel (mm)</label>
                   <div class="row" style="gap:4px;margin-top:3px;flex-wrap:nowrap;">
                     <button type="button" class="btn secondary kin-step" data-target="inKinTravel" data-delta="-1" style="padding:4px 9px;">-</button>
                     <input id="inKinTravel" type="number" min="1" max="500" step="1" style="flex:1;min-width:0;text-align:center;" />
                     <button type="button" class="btn secondary kin-step" data-target="inKinTravel" data-delta="1" style="padding:4px 9px;">+</button>
                   </div>
-                </label>
+                </div>
               </div>
             </div>
 
@@ -1595,7 +1647,7 @@
             <button id="btnSerialLogClear" class="btn secondary" style="padding:5px 10px;font-size:0.8rem;">Clear</button>
           </div>
         </div>
-        <pre id="serialLogBox" style="margin:0;padding:10px;height:360px;overflow-y:auto;background:#0b0e14;border:1px solid var(--border);border-radius:8px;font-family:Consolas,ui-monospace,monospace;font-size:0.8rem;color:#cbd5e1;white-space:pre-wrap;word-break:break-word;">Waiting for pedal serial logs...</pre>
+        <pre id="serialLogBox" style="margin:0;padding:10px;height:360px;overflow-y:auto;background:var(--surface-deep);border:1px solid var(--border);border-radius:8px;font-family:Consolas,ui-monospace,monospace;font-size:0.8rem;color:#d0d0d0;white-space:pre-wrap;word-break:break-word;">Waiting for pedal serial logs...</pre>
       </div>
       <div class="modal-footer" style="justify-content:flex-end;">
         <button id="btnCloseSerialModal" class="btn secondary">Close</button>
@@ -1638,7 +1690,7 @@
         </div>
         <div class="field" style="margin-top:8px;">
           <div class="field-head"><span>OTA Output Log</span></div>
-          <pre id="otaLogBox" style="margin:0;padding:10px;height:200px;overflow-y:auto;background:#0b0e14;border:1px solid var(--border);border-radius:8px;font-family:Consolas,ui-monospace,monospace;font-size:0.8rem;color:#cbd5e1;white-space:pre-wrap;word-break:break-word;">Ready.</pre>
+          <pre id="otaLogBox" style="margin:0;padding:10px;height:200px;overflow-y:auto;background:var(--surface-deep);border:1px solid var(--border);border-radius:8px;font-family:Consolas,ui-monospace,monospace;font-size:0.8rem;color:#d0d0d0;white-space:pre-wrap;word-break:break-word;">Ready.</pre>
         </div>
       </div>
       <div class="modal-footer">
@@ -1675,7 +1727,7 @@
         </div>
         <div class="field" style="margin-top:8px;">
           <div class="field-head"><span>Flasher Output Log</span></div>
-          <pre id="usbFlashLogBox" style="margin:0;padding:10px;height:210px;overflow-y:auto;background:#0b0e14;border:1px solid var(--border);border-radius:8px;font-family:Consolas,ui-monospace,monospace;font-size:0.8rem;color:#cbd5e1;white-space:pre-wrap;word-break:break-word;">Ready.</pre>
+          <pre id="usbFlashLogBox" style="margin:0;padding:10px;height:210px;overflow-y:auto;background:var(--surface-deep);border:1px solid var(--border);border-radius:8px;font-family:Consolas,ui-monospace,monospace;font-size:0.8rem;color:#d0d0d0;white-space:pre-wrap;word-break:break-word;">Ready.</pre>
         </div>
       </div>
       <div class="modal-footer">
@@ -1692,8 +1744,16 @@
 
   <script>
     (function () {
-      const PEDAL_COLORS = ["#38bdf8", "#f87171", "#4ade80"];
+      const PEDAL_COLORS = ["#33d1cc", "#e02424", "#4cd137"];
       const PEDAL_NAMES = ["Clutch", "Brake", "Throttle"];
+      // Exact vector icons from WPF UIStyles/DefaultStyles.xaml
+      const WPF_TOOL_ICONS = {
+        restart: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12,4C14.1,4 16.1,4.8 17.6,6.3 20.7,9.4 20.7,14.5 17.6,17.6 15.8,19.5 13.3,20.2 10.9,19.9L11.4,17.9C13.1,18.1 14.9,17.5 16.2,16.2 18.5,13.9 18.5,10.1 16.2,7.7 15.1,6.6 13.5,6 12,6L12,10.6 7,5.6 12,0.6 12,4 M6.3,17.6C3.7,15,3.3,11,5.1,7.9L6.6,9.4C5.5,11.6 5.9,14.4 7.8,16.2 8.3,16.7 8.9,17.1 9.6,17.4L9,19.4C8,19,7.1,18.4,6.3,17.6z"/></svg>',
+        pedalInfo: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11,7L11,9 13,9 13,7 11,7 M14,17L14,15 13,15 13,11 10,11 10,13 11,13 11,15 10,15 10,17 14,17 M22,12C22,17.5 17.5,22 12,22 6.5,22 2,17.5 2,12 2,6.5 6.5,2 12,2 17.5,2 22,6.5 22,12 M20,12C20,7.58 16.42,4 12,4 7.58,4 4,7.58 4,12 4,16.42 7.58,20 12,20 16.42,20 20,16.42 20,12z"/></svg>',
+        monitor: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21,16L3,16 3,4 21,4 M21,2L3,2C1.89,2,1,2.89,1,4L1,16A2,2,0,0,0,3,18L10,18 10,20 8,20 8,22 16,22 16,20 14,20 14,18 21,18A2,2,0,0,0,23,16L23,4C23,2.89,22.1,2,21,2z"/></svg>',
+        firmwareDownload: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19,9H15V3H9V9H5L12,16L19,9Z M5,18V20H19V18H5Z"/></svg>',
+        ota: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12,7L17,12 14,12 14,16 10,16 10,12 7,12 12,7 M12,22A10,10,0,0,1,2,12A10,10,0,0,1,12,2A10,10,0,0,1,22,12A10,10,0,0,1,12,22 M12,20A8,8,0,0,0,20,12A8,8,0,0,0,12,4A8,8,0,0,0,4,12A8,8,0,0,0,12,20z"/></svg>'
+      };
 
       let latestState = null;
       let activeTunePedal = 1;
@@ -1796,7 +1856,7 @@
               <input type="checkbox" id="pWl-${i}" data-pedal="${i}" class="pedal-wl" />
             </div>
             <div class="toggle-row">
-              <span>Record pedal trace <a href="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/blob/develop/Validation/README_visualizePedalLogs.md" target="_blank" rel="noopener noreferrer" style="color:#60a5fa;font-size:0.78rem;text-decoration:none;">(docs)</a></span>
+              <span>Record pedal trace <a href="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/blob/develop/Validation/README_visualizePedalLogs.md" target="_blank" rel="noopener noreferrer" style="color:var(--accent);font-size:0.78rem;text-decoration:none;">(docs)</a></span>
               <input type="checkbox" id="pTrace-${i}" data-pedal="${i}" class="pedal-trace" />
             </div>
           </div>
@@ -1804,22 +1864,22 @@
             <div style="font-size:0.82rem;font-weight:600;color:var(--muted);margin-bottom:8px;">Pedal Tools</div>
             <div class="pedal-tools-grid">
               <button class="btn secondary pedal-tool-btn btn-restart" data-pedal="${i}" title="Restart Pedal">
-                <span class="tool-ico">↻</span><span>Restart</span>
+                <span class="tool-ico">${WPF_TOOL_ICONS.restart}</span><span>Restart</span>
               </button>
               <button class="btn secondary pedal-tool-btn btn-pedal-info" data-pedal="${i}" title="Get Pedal Sensor Info">
-                <span class="tool-ico">ℹ</span><span>Pedal Info</span>
+                <span class="tool-ico">${WPF_TOOL_ICONS.pedalInfo}</span><span>Pedal Info</span>
               </button>
               <button class="btn secondary pedal-tool-btn btn-serial-logs" data-pedal="${i}" title="Serial Monitor">
-                <span class="tool-ico">▤</span><span>Serial Logs</span>
+                <span class="tool-ico">${WPF_TOOL_ICONS.monitor}</span><span>Serial Logs</span>
               </button>
               <button class="btn secondary pedal-tool-btn btn-bootloader" data-pedal="${i}" title="Restart into USB download mode (V4/V5/V6/pcba V2.x)">
-                <span class="tool-ico">⬇</span><span>Bootloader</span>
+                <span class="tool-ico">${WPF_TOOL_ICONS.firmwareDownload}</span><span>Bootloader</span>
               </button>
               <button class="btn secondary pedal-tool-btn btn-ota" data-pedal="${i}" title="Wi-Fi OTA Update">
-                <span class="tool-ico">📶</span><span>Wi-Fi Update</span>
+                <span class="tool-ico">${WPF_TOOL_ICONS.ota}</span><span>Wi-Fi Update</span>
               </button>
               <button class="btn secondary pedal-tool-btn btn-usb-flash" data-pedal="${i}" title="Flash firmware over USB">
-                <span class="tool-ico">⚡</span><span>USB Flash</span>
+                <span class="tool-ico">${WPF_TOOL_ICONS.firmwareDownload}</span><span>USB Flash</span>
               </button>
             </div>
           </div>
@@ -2433,13 +2493,20 @@
           availableProfiles = data.profiles || [];
           const sel = document.getElementById("profileSelect");
           sel.innerHTML = "";
-          availableProfiles.forEach(p => {
+          if (availableProfiles.length === 0) {
             const opt = document.createElement("option");
-            opt.value = p.fullPath || p.name;
-            opt.textContent = p.listName || p.name;
-            if (p.name === data.currentProfile || p.isCurrent) opt.selected = true;
+            opt.value = "";
+            opt.textContent = "None";
             sel.appendChild(opt);
-          });
+          } else {
+            availableProfiles.forEach(p => {
+              const opt = document.createElement("option");
+              opt.value = p.fullPath || p.name;
+              opt.textContent = p.listName || p.name;
+              if (p.name === data.currentProfile || p.isCurrent) opt.selected = true;
+              sel.appendChild(opt);
+            });
+          }
           renderSysProfileList();
         } catch (err) {
           console.error(err);
@@ -2505,6 +2572,9 @@
       }
 
       function closeEditModal() {
+        if (document.activeElement && editModal.contains(document.activeElement)) {
+          document.activeElement.blur();
+        }
         editModal.classList.remove("open");
         editModal.setAttribute("aria-hidden", "true");
       }
@@ -2659,7 +2729,6 @@
         { id: "inBpTrig", numId: "numBpTrig", min: 0, max: 100, step: 1, decimals: 0, scale: 1, get: c => c.bitePoint.triggerValue },
         { id: "inBpAmp", numId: "numBpAmp", min: 0, max: 255, step: 1, decimals: 0, scale: 1, get: c => c.bitePoint.amplitude },
         { id: "inBpFreq", numId: "numBpFreq", min: 1, max: 50, step: 1, decimals: 0, scale: 1, get: c => c.bitePoint.frequency },
-        { id: "inMaxGameOut", numId: "numMaxGameOut", min: 1, max: 100, step: 1, decimals: 0, scale: 1, get: c => c.joystickMapping ? c.joystickMapping.maxGameOutput : 100 },
         { id: "inGameOutMax", numId: "numGameOutMax", min: 1, max: 100, step: 1, decimals: 0, scale: 1, get: c => c.joystickMapping ? c.joystickMapping.maxGameOutput : 100 },
         { id: "inServoThreshold", numId: "numServoThreshold", min: 10, max: 50, step: 1, decimals: 0, scale: 1, get: c => c.servo ? c.servo.endstopDetectionThreshold : 30 },
         { id: "inServoTimeout", numId: "numServoTimeout", min: 0, max: 50, step: 1, decimals: 0, scale: 1, get: c => c.servo ? c.servo.idleTimeout : 0 },
@@ -2727,7 +2796,6 @@
         document.getElementById("inBpEnabled").checked = !!(c.bitePoint && c.bitePoint.enabled);
 
         if (c.joystickMapping) {
-          document.getElementById("inJoySource").value = c.joystickMapping.travelAsOutput ? "1" : "0";
           document.getElementById("inGameOutTravel").checked = !!c.joystickMapping.travelAsOutput;
         }
 
@@ -2774,20 +2842,20 @@
             frequency: Math.round(getRawFromSlider("inBpFreq"))
           },
           joystickMapping: {
-            travelAsOutput: document.getElementById("inJoySource").value === "1",
-            maxGameOutput: Math.round(getRawFromSlider("inMaxGameOut")),
+            travelAsOutput: document.getElementById("inGameOutTravel").checked,
+            maxGameOutput: Math.round(getRawFromSlider("inGameOutMax")),
             count: currentConfig && currentConfig.joystickMapping ? currentConfig.joystickMapping.count : 6,
             orig: currentConfig && currentConfig.joystickMapping ? currentConfig.joystickMapping.orig : undefined,
             mapped: currentConfig && currentConfig.joystickMapping ? currentConfig.joystickMapping.mapped : undefined
           },
           kinematics: kinLocked ? { locked: true } : {
             locked: false,
-            a: parseInt(document.getElementById("inKinA").value, 10) || 1,
-            b: parseInt(document.getElementById("inKinB").value, 10) || 1,
-            cHorizontal: parseInt(document.getElementById("inKinCH").value, 10) || 0,
-            cVertical: parseInt(document.getElementById("inKinCV").value, 10) || 0,
-            d: parseInt(document.getElementById("inKinD").value, 10) || 1,
-            travel: parseInt(document.getElementById("inKinTravel").value, 10) || 1
+            a: Math.round(parseKinNum("inKinA", 220)),
+            b: Math.round(parseKinNum("inKinB", 160)),
+            cHorizontal: Math.round(parseKinNum("inKinCH", 215)),
+            cVertical: Math.round(parseKinNum("inKinCV", 60)),
+            d: Math.round(parseKinNum("inKinD", 0)),
+            travel: Math.round(parseKinNum("inKinTravel", 60))
           },
           servo: {
             endstopDetectionThreshold: Math.round(getRawFromSlider("inServoThreshold")),
@@ -2813,16 +2881,6 @@
         sendTimer = setTimeout(() => postConfig(activeTunePedal, payload), 60);
       }
 
-      function syncPairedGameOutput(spec, val) {
-        if (spec.id === "inMaxGameOut") {
-          const paired = SLIDER_SPECS.find(s => s.id === "inGameOutMax");
-          if (paired) setSliderUiValue(paired, val, true);
-        } else if (spec.id === "inGameOutMax") {
-          const paired = SLIDER_SPECS.find(s => s.id === "inMaxGameOut");
-          if (paired) setSliderUiValue(paired, val, true);
-        }
-      }
-
       SLIDER_SPECS.forEach(spec => {
         const rangeEl = document.getElementById(spec.id);
         const numEl = document.getElementById(spec.numId);
@@ -2831,7 +2889,7 @@
           const val = parseFloat(rangeEl.value);
           numEl.value = val.toFixed(spec.decimals);
           updateSliderFill(rangeEl, spec, val);
-          syncPairedGameOutput(spec, val);
+          if (spec.id === "inStartPos" || spec.id === "inEndPos") drawKinematics();
           scheduleLiveSend();
         });
 
@@ -2841,7 +2899,7 @@
             const snapped = clampAndSnap(val, spec);
             rangeEl.value = snapped;
             updateSliderFill(rangeEl, spec, snapped);
-            syncPairedGameOutput(spec, snapped);
+            if (spec.id === "inStartPos" || spec.id === "inEndPos") drawKinematics();
             scheduleLiveSend();
           }
         });
@@ -2858,7 +2916,7 @@
           rangeEl.value = snapped;
           numEl.value = snapped.toFixed(spec.decimals);
           updateSliderFill(rangeEl, spec, snapped);
-          syncPairedGameOutput(spec, snapped);
+          if (spec.id === "inStartPos" || spec.id === "inEndPos") drawKinematics();
           scheduleLiveSend();
         };
 
@@ -2872,13 +2930,7 @@
         });
       });
 
-      document.getElementById("inJoySource").addEventListener("change", (e) => {
-        document.getElementById("inGameOutTravel").checked = (e.target.value === "1");
-        scheduleLiveSend();
-      });
-
-      document.getElementById("inGameOutTravel").addEventListener("change", (e) => {
-        document.getElementById("inJoySource").value = e.target.checked ? "1" : "0";
+      document.getElementById("inGameOutTravel").addEventListener("change", () => {
         scheduleLiveSend();
       });
 
@@ -2934,14 +2986,21 @@
         return !isNaN(a0) && !isNaN(a1) && a0 <= Math.PI * 0.65 && (oa + ca) > oc1;
       }
 
+      function parseKinNum(id, fallback) {
+        const el = document.getElementById(id);
+        if (!el) return fallback;
+        const v = parseFloat(el.value);
+        return Number.isFinite(v) ? v : fallback;
+      }
+
       function readKinInputs() {
         return {
-          a: parseFloat(document.getElementById("inKinA").value) || 220,
-          b: parseFloat(document.getElementById("inKinB").value) || 160,
-          cH: parseFloat(document.getElementById("inKinCH").value) || 215,
-          cV: parseFloat(document.getElementById("inKinCV").value) || 60,
-          d: parseFloat(document.getElementById("inKinD").value) || 20,
-          travel: parseFloat(document.getElementById("inKinTravel").value) || 60
+          a: parseKinNum("inKinA", 220),
+          b: parseKinNum("inKinB", 160),
+          cH: parseKinNum("inKinCH", 215),
+          cV: parseKinNum("inKinCV", 60),
+          d: parseKinNum("inKinD", 0),
+          travel: parseKinNum("inKinTravel", 60)
         };
       }
 
@@ -2995,7 +3054,7 @@
         kinTransform.oy = H - pad + minY * kinTransform.scale;
 
         // Grid
-        ctx.strokeStyle = "#1c2432";
+        ctx.strokeStyle = "#2a2a2a";
         ctx.lineWidth = 1;
         for (let gx = Math.floor(minX / 50) * 50; gx <= maxX; gx += 50) {
           const p = kinWorldToCanvas(gx, 0);
@@ -3014,34 +3073,37 @@
         const D = kinWorldToCanvas(dPtW.x, dPtW.y);
 
         // Base rail (O -> A) & cV vertical carriage line (B.x, O.y -> B)
-        ctx.strokeStyle = "#475569";
+        ctx.strokeStyle = "#555555";
         ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(O.x, O.y); ctx.lineTo(A.x, A.y); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(B.x, O.y); ctx.lineTo(B.x, B.y); ctx.stroke();
 
         // Travel bar
-        ctx.strokeStyle = "#f87171";
+        ctx.strokeStyle = "#e02424";
         ctx.lineWidth = 4;
         ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(Tend.x, Tend.y); ctx.stroke();
 
         // Pushrod a (B -> C)
         const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#3b82f6";
-        ctx.strokeStyle = accent;
+        ctx.save();
+        ctx.strokeStyle = (!valid || isNaN(angStart)) ? "#ef4444" : accent;
+        if (!valid || isNaN(angStart)) ctx.setLineDash([5, 4]);
         ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.moveTo(B.x, B.y); ctx.lineTo(C.x, C.y); ctx.stroke();
+        ctx.restore();
 
         // Pedal arm b + d (O -> C -> D)
-        ctx.strokeStyle = "#94a3b8";
+        ctx.strokeStyle = "#aaaaaa";
         ctx.lineWidth = 4;
         ctx.beginPath(); ctx.moveTo(O.x, O.y); ctx.lineTo(C.x, C.y); ctx.lineTo(D.x, D.y); ctx.stroke();
 
         // Joints
         const drawJoint = (pt, label, draggable) => {
-          ctx.fillStyle = draggable ? "#171c26" : "#0f1218";
-          ctx.strokeStyle = draggable ? accent : "#94a3b8";
+          ctx.fillStyle = draggable ? "#1e1e1e" : "#141414";
+          ctx.strokeStyle = draggable ? accent : "#aaaaaa";
           ctx.lineWidth = 2;
           ctx.beginPath(); ctx.arc(pt.x, pt.y, draggable ? 6 : 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = "#e6edf7";
+          ctx.fillStyle = "#ffffff";
           ctx.font = "11px sans-serif";
           ctx.fillText(label, pt.x + 8, pt.y - 6);
         };
@@ -3053,7 +3115,7 @@
         drawJoint(D, "D", !document.getElementById("inKinLocked").checked);
 
         // Dimension labels
-        ctx.fillStyle = "#8b9bb4";
+        ctx.fillStyle = "#abb4be";
         ctx.font = "10px sans-serif";
         ctx.fillText("a=" + Math.round(k.a), (B.x + C.x) / 2 + 4, (B.y + C.y) / 2);
         ctx.fillText("b=" + Math.round(k.b), (O.x + C.x) / 2 - 22, (O.y + C.y) / 2);
@@ -3141,7 +3203,7 @@
           }
         } else if (kinDragTarget === "D") {
           const od = Math.hypot(w.x, w.y);
-          const newD = Math.max(1, Math.min(500, Math.round(od - k.b)));
+          const newD = Math.max(0, Math.min(500, Math.round(od - k.b)));
           document.getElementById("inKinD").value = newD;
         }
         drawKinematics();
@@ -3273,9 +3335,9 @@
         ctx.clearRect(0, 0, W, H);
 
         // Grid
-        ctx.strokeStyle = "#222b3a";
+        ctx.strokeStyle = "#2c2c2c";
         ctx.lineWidth = 1;
-        ctx.fillStyle = "#8b9bb4";
+        ctx.fillStyle = "#abb4be";
         ctx.font = "11px sans-serif";
         for (let p = 0; p <= 100; p += 20) {
           const pt = curveToCanvas(p, p);
@@ -3319,7 +3381,7 @@
           ctx.beginPath();
           ctx.arc(pt.x, pt.y, 6, 0, Math.PI * 2);
           ctx.fill();
-          ctx.strokeStyle = "#0f1218";
+          ctx.strokeStyle = "#141414";
           ctx.lineWidth = 2;
           ctx.stroke();
         }
@@ -3424,6 +3486,32 @@
         removeCurvePoint(targetIdx);
       });
 
+      // Force Curve Presets (exact WPF values from CurveTab_PedalForceTravel_Modified.xaml.cs)
+      const FORCE_CURVE_PRESETS = {
+        linear: [0, 20, 40, 60, 80, 100],
+        scurve: [0, 7, 28, 70, 93, 100],
+        expo:   [0, 6, 17, 33, 59, 100],
+        log:    [0, 43, 69, 85, 95, 100]
+      };
+
+      document.querySelectorAll(".curve-preset-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (!currentConfig || !currentConfig.curve) return;
+          const forces = FORCE_CURVE_PRESETS[btn.dataset.preset];
+          if (!forces) return;
+          const travels = [0, 20, 40, 60, 80, 100];
+          for (let i = 0; i < 11; i++) {
+            currentConfig.curve.travel[i] = i < 6 ? travels[i] : 0;
+            currentConfig.curve.force[i] = i < 6 ? forces[i] : 0;
+          }
+          currentConfig.curve.count = 6;
+          selectedIdx = -1;
+          draggingIdx = -1;
+          drawCurve();
+          scheduleLiveSend();
+        });
+      });
+
       function onCurveDown(ev) {
         if (ev.button === 2) return;
         if (ev.type === "touchstart") ev.preventDefault();
@@ -3437,8 +3525,15 @@
           if (d < bestDist) { bestDist = d; best = i; }
         }
         if (best >= 0) {
+          // Force curve endpoints (first & last point) are completely locked (non-movable)
+          if (best === 0 || best === count - 1) {
+            selectedIdx = -1;
+            draggingIdx = -1;
+            drawCurve();
+            return;
+          }
           const now = Date.now();
-          if (best === lastTapIdx && (now - lastTapTime) < 320 && best > 0 && best < count - 1) {
+          if (best === lastTapIdx && (now - lastTapTime) < 320) {
             lastTapIdx = -1;
             lastTapTime = 0;
             removeCurvePoint(best);
@@ -3452,7 +3547,7 @@
         } else if (pos.x >= PAD && pos.x <= curveCanvas.width - PAD && pos.y >= PAD && pos.y <= curveCanvas.height - PAD) {
           const val = canvasToCurve(pos.x, pos.y);
           const inserted = insertCurvePoint(val.travel, val.force);
-          if (inserted >= 0) {
+          if (inserted > 0 && inserted < (currentConfig.curve.count - 1)) {
             selectedIdx = inserted;
             draggingIdx = inserted;
           }
@@ -3475,19 +3570,16 @@
 
       function onCurveMove(ev) {
         if (draggingIdx < 0 || !currentConfig || !currentConfig.curve) return;
+        const count = Math.max(2, Math.min(11, currentConfig.curve.count || 6));
+        if (draggingIdx <= 0 || draggingIdx >= count - 1) return;
         ev.preventDefault();
         const pos = getCanvasPos(ev);
         const val = canvasToCurve(pos.x, pos.y);
-        const count = Math.max(2, Math.min(11, currentConfig.curve.count || 6));
 
-        // Keep travel monotonic between neighbors, endpoints pinned at 0 and 100
-        if (draggingIdx === 0) val.travel = 0;
-        else if (draggingIdx === count - 1) val.travel = 100;
-        else {
-          const minT = currentConfig.curve.travel[draggingIdx - 1] + 1;
-          const maxT = currentConfig.curve.travel[draggingIdx + 1] - 1;
-          val.travel = Math.max(minT, Math.min(maxT, val.travel));
-        }
+        // Keep travel monotonic between neighbors; endpoints are locked
+        const minT = currentConfig.curve.travel[draggingIdx - 1] + 1;
+        const maxT = currentConfig.curve.travel[draggingIdx + 1] - 1;
+        val.travel = Math.max(minT, Math.min(maxT, val.travel));
 
         currentConfig.curve.travel[draggingIdx] = val.travel;
         currentConfig.curve.force[draggingIdx] = val.force;
@@ -3538,9 +3630,9 @@
         const H = joyCanvas.height;
         ctx.clearRect(0, 0, W, H);
 
-        ctx.strokeStyle = "#222b3a";
+        ctx.strokeStyle = "#2c2c2c";
         ctx.lineWidth = 1;
-        ctx.fillStyle = "#8b9bb4";
+        ctx.fillStyle = "#abb4be";
         ctx.font = "11px sans-serif";
         for (let p = 0; p <= 100; p += 20) {
           const pt = joyToCanvas(p, p);
@@ -3558,11 +3650,21 @@
         document.getElementById("btnJoyRemove").disabled = count <= 2;
 
         const joySplinePts = cubicSplineSample(jm.orig.slice(0, count), jm.mapped.slice(0, count), 120);
+        const fullJoyPts = [];
+        if (jm.orig[0] > 0) {
+          fullJoyPts.push({ x: 0, y: jm.mapped[0] });
+        }
+        for (let i = 0; i < joySplinePts.length; i++) {
+          fullJoyPts.push(joySplinePts[i]);
+        }
+        if (jm.orig[count - 1] < 100) {
+          fullJoyPts.push({ x: 100, y: jm.mapped[count - 1] });
+        }
         ctx.strokeStyle = PEDAL_COLORS[activeTunePedal];
         ctx.lineWidth = 2.5;
         ctx.beginPath();
-        for (let i = 0; i < joySplinePts.length; i++) {
-          const pt = joyToCanvas(joySplinePts[i].x, joySplinePts[i].y);
+        for (let i = 0; i < fullJoyPts.length; i++) {
+          const pt = joyToCanvas(fullJoyPts[i].x, fullJoyPts[i].y);
           if (i === 0) ctx.moveTo(pt.x, pt.y);
           else ctx.lineTo(pt.x, pt.y);
         }
@@ -3581,7 +3683,7 @@
           ctx.beginPath();
           ctx.arc(pt.x, pt.y, 6, 0, Math.PI * 2);
           ctx.fill();
-          ctx.strokeStyle = "#0f1218";
+          ctx.strokeStyle = "#141414";
           ctx.lineWidth = 2;
           ctx.stroke();
         }
@@ -3592,14 +3694,17 @@
         const jm = currentConfig.joystickMapping;
         const count = Math.max(2, Math.min(11, jm.count || 6));
         if (count >= 11) { showToast("Maximum 11 control points"); return -1; }
-        let x = Math.max(1, Math.min(99, Math.round(orig)));
+        const minAllowed = Math.min(98, (jm.orig[0] || 0) + 1);
+        const maxAllowed = Math.max(minAllowed, (jm.orig[count - 1] != null ? jm.orig[count - 1] : 100) - 1);
+        if (maxAllowed < minAllowed) { showToast("No space to insert point"); return -1; }
+        let x = Math.max(minAllowed, Math.min(maxAllowed, Math.round(orig)));
         const y = Math.max(0, Math.min(100, Math.round(mapped)));
         const pts = [];
         for (let i = 0; i < count; i++) pts.push({ x: jm.orig[i], y: jm.mapped[i] });
-        while (pts.some(p => p.x === x) && x < 99) x++;
+        while (pts.some(p => p.x === x) && x < maxAllowed) x++;
         if (pts.some(p => p.x === x)) {
-          x = Math.max(1, Math.round(orig) - 1);
-          while (pts.some(p => p.x === x) && x > 1) x--;
+          x = Math.max(minAllowed, Math.round(orig) - 1);
+          while (pts.some(p => p.x === x) && x > minAllowed) x--;
         }
         if (pts.some(p => p.x === x)) { showToast("No space to insert point"); return -1; }
         pts.push({ x, y });
@@ -3707,6 +3812,46 @@
         }
       }
 
+      // Joystick Mapping Presets (exact WPF formulas from CurveTab_JoystickMapping.xaml.cs, preserving X endpoints)
+      document.querySelectorAll(".joy-preset-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (!currentConfig || !currentConfig.joystickMapping) return;
+          const jm = currentConfig.joystickMapping;
+          const oldCount = Math.max(2, Math.min(11, jm.count || 6));
+          let minX = Math.max(0, Math.min(94, Math.round(jm.orig[0] || 0)));
+          let maxX = Math.max(minX + 5, Math.min(100, Math.round(jm.orig[oldCount - 1] != null ? jm.orig[oldCount - 1] : 100)));
+          if (maxX - minX < 5) { minX = 0; maxX = 100; }
+          const count = 6;
+          const preset = btn.dataset.preset;
+          for (let i = 0; i < count; i++) {
+            const t = i / (count - 1);
+            jm.orig[i] = (i === 0) ? minX : (i === count - 1 ? maxX : Math.round(minX + (maxX - minX) * t));
+            if (i === 0) {
+              jm.mapped[i] = 0;
+            } else if (i === count - 1) {
+              jm.mapped[i] = 100;
+            } else if (preset === "scurve") {
+              jm.mapped[i] = Math.round(100 * (t * t * (3 - 2 * t)));
+            } else if (preset === "expo") {
+              jm.mapped[i] = Math.round(100 * ((Math.pow(5.0, t) - 1.0) / 4.0));
+            } else if (preset === "log") {
+              jm.mapped[i] = Math.round(100 * (Math.log(t * 6.0 + 1.0) / Math.log(7.0)));
+            } else {
+              jm.mapped[i] = Math.round(100 * t);
+            }
+          }
+          for (let i = count; i < 11; i++) {
+            jm.orig[i] = 0;
+            jm.mapped[i] = 0;
+          }
+          jm.count = count;
+          joySelectedIdx = -1;
+          joyDraggingIdx = -1;
+          drawJoyCurve();
+          scheduleLiveSend();
+        });
+      });
+
       function onJoyMove(ev) {
         if (joyDraggingIdx < 0 || !currentConfig || !currentConfig.joystickMapping) return;
         ev.preventDefault();
@@ -3714,15 +3859,21 @@
         const pos = getJoyCanvasPos(ev);
         const val = canvasToJoy(pos.x, pos.y);
         const count = Math.max(2, Math.min(11, jm.count || 6));
-        if (joyDraggingIdx === 0) val.orig = 0;
-        else if (joyDraggingIdx === count - 1) val.orig = 100;
-        else {
+        // Endpoints: Y fixed (0 for first, 100 for last), X movable for deadzone / saturation
+        if (joyDraggingIdx === 0) {
+          const maxX = jm.orig[1] - 1;
+          jm.orig[0] = Math.max(0, Math.min(maxX, val.orig));
+          jm.mapped[0] = 0;
+        } else if (joyDraggingIdx === count - 1) {
+          const minX = jm.orig[count - 2] + 1;
+          jm.orig[count - 1] = Math.max(minX, Math.min(100, val.orig));
+          jm.mapped[count - 1] = 100;
+        } else {
           const minX = jm.orig[joyDraggingIdx - 1] + 1;
           const maxX = jm.orig[joyDraggingIdx + 1] - 1;
-          val.orig = Math.max(minX, Math.min(maxX, val.orig));
+          jm.orig[joyDraggingIdx] = Math.max(minX, Math.min(maxX, val.orig));
+          jm.mapped[joyDraggingIdx] = val.mapped;
         }
-        jm.orig[joyDraggingIdx] = val.orig;
-        jm.mapped[joyDraggingIdx] = val.mapped;
         drawJoyCurve();
         scheduleLiveSend();
       }
@@ -3774,7 +3925,7 @@
         const H = plotCanvas.height;
         ctx.clearRect(0, 0, W, H);
 
-        ctx.strokeStyle = "#222b3a";
+        ctx.strokeStyle = "#2c2c2c";
         ctx.lineWidth = 1;
         for (let p = 0; p <= 100; p += 25) {
           const y = H - (p / 100) * (H - 16) - 8;
@@ -3811,7 +3962,8 @@
         if (state.accentColor) {
           document.documentElement.style.setProperty("--accent", state.accentColor);
         }
-        document.getElementById("hdrProfile").textContent = state.currentProfile || "-";
+        const curProf = (state.currentProfile || "").trim();
+        document.getElementById("hdrProfile").textContent = (curProf && curProf !== "-") ? curProf : "None";
         document.getElementById("hdrRudder").style.display = state.rudderMode ? "inline-flex" : "none";
         const rBadge = document.getElementById("rudderStatusBadge");
         const rBtn = document.getElementById("btnRudderToggle");
@@ -3831,7 +3983,7 @@
             const connEl = document.getElementById("pConn-" + i);
             connEl.textContent = p.connectionStatus || "Disconnected";
             connEl.style.color = p.connected ? "var(--accent-2)" : "var(--muted)";
-            connEl.style.borderColor = p.connected ? "rgba(34, 197, 94, 0.45)" : "var(--border)";
+            connEl.style.borderColor = p.connected ? "rgba(16, 185, 129, 0.55)" : "var(--border)";
             const travel = num(p.travelPercent);
             const forceKg = num(p.forceKg);
             const forcePct = num(p.forcePercent);
@@ -4238,10 +4390,10 @@
         const pad = { l: 38, r: 16, t: 16, b: 28 };
         const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
         ctx.clearRect(0, 0, w, h);
-        ctx.fillStyle = "#10141c";
+        ctx.fillStyle = "#141414";
         ctx.fillRect(0, 0, w, h);
 
-        ctx.strokeStyle = "#222b3a";
+        ctx.strokeStyle = "#2c2c2c";
         ctx.lineWidth = 1;
         for (let g = 0; g <= 4; g++) {
           const gy = pad.t + (ph * g) / 4;
@@ -4313,10 +4465,10 @@
           pts.forEach(([x, y]) => ctx.lineTo(x, y));
           ctx.lineTo(pts[pts.length - 1][0], h - pad.b);
           ctx.closePath();
-          ctx.fillStyle = "rgba(56, 189, 248, 0.14)";
+          ctx.fillStyle = "rgba(51, 209, 204, 0.16)";
           ctx.fill();
 
-          ctx.strokeStyle = "#38bdf8";
+          ctx.strokeStyle = "#33d1cc";
           ctx.lineWidth = 2;
           ctx.beginPath();
           pts.forEach(([x, y], idx) => { if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
@@ -4338,10 +4490,10 @@
         const pad = { l: 38, r: 16, t: 16, b: 28 };
         const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
         ctx.clearRect(0, 0, w, h);
-        ctx.fillStyle = "#10141c";
+        ctx.fillStyle = "#141414";
         ctx.fillRect(0, 0, w, h);
 
-        ctx.strokeStyle = "#222b3a";
+        ctx.strokeStyle = "#2c2c2c";
         ctx.lineWidth = 1;
         for (let g = 0; g <= 4; g++) {
           const gy = pad.t + (ph * g) / 4;
@@ -4374,10 +4526,10 @@
           curvePts.forEach(([px, py]) => ctx.lineTo(px, py));
           ctx.lineTo(curvePts[curvePts.length - 1][0], h - pad.b);
           ctx.closePath();
-          ctx.fillStyle = "rgba(74, 222, 128, 0.14)";
+          ctx.fillStyle = "rgba(76, 209, 55, 0.16)";
           ctx.fill();
 
-          ctx.strokeStyle = "#4ade80";
+          ctx.strokeStyle = "#4cd137";
           ctx.lineWidth = 2;
           ctx.beginPath();
           curvePts.forEach(([px, py], idx) => { if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
@@ -4388,9 +4540,9 @@
           const [px, py] = toPx(xs[i], ys[i]);
           ctx.beginPath();
           ctx.arc(px, py, i === rJoySelIdx ? 7 : 5, 0, Math.PI * 2);
-          ctx.fillStyle = i === rJoySelIdx ? "#facc15" : "#4ade80";
+          ctx.fillStyle = i === rJoySelIdx ? "#fbbf24" : "#4cd137";
           ctx.fill();
-          ctx.strokeStyle = "#0f1218";
+          ctx.strokeStyle = "#141414";
           ctx.lineWidth = 1.5;
           ctx.stroke();
         }
@@ -5194,16 +5346,16 @@
         if (lCan) {
           const ctx = lCan.getContext("2d"), w = lCan.width, h = lCan.height;
           ctx.clearRect(0, 0, w, h);
-          ctx.fillStyle = "#10141c"; ctx.fillRect(0, 0, w, h);
-          ctx.strokeStyle = "#222b3a"; ctx.lineWidth = 1;
+          ctx.fillStyle = "#141414"; ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = "#2c2c2c"; ctx.lineWidth = 1;
           [0.25, 0.5, 0.75].forEach(f => { ctx.beginPath(); ctx.moveTo(0, h * f); ctx.lineTo(w, h * f); ctx.stroke(); });
           if (wlHistory.length > 0) {
             const pts = wlHistory.map(p => [Math.max(0, Math.min(w, w * (1 - (now - p.t) / winMs))), h - 4 - (Math.min(30, Math.max(0, p.d)) / 30) * (h - 10)]);
             ctx.beginPath(); ctx.moveTo(pts[0][0], h);
             pts.forEach(([x, y]) => ctx.lineTo(x, y));
             ctx.lineTo(pts[pts.length - 1][0], h); ctx.closePath();
-            ctx.fillStyle = "rgba(56, 189, 248, 0.14)"; ctx.fill();
-            ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 1.8; ctx.beginPath();
+            ctx.fillStyle = "rgba(96, 165, 250, 0.16)"; ctx.fill();
+            ctx.strokeStyle = "#60a5fa"; ctx.lineWidth = 1.8; ctx.beginPath();
             pts.forEach(([x, y], i) => { if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
             ctx.stroke();
           }
@@ -5214,14 +5366,14 @@
         if (rCan) {
           const ctx = rCan.getContext("2d"), w = rCan.width, h = rCan.height;
           ctx.clearRect(0, 0, w, h);
-          ctx.fillStyle = "#10141c"; ctx.fillRect(0, 0, w, h);
-          ctx.strokeStyle = "#222b3a"; ctx.lineWidth = 1;
+          ctx.fillStyle = "#141414"; ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = "#2c2c2c"; ctx.lineWidth = 1;
           [0.25, 0.5, 0.75].forEach(f => { ctx.beginPath(); ctx.moveTo(0, h * f); ctx.lineTo(w, h * f); ctx.stroke(); });
           const mapY = (v) => {
             let rv = (v >= 0 || v < -110) ? -100 : Math.min(-30, v);
             return h - 4 - ((rv - (-100)) / 70) * (h - 10);
           };
-          const colors = ["#38bdf8", "#f87171", "#4ade80"];
+          const colors = PEDAL_COLORS;
           for (let idx = 0; idx < 3; idx++) {
             if (wlHistory.length === 0) continue;
             ctx.strokeStyle = colors[idx]; ctx.lineWidth = 1.6; ctx.beginPath();
@@ -5271,11 +5423,11 @@
           const hPx = Math.max(4, Math.min(48, Math.round((b.barHeight || 3) * 1.5)));
           const isCur = b.channel === activeCh;
           const isRec = b.channel === d.recommendedChannel;
-          const color = b.barHeight <= 4 ? "#3b4252" : (b.barHeight < 12 ? "#22c55e" : (b.barHeight < 21 ? "#f59e0b" : "#ef4444"));
-          const border = isCur ? "2px solid #22c55e" : (isRec ? "2px solid #38bdf8" : "1px solid transparent");
+          const color = b.barHeight <= 4 ? "#444444" : (b.barHeight < 12 ? "#10b981" : (b.barHeight < 21 ? "#f59e0b" : "#ef4444"));
+          const border = isCur ? "2px solid #34d399" : (isRec ? "2px solid #60a5fa" : "1px solid transparent");
           col.innerHTML = `
             <div style="width:100%;height:${hPx}px;background:${color};border:${border};border-radius:3px 3px 0 0;"></div>
-            <span style="font-size:0.72rem;margin-top:3px;color:${isCur ? "#22c55e" : (isRec ? "#38bdf8" : "var(--muted)")};font-weight:${(isCur || isRec) ? "700" : "400"};">${b.channel}</span>
+            <span style="font-size:0.72rem;margin-top:3px;color:${isCur ? "#34d399" : (isRec ? "#60a5fa" : "var(--muted)")};font-weight:${(isCur || isRec) ? "700" : "400"};">${b.channel}</span>
           `;
           col.addEventListener("click", () => {
             document.getElementById("wirelessChannel").value = String(b.channel);
