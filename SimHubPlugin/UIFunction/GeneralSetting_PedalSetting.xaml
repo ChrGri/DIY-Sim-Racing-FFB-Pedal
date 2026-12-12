@@ -42,7 +42,7 @@
             </Style>
         </ResourceDictionary>
     </UserControl.Resources>
-    <StackPanel Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}">
+    <StackPanel Width="{lay:Layout TileWidth}">
         <!-- Mechanics -->
         <Border Style="{StaticResource Card}" Margin="0" Padding="15,6,15,8">
             <StackPanel>

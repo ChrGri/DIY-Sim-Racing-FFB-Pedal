@@ -65,6 +65,8 @@ namespace DiyFfbPedal
         public bool[] Pedal_ESPNow_Sync_flag = new bool[3] { false, false, false };
         public bool[] PedalRegistered = new bool[3] { false, false, false };
         public bool PedalRegistered_migrated = false;
+        public bool BridgeRegistered = false;
+        public bool BridgeRegistered_migrated = false;
         public bool IsBridgeAutoConnect = false;
         public bool IsFanatecAndPicoSupport = false;
         public bool Serial_auto_clean = false; //clean serial monitor

@@ -49,8 +49,8 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <Grid Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}" HorizontalAlignment="Left" VerticalAlignment="Top" Height="270">
-        <Border Style="{StaticResource Card}" Margin="0" Padding="8,6" VerticalAlignment="Top" Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}" Height="270">
+    <Grid Width="{lay:Layout TileWidth}" HorizontalAlignment="Left" VerticalAlignment="Top" Height="270">
+        <Border Style="{StaticResource Card}" Margin="0" Padding="8,6" VerticalAlignment="Top" Width="{lay:Layout TileWidth}" Height="270">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>

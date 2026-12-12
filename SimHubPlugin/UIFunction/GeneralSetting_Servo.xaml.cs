@@ -157,7 +157,7 @@ namespace DiyFfbPedal.UIFunction
 
         public void HandleServoModbusAck(ushort addr, short value)
         {
-            // Modbus ACKs for registers are now handled by the independent ServoRegisterWindow
+            // Modbus ACKs for registers are now handled by ServoRegisterPanel (Config Editor, Servo step)
         }
 
         private void Btn_OpenServoRegisterWindow_Click(object sender, RoutedEventArgs e)

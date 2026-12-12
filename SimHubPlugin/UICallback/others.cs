@@ -53,14 +53,7 @@ namespace DiyFfbPedal
             {
                 try
                 {
-                    if (Tab_System != null)
-                    {
-                        Tab_System.IsSelected = true;
-                    }
-                    if (TabItem_Wireless != null)
-                    {
-                        TabItem_Wireless.IsSelected = true;
-                    }
+                    OpenBridgeEditor();
                 }
                 catch (Exception ex)
                 {
@@ -1462,7 +1455,7 @@ namespace DiyFfbPedal
 
                     if (tb_wifi_scan_status != null)
                     {
-                        tb_wifi_scan_status.Text = $"Scan complete. Recommended: Channel {wc.payloadWifiChannel_.recommendedChannel_u8}. Apply it from System > Wireless.";
+                        tb_wifi_scan_status.Text = $"Scan complete. Recommended: Channel {wc.payloadWifiChannel_.recommendedChannel_u8}. Apply it in the Bridge Editor (HOME > Bridge > Edit).";
                         tb_wifi_scan_status.Foreground = new SolidColorBrush(Color.FromRgb(0, 230, 118));
                     }
                 }
@@ -1518,7 +1511,7 @@ namespace DiyFfbPedal
             if (tb_wifi_ch_rec != null) tb_wifi_ch_rec.Text = $"Rec: Ch {clicked.Channel}";
             if (tb_wifi_scan_status != null)
             {
-                tb_wifi_scan_status.Text = $"Channel {clicked.Channel} selected as target. Apply it from System > Wireless.";
+                tb_wifi_scan_status.Text = $"Channel {clicked.Channel} selected as target. Apply it in the Bridge Editor (HOME > Bridge > Edit).";
                 tb_wifi_scan_status.Foreground = new SolidColorBrush(Color.FromRgb(0, 229, 255));
             }
         }

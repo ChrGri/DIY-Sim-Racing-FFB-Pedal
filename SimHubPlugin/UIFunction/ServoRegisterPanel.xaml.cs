@@ -13,12 +13,12 @@ using System.Windows.Media;
 namespace DiyFfbPedal.UIFunction
 {
     /// <summary>
-    /// Interaction logic for ServoRegisterWindow.xaml
-    /// Provides an independent window for managing, tuning, importing/exporting, and flashing iSV57 servo registers.
+    /// Servo register editor for managing, tuning, importing/exporting, and flashing iSV57 servo registers.
+    /// Embedded in the Servo step of the Config Editor (ConfigEditorWindow); call Attach() once with the plugin UI.
     /// </summary>
-    public partial class ServoRegisterWindow : Window
+    public partial class ServoRegisterPanel : UserControl
     {
-        private readonly DIYFFBPedalControlUI _mainUI;
+        private DIYFFBPedalControlUI _mainUI;
 
         // Static register definition table (address + name)
         private static readonly (string addr, string name)[] s_registerDefs =
@@ -347,16 +347,17 @@ namespace DiyFfbPedal.UIFunction
         {
             get
             {
+                // Always the pedal the Config Editor is editing (the pedal selector is hidden)
+                if (_mainUI != null) return (byte)_mainUI.indexOfSelectedPedal_u;
                 if (CboPedalSelect != null && CboPedalSelect.SelectedIndex >= 0)
                     return (byte)CboPedalSelect.SelectedIndex;
-                return (byte)(_mainUI != null ? _mainUI.indexOfSelectedPedal_u : 1);
+                return 1;
             }
         }
 
-        public ServoRegisterWindow(DIYFFBPedalControlUI mainUI)
+        public ServoRegisterPanel()
         {
             InitializeComponent();
-            _mainUI = mainUI;
 
             // Timer fires if an ACK is not received within 2 s — skips the stalled batch
             _readTimeoutTimer = new System.Windows.Threading.DispatcherTimer
@@ -393,15 +394,25 @@ namespace DiyFfbPedal.UIFunction
                 nameof(ServoRegisterEntry.Index),
                 ListSortDirection.Ascending));
 
-            // Select current pedal
-            if (_mainUI != null)
-            {
-                int pedalIdx = (int)_mainUI.indexOfSelectedPedal_u;
-                if (pedalIdx >= 0 && pedalIdx < CboPedalSelect.Items.Count)
-                    CboPedalSelect.SelectedIndex = pedalIdx;
-            }
-
             UpdateSummaryText();
+
+            // The Config Editor edits one pedal: follow it whenever the servo step is shown
+            IsVisibleChanged += (s, e) => { if (IsVisible) SelectCurrentPedal(); };
+        }
+
+        /// <summary>Connects the panel to the plugin UI (Modbus requests go through it).</summary>
+        public void Attach(DIYFFBPedalControlUI mainUI)
+        {
+            _mainUI = mainUI;
+            SelectCurrentPedal();
+        }
+
+        private void SelectCurrentPedal()
+        {
+            if (_mainUI == null) return;
+            int pedalIdx = (int)_mainUI.indexOfSelectedPedal_u;
+            if (pedalIdx >= 0 && pedalIdx < CboPedalSelect.Items.Count && CboPedalSelect.SelectedIndex != pedalIdx)
+                CboPedalSelect.SelectedIndex = pedalIdx;
         }
 
         private void UpdateSummaryText()
@@ -415,7 +426,6 @@ namespace DiyFfbPedal.UIFunction
             string pedalName = "Pedal " + SelectedPedalIndex;
             if (CboPedalSelect.SelectedItem is ComboBoxItem item)
                 pedalName = item.Content.ToString();
-            Title = $"Servo Register Editor - iSV57 [{pedalName}]";
             TxtStatus.Text = $"Target pedal set to: {pedalName}";
         }
 

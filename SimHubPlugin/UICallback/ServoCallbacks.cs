@@ -8,7 +8,7 @@ namespace DiyFfbPedal
     {
         // ---------------------------------------------------------------
         // Thin UI wrappers delegating to Plugin.ServoService
-        // (kept for ServoRegisterWindow and Servo_Tab compatibility)
+        // (kept for ServoRegisterPanel and Servo_Tab compatibility)
         // ---------------------------------------------------------------
         public void SendServoRegisterValue(byte pedalIdx, ServoRegisterEntry entry)
         {

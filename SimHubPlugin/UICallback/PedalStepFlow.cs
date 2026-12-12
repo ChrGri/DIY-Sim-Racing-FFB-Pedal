@@ -37,7 +37,7 @@ namespace DiyFfbPedal
             new PedalStepGuide
             {
                 Title = "Set up the servo",
-                Text = "Open the servo register editor, press 'Load from servo', then 'Reset to recommended' and 'Flash to servo'. Power-cycle the servo afterwards. " +
+                Text = "In 'Servo Registers' below, press 'Load from servo', then 'Reset to recommended' and 'Flash to servo'. Power-cycle the servo afterwards. " +
                        "Do this once per servo and again after a firmware update. Increase the homing endstop threshold if homing stops before full travel.",
                 Url = WikiUrl,
             },

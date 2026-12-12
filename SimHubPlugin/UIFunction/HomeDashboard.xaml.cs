@@ -41,7 +41,16 @@ namespace DiyFfbPedal.UIFunction
             WireCardEvents(CardThrottle);
             WireCardEvents(CardClutch);
 
+            CardBridge.Initialize(plugin, parent);
+            CardBridge.EditRequested -= Bridge_EditRequested;
+            CardBridge.EditRequested += Bridge_EditRequested;
+            CardBridge.ToolRequested -= Bridge_ToolRequested;
+            CardBridge.ToolRequested += Bridge_ToolRequested;
+            CardBridge.RemoveRequested -= Bridge_RemoveRequested;
+            CardBridge.RemoveRequested += Bridge_RemoveRequested;
+
             MigratePedalRegistration();
+            MigrateBridgeRegistration();
             UpdateCardVisibility();
             RefreshProfileList();
             UpdateDashboard(true);
@@ -92,7 +101,17 @@ namespace DiyFfbPedal.UIFunction
             CardBrake.Visibility = b ? Visibility.Visible : Visibility.Collapsed;
             CardThrottle.Visibility = t ? Visibility.Visible : Visibility.Collapsed;
             CardClutch.Visibility = c ? Visibility.Visible : Visibility.Collapsed;
-            EmptyPedalsCard.Visibility = (!b || !t || !c) ? Visibility.Visible : Visibility.Collapsed;
+            bool bridge = plugin?.Settings != null && plugin.Settings.BridgeRegistered;
+            bool pedalMissing = !b || !t || !c;
+            CardBridge.Visibility = bridge ? Visibility.Visible : Visibility.Collapsed;
+            BtnAddPedal.Visibility = pedalMissing ? Visibility.Visible : Visibility.Collapsed;
+            BtnAddBridge.Visibility = bridge ? Visibility.Collapsed : Visibility.Visible;
+            TxtAddPedalTitle.Text = pedalMissing && !bridge ? "Add Pedal or Bridge" : (pedalMissing ? "Add Pedal" : "Add Bridge");
+            TxtAddDescription.Text = pedalMissing && !bridge
+                ? "Register a pedal (USB COM Port or Wireless) or the ESP-NOW bridge for wireless pedals."
+                : (pedalMissing ? "Register and connect a pedal via USB COM Port or Wireless."
+                                : "Add the ESP-NOW bridge to manage wireless pairing.");
+            EmptyPedalsCard.Visibility = (pedalMissing || !bridge) ? Visibility.Visible : Visibility.Collapsed;
             parent?.UpdateRudderTabVisibility();
         }
 
@@ -111,6 +130,58 @@ namespace DiyFfbPedal.UIFunction
             UpdateCardVisibility();
         }
 
+        private void MigrateBridgeRegistration()
+        {
+            if (plugin?.Settings == null || plugin.Settings.BridgeRegistered_migrated) return;
+            bool anyWireless = plugin.Settings.Pedal_ESPNow_Sync_flag != null && plugin.Settings.Pedal_ESPNow_Sync_flag.Any(x => x);
+            if (anyWireless || plugin.Settings.IsFanatecAndPicoSupport || plugin.Settings.IsBridgeAutoConnect)
+            {
+                plugin.Settings.BridgeRegistered = true;
+            }
+            plugin.Settings.BridgeRegistered_migrated = true;
+            plugin.SavePluginSettings();
+        }
+
+        // A bridge that connects shows up on HOME by itself
+        private void AutoRegisterConnectedBridge()
+        {
+            if (plugin?.Settings == null || plugin.Settings.BridgeRegistered) return;
+            if (plugin._calculations != null && plugin._calculations.bridgeConnectionStatus == BridgeConnectStateEnum.BRIDGE_IS_READY)
+            {
+                plugin.Settings.BridgeRegistered = true;
+                plugin.SavePluginSettings();
+                UpdateCardVisibility();
+            }
+        }
+
+        private void BtnAddBridge_Click(object sender, RoutedEventArgs e)
+        {
+            if (plugin?.Settings == null || parent == null) return;
+            plugin.Settings.BridgeRegistered = true;
+            plugin.SavePluginSettings();
+            UpdateCardVisibility();
+            CardBridge.RefreshSummary();
+            parent.OpenBridgeEditor();
+        }
+
+        private void Bridge_EditRequested()
+        {
+            parent?.OpenBridgeEditor();
+        }
+
+        private void Bridge_ToolRequested(string tool)
+        {
+            parent?.ExecuteBridgeTool(tool);
+        }
+
+        private void Bridge_RemoveRequested()
+        {
+            if (plugin?.Settings == null) return;
+            plugin.Settings.BridgeRegistered = false;
+            plugin.SavePluginSettings();
+            UpdateCardVisibility();
+        }
+
         private void BtnAddPedal_Click(object sender, RoutedEventArgs e)
         {
             if (plugin == null || parent == null) return;
@@ -121,7 +192,7 @@ namespace DiyFfbPedal.UIFunction
             bool? result = wizard.ShowDialog();
             if (wizard.OpenWirelessTabRequested)
             {
-                parent.ShowHomeTarget(true);
+                parent.OpenBridgeEditor();
                 return;
             }
             if (result == true)
@@ -147,6 +218,7 @@ namespace DiyFfbPedal.UIFunction
             CardBrake.RefreshSummary();
             CardThrottle.RefreshSummary();
             CardClutch.RefreshSummary();
+            CardBridge.RefreshSummary();
             RefreshProfileList();
         }
 
@@ -179,6 +251,8 @@ namespace DiyFfbPedal.UIFunction
             CardBrake.RefreshSummary();
             CardThrottle.RefreshSummary();
             CardClutch.RefreshSummary();
+            AutoRegisterConnectedBridge();
+            if (CardBridge.Visibility == Visibility.Visible) CardBridge.RefreshSummary();
         }
 
         private void RefreshProfileList()

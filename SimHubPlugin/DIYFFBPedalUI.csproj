@@ -244,7 +244,7 @@
     <Compile Include="PluginCallback\EffectPipelineEngine.cs" />
     <Compile Include="UIFunction\PipelineScriptPanel.xaml.cs">
       <DependentUpon>PipelineScriptPanel.xaml</DependentUpon>
-    </Compile>
+    </Compile>
     <Compile Include="UIFunction\ScriptEditorWindow.cs" />
     <Compile Include="UIFunction\AskAiScriptWindow.cs" />
     <Compile Include="UIFunction\ProfileScriptBindingWindow.cs" />
@@ -262,13 +262,19 @@
     <Compile Include="VariablesStruct\DAP_effect_pipeline_st.cs" />
     <Compile Include="UIFunction\PedalConnectionWizardWindow.xaml.cs">
       <DependentUpon>PedalConnectionWizardWindow.xaml</DependentUpon>
-    </Compile>
+    </Compile>
+    <Compile Include="UIFunction\BridgeDashboardCard.xaml.cs">
+      <DependentUpon>BridgeDashboardCard.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="UIFunction\BridgeEditorWindow.xaml.cs">
+      <DependentUpon>BridgeEditorWindow.xaml</DependentUpon>
+    </Compile>
     <Compile Include="UIFunction\ConfigEditorWindow.xaml.cs">
       <DependentUpon>ConfigEditorWindow.xaml</DependentUpon>
-    </Compile>
+    </Compile>
     <Compile Include="UIFunction\PedalDashboardCard.xaml.cs">
       <DependentUpon>PedalDashboardCard.xaml</DependentUpon>
-    </Compile>
+    </Compile>
     <Compile Include="UIFunction\HomeDashboard.xaml.cs">
       <DependentUpon>HomeDashboard.xaml</DependentUpon>
     </Compile>
@@ -309,8 +315,8 @@
     <Compile Include="UIFunction\GeneralSetting_Servo.xaml.cs">
       <DependentUpon>GeneralSetting_Servo.xaml</DependentUpon>
     </Compile>
-    <Compile Include="UIFunction\ServoRegisterWindow.xaml.cs">
-      <DependentUpon>ServoRegisterWindow.xaml</DependentUpon>
+    <Compile Include="UIFunction\ServoRegisterPanel.xaml.cs">
+      <DependentUpon>ServoRegisterPanel.xaml</DependentUpon>
     </Compile>
     <Compile Include="UIFunction\GeneralSetting_Dynamics.xaml.cs">
       <DependentUpon>GeneralSetting_Dynamics.xaml</DependentUpon>
@@ -455,17 +461,25 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="UIFunction\PedalConnectionWizardWindow.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="UIFunction\BridgeDashboardCard.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="UIFunction\BridgeEditorWindow.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
     <Page Include="UIFunction\ConfigEditorWindow.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
     <Page Include="UIFunction\PedalDashboardCard.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
     <Page Include="UIFunction\HomeDashboard.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -522,7 +536,7 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="UIFunction\ServoRegisterWindow.xaml">
+    <Page Include="UIFunction\ServoRegisterPanel.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
@@ -571,9 +585,9 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="UIFunction\PipelineScriptPanel.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
     <Page Include="UIFunction\OnlineProfile.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>

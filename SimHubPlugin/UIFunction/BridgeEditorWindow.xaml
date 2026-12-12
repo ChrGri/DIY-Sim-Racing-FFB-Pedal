@@ -1,0 +1,23 @@
+<Window x:Class="DiyFfbPedal.UIFunction.BridgeEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:localFunction="clr-namespace:DiyFfbPedal.UIFunction"
+        Title="Bridge Editor - Wireless &amp; Pairing"
+        Width="760" Height="340" MinWidth="680" MinHeight="330"
+        Background="#202020" Foreground="White" WindowStartupLocation="CenterScreen"
+        Closing="Window_Closing">
+
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/DiyFfbPedal;component/UIStyles/DefaultStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid x:Name="EditorBody" Margin="10" SizeChanged="EditorBody_SizeChanged">
+            <localFunction:SystemSetting_Wireless x:Name="SystemWireless_Tab" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+        </Grid>
+    </ScrollViewer>
+</Window>

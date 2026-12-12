@@ -16,10 +16,10 @@
         </ResourceDictionary>
     </UserControl.Resources>
     <Grid>
-        <Border HorizontalAlignment="Left" Height="276" VerticalAlignment="Top" Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}" Style="{StaticResource Card}" Margin="0" Padding="0,0,0,6">
-            <StackPanel HorizontalAlignment="Left" Height="270" VerticalAlignment="Top" Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}">
+        <Border HorizontalAlignment="Left" Height="276" VerticalAlignment="Top" Width="{lay:Layout TileWidth}" Style="{StaticResource Card}" Margin="0" Padding="0,0,0,6">
+            <StackPanel HorizontalAlignment="Left" Height="270" VerticalAlignment="Top" Width="{lay:Layout TileWidth}">
                 <!-- Mode & Profile Header -->
-                <StackPanel Height="24" Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}" VerticalAlignment="Top" HorizontalAlignment="Left" Orientation="Horizontal" Margin="0,2,0,0">
+                <StackPanel Height="24" Width="{lay:Layout TileWidth}" VerticalAlignment="Top" HorizontalAlignment="Left" Orientation="Horizontal" Margin="0,2,0,0">
                     <Label x:Name="lbl_CurveHeader" Content="{SLoc DIYFFBPedalPlugin_TextForceCurveAdjustment, 'RUDDER FORCE &amp; DYNAMICS'}" Width="190" Foreground="White" FontFamily="Arial Black" HorizontalAlignment="Left" Margin="15,0,0,0" Height="24" VerticalAlignment="Center" Padding="0,0,0,0" VerticalContentAlignment="Center" FontSize="11"/>
                     
                     <!-- Airplane Profile Selection (Visible in Airplane Mode) -->
@@ -42,9 +42,9 @@
                 </StackPanel>
 
                 <!-- Center Graph & Visualization -->
-                <StackPanel Height="205" Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="0,2,0,0">
-                    <Grid Height="200" Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}, Converter={StaticResource LayoutOffset}, ConverterParameter=-110}" Margin="15,0,0,0">
-                        <Canvas x:Name="canvas_rudder_curve" Height="200" Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}, Converter={StaticResource LayoutOffset}, ConverterParameter=-110}" SizeChanged="canvas_rudder_curve_SizeChanged" Background="#141414" RenderTransformOrigin="0.5,0.5" HorizontalAlignment="Left" VerticalAlignment="Top">
+                <StackPanel Height="205" Width="{lay:Layout TileWidth}" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="0,2,0,0">
+                    <Grid Height="200" Width="{lay:Layout TileWidth, Offset=-110}" Margin="15,0,0,0">
+                        <Canvas x:Name="canvas_rudder_curve" Height="200" Width="{lay:Layout TileWidth, Offset=-110}" SizeChanged="canvas_rudder_curve_SizeChanged" Background="#141414" RenderTransformOrigin="0.5,0.5" HorizontalAlignment="Left" VerticalAlignment="Top">
                             <!-- Axis Labels -->
                             <TextBlock HorizontalAlignment="Center" VerticalAlignment="Top" Text="FORCE (KG)" Width="80" Foreground="#7F7D7D7D" RenderTransformOrigin="0.5,0.5" Canvas.Left="-30" Canvas.Top="85" FontFamily="Arial Black" Height="13" FontSize="9">
                                 <TextBlock.RenderTransform>
@@ -120,12 +120,12 @@
                 </StackPanel>
 
                 <!-- Soft Endstops Travel Limits (Min 5% to Max 95%) -->
-                <StackPanel Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}, Converter={StaticResource LayoutOffset}, ConverterParameter=-110}" Height="32" Orientation="Horizontal" Margin="15,2,0,0" HorizontalAlignment="Left">
+                <StackPanel Width="{lay:Layout TileWidth, Offset=-110}" Height="32" Orientation="Horizontal" Margin="15,2,0,0" HorizontalAlignment="Left">
                     <Grid Width="45" Height="30">
                         <Label x:Name="Label_min_pos_rudder" Width="45" Height="30" Foreground="White" FontSize="9" FontFamily="Arial" HorizontalAlignment="Left" VerticalAlignment="Center" Content="MIN&#x0a;5%" Padding="0" HorizontalContentAlignment="Center" Background="Transparent" Cursor="Hand" ToolTip="Click to type min travel %" MouseLeftButtonDown="Label_min_pos_rudder_MouseLeftButtonDown"/>
                         <TextBox x:Name="TextBox_edit_min_pos_rudder" Width="40" Height="20" FontSize="9" FontFamily="Arial" VerticalAlignment="Center" HorizontalContentAlignment="Center" Visibility="Collapsed" Background="#FF3F3F46" Foreground="White" BorderBrush="{DynamicResource AccentBaseColorBrush}" KeyDown="EditBox_KeyDown" LostFocus="EditBox_LostFocus"/>
                     </Grid>
-                    <controls:RangeSlider x:Name="Rangeslider_rudder_travel_range" Style="{DynamicResource RangeSliderStyle}" MinRangeWidth="5" Height="18" LowerValueChanged="Rangeslider_rudder_travel_range_LowerValueChanged" UpperValueChanged="Rangeslider_rudder_travel_range_UpperValueChanged" MinRange="1" SmallChange="1" IsSnapToTickEnabled="True" UpperValue="95" Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}, Converter={StaticResource LayoutOffset}, ConverterParameter=-200}" VerticalAlignment="Center" LowerValue="5" Minimum="0" Maximum="100" Value="85"/>
+                    <controls:RangeSlider x:Name="Rangeslider_rudder_travel_range" Style="{DynamicResource RangeSliderStyle}" MinRangeWidth="5" Height="18" LowerValueChanged="Rangeslider_rudder_travel_range_LowerValueChanged" UpperValueChanged="Rangeslider_rudder_travel_range_UpperValueChanged" MinRange="1" SmallChange="1" IsSnapToTickEnabled="True" UpperValue="95" Width="{lay:Layout TileWidth, Offset=-200}" VerticalAlignment="Center" LowerValue="5" Minimum="0" Maximum="100" Value="85"/>
                     <Grid Width="45" Height="30">
                         <Label x:Name="Label_max_pos_rudder" Width="45" Height="30" Foreground="White" FontSize="9" FontFamily="Arial" HorizontalAlignment="Left" VerticalAlignment="Center" Content="MAX&#x0a;95%" Padding="0" HorizontalContentAlignment="Center" Background="Transparent" Cursor="Hand" ToolTip="Click to type max travel %" MouseLeftButtonDown="Label_max_pos_rudder_MouseLeftButtonDown"/>
                         <TextBox x:Name="TextBox_edit_max_pos_rudder" Width="40" Height="20" FontSize="9" FontFamily="Arial" VerticalAlignment="Center" HorizontalContentAlignment="Center" Visibility="Collapsed" Background="#FF3F3F46" Foreground="White" BorderBrush="{DynamicResource AccentBaseColorBrush}" KeyDown="EditBox_KeyDown" LostFocus="EditBox_LostFocus"/>

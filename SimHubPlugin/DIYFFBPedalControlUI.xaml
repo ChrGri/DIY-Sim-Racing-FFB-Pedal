@@ -92,12 +92,12 @@
         </ResourceDictionary>
     </UserControl.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
-        <Grid x:Name="Grid_RootScaleHost" RenderTransformOrigin="0,0" HorizontalAlignment="Left" Width="{Binding ContentWidth, Source={x:Static lay:LayoutMetrics.Current}}" Height="910">
+        <Grid x:Name="Grid_RootScaleHost" RenderTransformOrigin="0,0" HorizontalAlignment="Left" Width="{lay:Layout ContentWidth}" MinHeight="910">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="26"/>
             </Grid.RowDefinitions>
-            <TabControl  x:Name="Function_Tab_seleciton" Grid.Row="0" SelectionChanged="Function_Tab_seleciton_SelectionChanged" Width="{Binding ContentWidth, Source={x:Static lay:LayoutMetrics.Current}}" Grid.ColumnSpan="2" HorizontalContentAlignment="Left" HorizontalAlignment="Left" VerticalAlignment="Top" Height="882" RenderTransformOrigin="0,0" Grid.RowSpan="1">
+            <TabControl  x:Name="Function_Tab_seleciton" Grid.Row="0" SelectionChanged="Function_Tab_seleciton_SelectionChanged" Width="{lay:Layout ContentWidth}" Grid.ColumnSpan="2" HorizontalContentAlignment="Left" HorizontalAlignment="Left" VerticalAlignment="Top" MinHeight="882" RenderTransformOrigin="0,0" Grid.RowSpan="1">
                 <TabControl.Resources>
                     <Style TargetType="TabItem">
                         <Setter Property="Template">
@@ -147,12 +147,12 @@
                             </StackPanel>
                         </Border>
                     </TabItem.Header>
-                    <Border HorizontalAlignment="Left" Height="830" VerticalAlignment="Top" Width="{Binding ContentWidth, Source={x:Static lay:LayoutMetrics.Current}}" CornerRadius="5,5,5,5" Margin="0,3,0,0">
-                        <StackPanel Height="830" Width="{Binding ContentWidth, Source={x:Static lay:LayoutMetrics.Current}}" HorizontalAlignment="Left" VerticalAlignment="Top">
-                            <Canvas Height="6" Width="{Binding PageWidth, Source={x:Static lay:LayoutMetrics.Current}}" Background="#00333333" HorizontalAlignment="Left" Margin="0,1,0,1">
-                                <Line X1="2" Y1="3" X2="{Binding PageWidth, Source={x:Static lay:LayoutMetrics.Current}}" Y2="3" Stroke="{DynamicResource AccentColorBrush}" StrokeThickness="2" StrokeEndLineCap="Round" StrokeStartLineCap="Round" />
+                    <Border HorizontalAlignment="Left" MinHeight="830" VerticalAlignment="Top" Width="{lay:Layout ContentWidth}" CornerRadius="5,5,5,5" Margin="0,3,0,0">
+                        <StackPanel MinHeight="830" Width="{lay:Layout ContentWidth}" HorizontalAlignment="Left" VerticalAlignment="Top">
+                            <Canvas Height="6" Width="{lay:Layout PageWidth}" Background="#00333333" HorizontalAlignment="Left" Margin="0,1,0,1">
+                                <Line X1="2" Y1="3" X2="{lay:Layout PageWidth}" Y2="3" Stroke="{DynamicResource AccentColorBrush}" StrokeThickness="2" StrokeEndLineCap="Round" StrokeStartLineCap="Round" />
                             </Canvas>
-                            <localFunction:HomeDashboard x:Name="HomeDashboardSection" HorizontalAlignment="Left" Width="{Binding PageWidth, Source={x:Static lay:LayoutMetrics.Current}}"/>
+                            <localFunction:HomeDashboard x:Name="HomeDashboardSection" HorizontalAlignment="Left" Width="{lay:Layout PageWidth}"/>
                             <!-- Hidden compatibility hosts for legacy references (e.g. DIYFFBPedal.cs _joystick / InfoSection) -->
                             <localFunction:SettingSection_Pedal x:Name="PedalSettingsSection" Visibility="Collapsed" ConfigChanged="Tab_ConfigChanged" SettingsChanged="Tab_SettingsChanged" CalculationChanged="Tab_CalculationChanged"/>
                             <localFunction:InfoSection_Pedal x:Name="PedalInfo" Visibility="Collapsed"/>
@@ -168,12 +168,12 @@
                             </StackPanel>
                         </Border>
                     </TabItem.Header>
-                    <Border  HorizontalAlignment="Left" Height="860" VerticalAlignment="Top" Width="{Binding ContentWidth, Source={x:Static lay:LayoutMetrics.Current}}" CornerRadius="5,5,5,5" Margin="0,3,0,0">
-                        <StackPanel Height="905" Width="{Binding PageWidth, Source={x:Static lay:LayoutMetrics.Current}}" Grid.RowSpan="3" HorizontalAlignment="Left" VerticalAlignment="Top" Grid.ColumnSpan="4">
-                            <Canvas  Height="6" Width="{Binding PageWidth, Source={x:Static lay:LayoutMetrics.Current}}" Background="#00333333" RenderTransformOrigin="0.5,0.5" HorizontalAlignment="Left" Grid.Row="2" Grid.ColumnSpan="3" Margin="0,1,0,1" >
-                                <Line  X1="2" Y1="3" X2="{Binding PageWidth, Source={x:Static lay:LayoutMetrics.Current}}" Y2="3" Stroke="{DynamicResource AccentColorBrush}" StrokeThickness="2" StrokeEndLineCap="Round" StrokeStartLineCap="Round" />
+                    <Border  HorizontalAlignment="Left" Height="860" VerticalAlignment="Top" Width="{lay:Layout ContentWidth}" CornerRadius="5,5,5,5" Margin="0,3,0,0">
+                        <StackPanel Height="905" Width="{lay:Layout PageWidth}" Grid.RowSpan="3" HorizontalAlignment="Left" VerticalAlignment="Top" Grid.ColumnSpan="4">
+                            <Canvas  Height="6" Width="{lay:Layout PageWidth}" Background="#00333333" RenderTransformOrigin="0.5,0.5" HorizontalAlignment="Left" Grid.Row="2" Grid.ColumnSpan="3" Margin="0,1,0,1" >
+                                <Line  X1="2" Y1="3" X2="{lay:Layout PageWidth}" Y2="3" Stroke="{DynamicResource AccentColorBrush}" StrokeThickness="2" StrokeEndLineCap="Round" StrokeStartLineCap="Round" />
                             </Canvas>
-                            <StackPanel Height="900" Width="{Binding PageWidth, Source={x:Static lay:LayoutMetrics.Current}}" Grid.RowSpan="3" HorizontalAlignment="Left" VerticalAlignment="Top" Orientation="Horizontal" Grid.ColumnSpan="4">
+                            <StackPanel Height="900" Width="{lay:Layout PageWidth}" Grid.RowSpan="3" HorizontalAlignment="Left" VerticalAlignment="Top" Orientation="Horizontal" Grid.ColumnSpan="4">
                                 <StackPanel HorizontalAlignment="Center" Height="498" Grid.Row="3" VerticalAlignment="Top" Width="{StaticResource LayoutSidebarWidth}" Grid.RowSpan="3" Margin="0">
 
                                     <Border Style="{StaticResource Card}" Margin="0" Padding="0,0,0,0" Height="498" Width="{StaticResource LayoutSidebarWidth}" HorizontalAlignment="Center" >
@@ -214,8 +214,8 @@
                                         </StackPanel>
                                     </Border>
                                 </StackPanel>
-                                <StackPanel Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}" Height="900" Margin="{StaticResource LayoutColumnGapLeft}">
-                                    <TabControl HorizontalAlignment="Left" Height="310" VerticalAlignment="Top" Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}" Padding="0,6,0,0" BorderThickness="0,0,0,0" Background="#00252525" Foreground="Transparent">
+                                <StackPanel Width="{lay:Layout TileWidth}" Height="900" Margin="{StaticResource LayoutColumnGapLeft}">
+                                    <TabControl HorizontalAlignment="Left" Height="310" VerticalAlignment="Top" Width="{lay:Layout TileWidth}" Padding="0,6,0,0" BorderThickness="0,0,0,0" Background="#00252525" Foreground="Transparent">
                                         <TabControl.Resources>
                                             <Style TargetType="TabItem">
                                                 <Setter Property="Template">
@@ -269,7 +269,7 @@
                                             <localFunction:CurveTab_RudderJoystickMapping x:Name="RudderJoystick_Tab" ConfigChanged="Rudder_ConfigChanged" SettingsChanged="Tab_SettingsChanged" CalculationChanged="Tab_CalculationChanged"/>
                                         </TabItem>
                                     </TabControl>
-                                    <TabControl Grid.Column="0" HorizontalAlignment="Left" Height="228" Grid.Row="4" VerticalAlignment="Top" Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}" Padding="0,6,0,0" BorderThickness="0,0,0,0" Background="#00252525" Foreground="Transparent" Margin="0,5,0,0">
+                                    <TabControl Grid.Column="0" HorizontalAlignment="Left" Height="228" Grid.Row="4" VerticalAlignment="Top" Width="{lay:Layout TileWidth}" Padding="0,6,0,0" BorderThickness="0,0,0,0" Background="#00252525" Foreground="Transparent" Margin="0,5,0,0">
                                         <TabControl.Resources>
                                             <Style TargetType="TabItem">
                                                 <Setter Property="Template">
@@ -334,7 +334,7 @@
                                     </TabControl>
 
                                     <!-- Wireless Sync Latency & Stability Monitor with RSSI Subplot -->
-                                    <Border Style="{StaticResource Card}" Padding="0" Height="175" Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}" Margin="{StaticResource LayoutTileGapAbove}" HorizontalAlignment="Left" VerticalAlignment="Top">
+                                    <Border Style="{StaticResource Card}" Padding="0" Height="175" Width="{lay:Layout TileWidth}" Margin="{StaticResource LayoutTileGapAbove}" HorizontalAlignment="Left" VerticalAlignment="Top">
                                         <Grid Margin="8,4,8,4">
                                             <Grid.RowDefinitions>
                                                 <RowDefinition Height="Auto"/>
@@ -462,7 +462,7 @@
                                     </Border>
 
                                     <!-- 2.4 GHz Wi-Fi Frequency & Channel Optimizer Card -->
-                                    <Border Style="{StaticResource Card}" Padding="0" Height="102" Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}" Margin="{StaticResource LayoutTileGapAbove}" HorizontalAlignment="Left" VerticalAlignment="Top">
+                                    <Border Style="{StaticResource Card}" Padding="0" Height="102" Width="{lay:Layout TileWidth}" Margin="{StaticResource LayoutTileGapAbove}" HorizontalAlignment="Left" VerticalAlignment="Top">
                                         <Grid Margin="8,5,8,5">
                                             <Grid.RowDefinitions>
                                                 <RowDefinition Height="Auto"/>
@@ -538,12 +538,12 @@
                         </Border>
                     </TabItem.Header>
 
-                    <Border  HorizontalAlignment="Left" Height="860" VerticalAlignment="Top" Width="{Binding ContentWidth, Source={x:Static lay:LayoutMetrics.Current}}" CornerRadius="5,5,5,5" Margin="0,3,0,0">
-                        <StackPanel Height="905" Width="{Binding PageWidth, Source={x:Static lay:LayoutMetrics.Current}}" Grid.RowSpan="3" HorizontalAlignment="Left" VerticalAlignment="Top" Grid.ColumnSpan="4" Margin="0,0,0,5">
-                            <Canvas  Height="6" Width="{Binding PageWidth, Source={x:Static lay:LayoutMetrics.Current}}" Background="#00333333" RenderTransformOrigin="0.5,0.5" HorizontalAlignment="Left" Grid.Row="2" Grid.ColumnSpan="3" Margin="0,1,0,1" >
-                                <Line  X1="2" Y1="3" X2="{Binding PageWidth, Source={x:Static lay:LayoutMetrics.Current}}" Y2="3" Stroke="{DynamicResource AccentColorBrush}" StrokeThickness="2" StrokeEndLineCap="Round" StrokeStartLineCap="Round" />
+                    <Border  HorizontalAlignment="Left" Height="860" VerticalAlignment="Top" Width="{lay:Layout ContentWidth}" CornerRadius="5,5,5,5" Margin="0,3,0,0">
+                        <StackPanel Height="905" Width="{lay:Layout PageWidth}" Grid.RowSpan="3" HorizontalAlignment="Left" VerticalAlignment="Top" Grid.ColumnSpan="4" Margin="0,0,0,5">
+                            <Canvas  Height="6" Width="{lay:Layout PageWidth}" Background="#00333333" RenderTransformOrigin="0.5,0.5" HorizontalAlignment="Left" Grid.Row="2" Grid.ColumnSpan="3" Margin="0,1,0,1" >
+                                <Line  X1="2" Y1="3" X2="{lay:Layout PageWidth}" Y2="3" Stroke="{DynamicResource AccentColorBrush}" StrokeThickness="2" StrokeEndLineCap="Round" StrokeStartLineCap="Round" />
                             </Canvas>
-                            <StackPanel Height="900" Width="{Binding PageWidth, Source={x:Static lay:LayoutMetrics.Current}}" Grid.RowSpan="3" HorizontalAlignment="Left" VerticalAlignment="Top" Orientation="Horizontal" Grid.ColumnSpan="4">
+                            <StackPanel Height="900" Width="{lay:Layout PageWidth}" Grid.RowSpan="3" HorizontalAlignment="Left" VerticalAlignment="Top" Orientation="Horizontal" Grid.ColumnSpan="4">
                                 <StackPanel HorizontalAlignment="Center" Height="900" Grid.Row="3" VerticalAlignment="Top" Width="{StaticResource LayoutSidebarWidth}" Grid.RowSpan="3" Margin="0">
 
                                     <!-- Connection -->
@@ -603,8 +603,8 @@
                                         </StackPanel>
                                     </Border>
                                 </StackPanel>
-                                <StackPanel Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}" Height="900" Margin="{StaticResource LayoutColumnGapLeft}">
-                                    <TabControl Grid.Column="0" HorizontalAlignment="Left" Height="306" Grid.Row="4" VerticalAlignment="Top" Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}" Padding="0,6,0,0" BorderThickness="0,0,0,0" Background="#00252525" Foreground="Transparent">
+                                <StackPanel Width="{lay:Layout TileWidth}" Height="900" Margin="{StaticResource LayoutColumnGapLeft}">
+                                    <TabControl Grid.Column="0" HorizontalAlignment="Left" Height="306" Grid.Row="4" VerticalAlignment="Top" Width="{lay:Layout TileWidth}" Padding="0,6,0,0" BorderThickness="0,0,0,0" Background="#00252525" Foreground="Transparent">
                                         <TabControl.Resources>
                                             <Style TargetType="TabItem">
                                                 <Setter Property="Template">
@@ -666,22 +666,14 @@
                                             </TabItem.Header>
                                             <localFunction:SystemSetting_License x:Name="SystemLicense_Tab"/>
                                         </TabItem>
-                                        <TabItem x:Name="TabItem_Wireless" Width="162" Height="30" Padding="0,0,0,0" >
-                                            <TabItem.Header>
-                                                <Border  Width="162" Height="30" Margin="0,0,0,0" >
-                                                    <Label Content="Wireless"  FontFamily="Arial Black" FontSize="10" Height="30" Width="162" Padding="0,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" UseLayoutRounding="True"  />
-                                                </Border>
-                                            </TabItem.Header>
-                                            <localFunction:SystemSetting_Wireless x:Name="SystemWireless_Tab"/>
-                                        </TabItem>
 
                                     </TabControl>
 
 
-                                    <StackPanel Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}" Height="281" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,5,0,0">
-                                        <Border  HorizontalAlignment="Left" Height="281" VerticalAlignment="Top" Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}" Style="{StaticResource Card}" Margin="0" Padding="0">
-                                            <StackPanel HorizontalAlignment="Left" Height="281" VerticalAlignment="Top" Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}" Grid.RowSpan="2" Grid.ColumnSpan="3" Grid.Row="6" Grid.Column="1">
-                                                <StackPanel HorizontalAlignment="Center" Height="25" VerticalAlignment="Top" Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}" Orientation="Horizontal">
+                                    <StackPanel Width="{lay:Layout TileWidth}" Height="281" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,5,0,0">
+                                        <Border  HorizontalAlignment="Left" Height="281" VerticalAlignment="Top" Width="{lay:Layout TileWidth}" Style="{StaticResource Card}" Margin="0" Padding="0">
+                                            <StackPanel HorizontalAlignment="Left" Height="281" VerticalAlignment="Top" Width="{lay:Layout TileWidth}" Grid.RowSpan="2" Grid.ColumnSpan="3" Grid.Row="6" Grid.Column="1">
+                                                <StackPanel HorizontalAlignment="Center" Height="25" VerticalAlignment="Top" Width="{lay:Layout TileWidth}" Orientation="Horizontal">
                                                     <Label x:Name="text_serial_bridge" Content="Bridge Log Monitor"  FontFamily="Arial Black" FontSize="12" Height="25" Width="130" Padding="0,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left" VerticalContentAlignment="Center" Margin="5,0,0,0"  />
                                                     <Button x:Name="btn_serial_clear_bridge" Style="{StaticResource ModernPillButton}" Click="btn_serial_clear_bridge_Click" Width="30" Content="{SLoc DIYFFBPedalPlugin_TextBtnClear, 'Clear'}" Height="20" Margin="0,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="0,0,0,0" VerticalContentAlignment="Center" FontFamily="Arial" FontSize="10" MinHeight="20" />
                                                     <StackPanel Height="20" Width="160" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0,0,0">
@@ -689,7 +681,7 @@
                                                         <Label Content="{SLoc DIYFFBPedalPlugin_TextAutoClear, 'Auto Clear'}" Height="20" Width="130" Padding="0,0,0,0" VerticalContentAlignment="Center" FontFamily="Arial" HorizontalAlignment="Left" FontSize="10" Margin="4,0,0,0"/>
                                                     </StackPanel>
                                                 </StackPanel>
-                                                <TextBox x:Name="TextBox_serialMonitor_bridge" FontFamily="Consolas" ScrollViewer.VerticalScrollBarVisibility="Visible" ScrollViewer.HorizontalScrollBarVisibility="Visible" HorizontalAlignment="Left" Grid.Column="2" Grid.Row="2" Grid.RowSpan="4" TextWrapping="Wrap" Text="" VerticalAlignment="Top" Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}" Height="256" AutomationProperties.Name="TextBox3" Background="#00252525" BorderBrush="#00CCCCCC" BorderThickness="0,0,0,0" />
+                                                <TextBox x:Name="TextBox_serialMonitor_bridge" FontFamily="Consolas" ScrollViewer.VerticalScrollBarVisibility="Visible" ScrollViewer.HorizontalScrollBarVisibility="Visible" HorizontalAlignment="Left" Grid.Column="2" Grid.Row="2" Grid.RowSpan="4" TextWrapping="Wrap" Text="" VerticalAlignment="Top" Width="{lay:Layout TileWidth}" Height="256" AutomationProperties.Name="TextBox3" Background="#00252525" BorderBrush="#00CCCCCC" BorderThickness="0,0,0,0" />
                                             </StackPanel>
                                         </Border>
                                     </StackPanel>
@@ -708,19 +700,19 @@
                         </Border>
                     </TabItem.Header>
 
-                    <Border HorizontalAlignment="Left" Height="830" VerticalAlignment="Top" Width="{Binding ContentWidth, Source={x:Static lay:LayoutMetrics.Current}}" CornerRadius="5,5,5,5" Margin="0,3,0,0">
-                        <StackPanel Height="830" Width="{Binding ContentWidth, Source={x:Static lay:LayoutMetrics.Current}}" HorizontalAlignment="Left" VerticalAlignment="Top">
-                            <Canvas Height="6" Width="{Binding PageWidth, Source={x:Static lay:LayoutMetrics.Current}}" Background="#00333333" RenderTransformOrigin="0.5,0.5" HorizontalAlignment="Left" Margin="0,1,0,1">
-                                <Line X1="2" Y1="3" X2="{Binding PageWidth, Source={x:Static lay:LayoutMetrics.Current}}" Y2="3" Stroke="{DynamicResource AccentColorBrush}" StrokeThickness="2" StrokeEndLineCap="Round" StrokeStartLineCap="Round" />
+                    <Border HorizontalAlignment="Left" Height="830" VerticalAlignment="Top" Width="{lay:Layout ContentWidth}" CornerRadius="5,5,5,5" Margin="0,3,0,0">
+                        <StackPanel Height="830" Width="{lay:Layout ContentWidth}" HorizontalAlignment="Left" VerticalAlignment="Top">
+                            <Canvas Height="6" Width="{lay:Layout PageWidth}" Background="#00333333" RenderTransformOrigin="0.5,0.5" HorizontalAlignment="Left" Margin="0,1,0,1">
+                                <Line X1="2" Y1="3" X2="{lay:Layout PageWidth}" Y2="3" Stroke="{DynamicResource AccentColorBrush}" StrokeThickness="2" StrokeEndLineCap="Round" StrokeStartLineCap="Round" />
                             </Canvas>
-                            <localFunction:LivePlot_ExtendedState x:Name="LivePlotSection" HorizontalAlignment="Left" Width="{Binding PageWidth, Source={x:Static lay:LayoutMetrics.Current}}" Height="850"/>
+                            <localFunction:LivePlot_ExtendedState x:Name="LivePlotSection" HorizontalAlignment="Left" Width="{lay:Layout PageWidth}" Height="850"/>
                         </StackPanel>
                     </Border>
                 </TabItem>
             </TabControl>
 
             <!-- Help footer shared across all main tabs -->
-            <Border Grid.Row="1" Width="{Binding ContentWidth, Source={x:Static lay:LayoutMetrics.Current}}" HorizontalAlignment="Left" BorderBrush="#333333" BorderThickness="0,1,0,0" Margin="0,2,0,0">
+            <Border Grid.Row="1" Width="{lay:Layout ContentWidth}" HorizontalAlignment="Left" BorderBrush="#333333" BorderThickness="0,1,0,0" Margin="0,2,0,0">
                 <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                     <TextBlock FontFamily="Arial" FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#FFABB4BE" Margin="4,0">
                         <Run Text="DIY FFB Pedal - Need help?"/>

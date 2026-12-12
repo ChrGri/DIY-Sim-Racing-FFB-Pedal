@@ -22,7 +22,6 @@
     <Thickness x:Key="LayoutColumnGapLeft">8,0,0,0</Thickness>    <!-- same gap as a margin -->
     <Thickness x:Key="LayoutTileGapAbove">0,6,0,0</Thickness>     <!-- vertical space between tiles -->
     <Thickness x:Key="LayoutTileGapBelow">0,0,0,6</Thickness>
-    <lay:LayoutOffsetConverter x:Key="LayoutOffset"/>                  <!-- layout width + ConverterParameter -->
 
     <DrawingImage x:Key="plane">
         <DrawingImage.Drawing>

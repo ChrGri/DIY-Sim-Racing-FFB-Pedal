@@ -2,7 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:DiyFfbPedal.UIFunction"
-             Width="917" Height="815" Background="Transparent">
+             Width="917" MinHeight="815" Background="Transparent">
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -63,8 +63,9 @@
                 <local:PedalDashboardCard x:Name="CardBrake" Height="224" Visibility="Collapsed"/>
                 <local:PedalDashboardCard x:Name="CardThrottle" Height="224" Visibility="Collapsed"/>
                 <local:PedalDashboardCard x:Name="CardClutch" Height="224" Visibility="Collapsed"/>
+                <local:BridgeDashboardCard x:Name="CardBridge" Height="150" Visibility="Collapsed"/>
 
-                <!-- Add Pedal card (shown at bottom whenever fewer than 3 pedals are registered, same size as Pedal Card) -->
+                <!-- Add card (shown at bottom while a pedal or the bridge is not registered yet) -->
                 <Border x:Name="EmptyPedalsCard" Height="220" Margin="4,2" CornerRadius="5" Background="#1E1E1E" Visibility="Collapsed">
                     <Grid>
                         <Rectangle RadiusX="5" RadiusY="5" Stroke="{DynamicResource AccentColorBrush}" Opacity="0.6" StrokeThickness="1.5" StrokeDashArray="4,3" IsHitTestVisible="False"/>
@@ -75,9 +76,14 @@
                                 <TextBlock Text="+" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="24" Foreground="{DynamicResource AccentColorBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-3,0,0"/>
                             </Grid>
                             <TextBlock x:Name="TxtAddPedalTitle" Text="Add Pedal" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="16" Foreground="#F8FAFC" HorizontalAlignment="Center"/>
-                            <TextBlock Text="Register and connect a pedal via USB COM Port or Wireless." FontFamily="Segoe UI, Arial" FontSize="12" Foreground="#CBD5E1" HorizontalAlignment="Center" Margin="0,4,0,14"/>
-                            <Button Content="+ Add Pedal" Style="{StaticResource AccentPillButton}"
-                                    Height="34" Padding="24,0" FontSize="13" FontWeight="Bold" HorizontalAlignment="Center" Click="BtnAddPedal_Click"/>
+                            <TextBlock x:Name="TxtAddDescription" Text="Register and connect a pedal via USB COM Port or Wireless." FontFamily="Segoe UI, Arial" FontSize="12" Foreground="#CBD5E1" HorizontalAlignment="Center" Margin="0,4,0,14"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <Button x:Name="BtnAddPedal" Content="+ Add Pedal" Style="{StaticResource AccentPillButton}"
+                                        Height="34" Padding="24,0" Margin="6,0" FontSize="13" FontWeight="Bold" Click="BtnAddPedal_Click"/>
+                                <Button x:Name="BtnAddBridge" Content="+ Add Bridge" Style="{StaticResource AccentPillButton}"
+                                        Height="34" Padding="24,0" Margin="6,0" FontSize="13" FontWeight="Bold" Click="BtnAddBridge_Click"
+                                        ToolTip="Add the ESP-NOW bridge for wireless pedals"/>
+                            </StackPanel>
                         </StackPanel>
                     </Grid>
                 </Border>

@@ -76,11 +76,11 @@
 
                 <!-- Wireless Panel -->
                 <StackPanel x:Name="PanelWireless" Visibility="Collapsed">
-                    <TextBlock Text="Connect wirelessly through the ESP-NOW Bridge. If this pedal has not been paired yet, pair it in SYSTEM → Wireless."
+                    <TextBlock Text="Connect wirelessly through the ESP-NOW Bridge. If this pedal has not been paired yet, pair it in the Bridge Editor (HOME → Bridge → Edit)."
                                FontSize="11.5" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,0,0,10"/>
                     <TextBlock x:Name="TxtBridgeStatus" Text="Bridge status: Disconnected"
                                FontSize="11.5" FontWeight="SemiBold" Foreground="#E2E8F0" Margin="0,0,0,10"/>
-                    <Button Style="{StaticResource ToolActionPillButton}" Content="Open Wireless Pairing (SYSTEM) →"
+                    <Button Style="{StaticResource ToolActionPillButton}" Content="Open Bridge Editor (Wireless Pairing) →"
                             HorizontalAlignment="Left" Height="26" Padding="12,0" Click="BtnOpenWireless_Click"/>
                 </StackPanel>
             </Grid>

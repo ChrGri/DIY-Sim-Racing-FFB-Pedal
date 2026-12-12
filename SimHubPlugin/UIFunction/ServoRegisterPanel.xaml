@@ -1,14 +1,13 @@
-<Window x:Class="DiyFfbPedal.UIFunction.ServoRegisterWindow"
+<UserControl x:Class="DiyFfbPedal.UIFunction.ServoRegisterPanel"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
         xmlns:localFunction="clr-namespace:DiyFfbPedal.UIFunction"
-        mc:Ignorable="d" 
-        Title="Servo Register Editor - iSV57" Height="700" Width="900" MinHeight="500" MinWidth="700"
-        Background="#202020" WindowStartupLocation="CenterScreen">
+        mc:Ignorable="d"
+        Background="#202020">
 
-    <Window.Resources>
+    <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/DiyFfbPedal;component/UIStyles/DefaultStyles.xaml"/>
@@ -99,7 +98,7 @@
                 <Setter Property="BorderBrush" Value="#FF3A85C8"/>
             </Style>
         </ResourceDictionary>
-    </Window.Resources>
+    </UserControl.Resources>
 
     <Grid Margin="12,10,12,10">
         <Grid.RowDefinitions>
@@ -115,8 +114,9 @@
 
         <!-- ─── Row 0: Top Toolbar ────────────────────────────────────────── -->
         <Border Grid.Row="0" Background="#FF2B2B2B" CornerRadius="4" Padding="10,8" Margin="0,0,0,8" BorderBrush="#FF444444" BorderThickness="1">
-            <DockPanel LastChildFill="False">
-                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+            <WrapPanel>
+                <!-- Target pedal: hidden, the Config Editor already edits one pedal (see SelectedPedalIndex) -->
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,4" Visibility="Collapsed">
                     <Label Content="Target Pedal:" Foreground="#FFCCCCCC" VerticalAlignment="Center" FontWeight="Bold" FontSize="11" Padding="0,0,6,0"/>
                     <ComboBox x:Name="CboPedalSelect" Width="110" Height="24" SelectionChanged="CboPedalSelect_SelectionChanged" Background="#FF333333" Foreground="White" BorderBrush="#FF555555">
                         <ComboBoxItem Content="Clutch (0)" Tag="0"/>
@@ -125,7 +125,7 @@
                     </ComboBox>
                 </StackPanel>
 
-                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                <WrapPanel VerticalAlignment="Center">
                     <Button Content="Load from servo"
                             x:Name="Btn_LoadFromServo"
                             Style="{StaticResource PrimaryToolbarButtonStyle}"
@@ -162,8 +162,8 @@
                             Click="Btn_ImportServoParameters_Click"
                             Margin="0"
                             ToolTip="Loads a CSV file, writes its values to the servo and stores them in NVM"/>
-                </StackPanel>
-            </DockPanel>
+                </WrapPanel>
+            </WrapPanel>
         </Border>
 
         <!-- ─── Row 1: Filter bar ─────────────────────────────────────────── -->
@@ -183,7 +183,7 @@
         <!-- ─── Row 2: DataGrid ───────────────────────────────────────────── -->
         <Border Grid.Row="2" Background="#FF242424" CornerRadius="4" BorderBrush="#FF444444" BorderThickness="1">
             <DataGrid x:Name="ServoRegisterGrid"
-                      ItemsSource="{Binding ServoRegisters, RelativeSource={RelativeSource AncestorType=localFunction:ServoRegisterWindow}}"
+                      ItemsSource="{Binding ServoRegisters, RelativeSource={RelativeSource AncestorType=localFunction:ServoRegisterPanel}}"
                       AutoGenerateColumns="False"
                       CanUserAddRows="False"
                       CanUserDeleteRows="False"
@@ -288,4 +288,4 @@
             </DockPanel>
         </Border>
     </Grid>
-</Window>
+</UserControl>

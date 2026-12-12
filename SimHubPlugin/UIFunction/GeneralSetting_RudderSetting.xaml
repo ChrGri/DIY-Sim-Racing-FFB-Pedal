@@ -17,8 +17,8 @@
     </UserControl.Resources>
     <Grid>
         <Border Style="{StaticResource Card}" Margin="0" Height="190">
-            <StackPanel HorizontalAlignment="Left" Height="190" VerticalAlignment="Top" Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}">
-                <StackPanel Height="20" Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}" Orientation="Horizontal">
+            <StackPanel HorizontalAlignment="Left" Height="190" VerticalAlignment="Top" Width="{lay:Layout TileWidth}">
+                <StackPanel Height="20" Width="{lay:Layout TileWidth}" Orientation="Horizontal">
                     <Label Content="{SLoc DIYFFBPedalPlugin_TextGeneralSetting, 'General Settings'}" Height="15" Width="150" Padding="0,0,0,0" VerticalContentAlignment="Center" FontFamily="Arial Black" HorizontalAlignment="Left" Margin="15,0,0,0"/>
                 </StackPanel>
                 <localUI:SliderWithLabel x:Name="Slider_damping_rudder" Width="480" Height="40" SliderLength="480" TickFrequency="0.00015" MaxValue="0.0375" SliderName="{SLoc DIYFFBPedalPlugin_TextGeneralSettingDampingFactor, 'Damping factor'}" Unit="s" SliderValueChanged="Slider_damping_rudder_SliderValueChanged"/>

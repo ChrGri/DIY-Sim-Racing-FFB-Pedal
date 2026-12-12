@@ -12,10 +12,29 @@ namespace DiyFfbPedal.UIFunction
         private readonly DIYFFBPedalControlUI _owner;
         public bool AllowClose { get; set; }
 
+        // Own layout widths: the step pages follow this window, not the plugin page (see UIStyles/LayoutMetrics.cs).
+        private readonly UIStyles.LayoutMetrics _layoutMetrics = new UIStyles.LayoutMetrics();
+        private const double MinStepWidth = 630;  // window at MinWidth
+        private const double MaxStepWidth = 1400;
+
         public ConfigEditorWindow(DIYFFBPedalControlUI owner)
         {
             _owner = owner;
+            UIStyles.LayoutMetrics.SetMetrics(this, _layoutMetrics);
             InitializeComponent();
+
+            // Servo register editor lives in the Servo step; the plugin UI forwards Modbus ACKs to it
+            ServoRegisterPanel.Attach(owner);
+            if (owner != null) owner._servoRegisterPanel = ServoRegisterPanel;
+        }
+
+        private void EditorBody_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            // column 2 (*) is the step column; its width depends only on the window, not on the content
+            if (EditorBody.ColumnDefinitions.Count > 2)
+            {
+                _layoutMetrics.SetStepColumnWidth(EditorBody.ColumnDefinitions[2].ActualWidth, MinStepWidth, MaxStepWidth);
+            }
         }
 
         private void Window_Closing(object sender, CancelEventArgs e)

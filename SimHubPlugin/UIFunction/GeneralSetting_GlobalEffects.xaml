@@ -20,11 +20,11 @@
     </UserControl.Resources>
     <Grid>
         <Border Style="{StaticResource Card}" Margin="0" Height="200" Padding="0,0,0,6">
-            <StackPanel HorizontalAlignment="Left" Height="200" VerticalAlignment="Center" Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}">
-                <StackPanel Height="20" Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}" Orientation="Horizontal">
+            <StackPanel HorizontalAlignment="Left" Height="200" VerticalAlignment="Center" Width="{lay:Layout TileWidth}">
+                <StackPanel Height="20" Width="{lay:Layout TileWidth}" Orientation="Horizontal">
                     <Label Content="{SLoc DIYFFBPedalPlugin_TextGlobalEffectsSettingTittle, 'Global Effects Setting'}" Height="15" Width="150" Padding="0,0,0,0" VerticalContentAlignment="Center" FontFamily="Arial Black" HorizontalAlignment="Left" Margin="15,0,0,0"/>
                 </StackPanel>
-                <StackPanel Width="510" Height="50">
+                <StackPanel Width="510" Margin="12,0,0,0" HorizontalAlignment="Left" Height="50">
                     <localUI:SliderWithLabel x:Name="Slider_MinForceForEffects" SliderLength="510" SliderName="{SLoc DIYFFBPedalPlugin_TextGlobalEffectsSettingSliderEffectThresholdForce, 'Minimum force for effects'}" SliderValue="0" MinValue="0" MaxValue="10" SliderValueChanged="Slider_MinForceForEffects_SliderValueChanged" TickFrequency="1" Unit="kg" ToolTip="This is the minimum force that must be reached or exceeded for the effect to occur. A value of 0 indicates no force restriction." Width="510"/>
                 </StackPanel>
             </StackPanel>

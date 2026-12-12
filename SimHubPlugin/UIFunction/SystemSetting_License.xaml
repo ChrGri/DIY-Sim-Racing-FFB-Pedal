@@ -26,8 +26,8 @@
     </UserControl.Resources>
     <Grid>
         <Border Style="{StaticResource Card}" Margin="0" VerticalAlignment="Top" Height="270">
-            <StackPanel Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,0,0,10">
-                <StackPanel HorizontalAlignment="Left" Height="25" VerticalAlignment="Top" Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}" Orientation="Horizontal">
+            <StackPanel Width="{lay:Layout TileWidth}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,0,0,10">
+                <StackPanel HorizontalAlignment="Left" Height="25" VerticalAlignment="Top" Width="{lay:Layout TileWidth}" Orientation="Horizontal">
 
                     <Label Content="LICENSE"  FontFamily="Arial Black" FontSize="20" Height="25" Width="150" Padding="0,0,0,0" VerticalAlignment="Top" HorizontalAlignment="Left" RenderTransformOrigin="0,0" VerticalContentAlignment="Center" Margin="15,0,0,0"  />
 

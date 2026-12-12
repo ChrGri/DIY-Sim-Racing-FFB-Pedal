@@ -1,6 +1,6 @@
 <Window x:Class="DiyFfbPedal.UIFunction.ConfigEditorWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:lay="clr-namespace:DiyFfbPedal.UIStyles"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:localFunction="clr-namespace:DiyFfbPedal.UIFunction"
@@ -123,7 +123,7 @@
         </Border>
 
         <!-- Body: Step navigator + Config list + Status | Guide + Step content -->
-        <Grid Grid.Row="1">
+        <Grid x:Name="EditorBody" Grid.Row="1" SizeChanged="EditorBody_SizeChanged">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="210"/>
                     <ColumnDefinition Width="10"/>
@@ -208,7 +208,7 @@
                     </Grid.RowDefinitions>
 
                     <!-- Guide: what to do on this step -->
-                    <Border Grid.Row="0" Style="{StaticResource Card}" Padding="12,8,12,8" Margin="0,0,0,6" Width="648" HorizontalAlignment="Left">
+                    <Border Grid.Row="0" Style="{StaticResource Card}" Padding="12,8,12,8" Margin="0,0,0,6" Width="{lay:Layout TileWidth}" HorizontalAlignment="Left">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
@@ -230,16 +230,16 @@
                     </Border>
 
                     <!-- Step content; headers hidden, navigator on left selects page -->
-                    <TabControl x:Name="StepTabs" Grid.Row="1" ItemContainerStyle="{StaticResource HiddenTabItem}" Padding="0" BorderThickness="0" Background="Transparent" Width="668" HorizontalAlignment="Left">
+                    <TabControl x:Name="StepTabs" Grid.Row="1" ItemContainerStyle="{StaticResource HiddenTabItem}" Padding="0" BorderThickness="0" Background="Transparent" Width="{lay:Layout StepWidth}" HorizontalAlignment="Left">
                         <!-- 1 Hardware & kinematics -->
                         <TabItem x:Name="pedalKinematicTab">
                             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                                <StackPanel Width="648" HorizontalAlignment="Left">
+                                <StackPanel Width="{lay:Layout TileWidth}" HorizontalAlignment="Left">
                                     <StackPanel x:Name="HardwareInputsPanel">
                                         <localFunction:GeneralSetting_PedalSetting x:Name="Misc_Tab" HorizontalAlignment="Left" ConfigChanged="Setup_ConfigChanged"/>
                                         <localFunction:KinematicsTab_Pedal x:Name="PedalKinematics_Tab" HorizontalAlignment="Left" Margin="0,6,0,0" ConfigChanged="Setup_ConfigChanged" SettingsChanged="Tab_SettingsChanged" CalculationChanged="Tab_CalculationChanged"/>
                                     </StackPanel>
-                                    <Border Style="{StaticResource Card}" Padding="15,6,15,8" Margin="0,6,0,0" Width="648" HorizontalAlignment="Left">
+                                    <Border Style="{StaticResource Card}" Padding="15,6,15,8" Margin="0,6,0,0" Width="{lay:Layout TileWidth}" HorizontalAlignment="Left">
                                         <StackPanel>
                                             <TextBlock Text="Keep &amp; store" FontFamily="Arial Black" FontSize="12"/>
                                             <StackPanel Orientation="Horizontal" Margin="0,6,0,0" ToolTip="On: applying a config, a game/car profile or the defaults never changes the values on this page. Your pedal's hardware values are kept and only the feel settings are loaded.&#x0a;Off: configs replace everything, including the hardware values.">
@@ -263,7 +263,7 @@
                         <!-- 2 Servo -->
                         <TabItem>
                             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                                <StackPanel Width="648" HorizontalAlignment="Left">
+                                <StackPanel Width="{lay:Layout TileWidth}" HorizontalAlignment="Left">
                                     <localFunction:GeneralSetting_Servo x:Name="Servo_Tab" HorizontalAlignment="Left" ConfigChanged="Setup_ConfigChanged"
                                                                         ServoRegisterValueChanged="Servo_Tab_ServoRegisterValueChanged"
                                                                         ServoModbusReadRequested="Servo_Tab_ServoModbusReadRequested"
@@ -271,6 +271,13 @@
                                                                         FlashToServoRequested="Servo_Tab_FlashToServoRequested"
                                                                         ResetToFactoryRequested="Servo_Tab_ResetToFactoryRequested"
                                                                         OpenServoRegisterWindowRequested="Servo_Tab_OpenServoRegisterWindowRequested"/>
+                                    <!-- Servo register editor (load / recommended / flash), embedded instead of a separate window -->
+                                    <Border Style="{StaticResource Card}" Margin="0" Padding="0,6,0,0" Width="{lay:Layout TileWidth}" HorizontalAlignment="Left">
+                                        <StackPanel>
+                                            <Label Content="{SLoc DIYFFBPedalPlugin_TextServoRegistersTitle, 'Servo Registers'}" Height="20" Padding="15,0,0,0" VerticalContentAlignment="Center" FontFamily="Arial Black"/>
+                                            <localFunction:ServoRegisterPanel x:Name="ServoRegisterPanel" Height="560" Background="Transparent"/>
+                                        </StackPanel>
+                                    </Border>
                                 </StackPanel>
                             </ScrollViewer>
                         </TabItem>
@@ -278,7 +285,7 @@
                         <!-- 3 Force curve -->
                         <TabItem>
                             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                                <StackPanel Width="648" HorizontalAlignment="Left">
+                                <StackPanel Width="{lay:Layout TileWidth}" HorizontalAlignment="Left">
                                     <localFunction:CurveTab_PedalForceTravel_Modified x:Name="PedalForceTravel_Tab" HorizontalAlignment="Left" ConfigChanged="Tab_ConfigChanged" SettingsChanged="Tab_SettingsChanged" CalculationChanged="Tab_CalculationChanged"/>
                                 </StackPanel>
                             </ScrollViewer>
@@ -287,7 +294,7 @@
                         <!-- 4 Dynamics & filter -->
                         <TabItem>
                             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                                <StackPanel Width="648" HorizontalAlignment="Left">
+                                <StackPanel Width="{lay:Layout TileWidth}" HorizontalAlignment="Left">
                                     <localFunction:GeneralSetting_Dynamics x:Name="Dynamics_Tab" HorizontalAlignment="Left" ConfigChanged="Tab_ConfigChanged"/>
                                     <localFunction:GeneralSetting_KF x:Name="KF_Tab" HorizontalAlignment="Left" Margin="0,6,0,0" KF_value="8" KF_selection="2" ConfigChanged="Tab_ConfigChanged"/>
                                 </StackPanel>
@@ -297,7 +304,7 @@
                         <!-- 5 Game output -->
                         <TabItem>
                             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                                <StackPanel Width="648" HorizontalAlignment="Left">
+                                <StackPanel Width="{lay:Layout TileWidth}" HorizontalAlignment="Left">
                                     <localFunction:CurveTab_JoystickMapping x:Name="PedalJoystick_Tab" HorizontalAlignment="Left" ConfigChanged="Tab_ConfigChanged" SettingsChanged="Tab_SettingsChanged" CalculationChanged="Tab_CalculationChanged"/>
                                     <localFunction:GeneralSetting_GameOutput x:Name="GameOutput_Tab" HorizontalAlignment="Left" Margin="0,6,0,0" ConfigChanged="Tab_ConfigChanged"/>
                                 </StackPanel>
@@ -306,7 +313,7 @@
 
                         <!-- 6 Effects -->
                         <TabItem>
-                            <TabControl SelectionChanged="EffectsTab_SelectionChanged" ItemContainerStyle="{StaticResource FlowTabItem}" HorizontalAlignment="Left" VerticalAlignment="Top" Width="648" Padding="0,6,0,0" BorderThickness="0" Background="Transparent">
+                            <TabControl SelectionChanged="EffectsTab_SelectionChanged" ItemContainerStyle="{StaticResource FlowTabItem}" HorizontalAlignment="Left" VerticalAlignment="Top" Width="{lay:Layout TileWidth}" Padding="0,6,0,0" BorderThickness="0" Background="Transparent">
                                 <TabItem Width="150" Height="30">
                                     <TabItem.Header>
                                         <Label Content="ABS/TC" FontFamily="Arial Black" FontSize="10" Width="148" Height="28" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" ToolTip="Parameter of the ABS/TC effect"/>
@@ -330,7 +337,7 @@
                                         <Label Content="{SLoc DIYFFBPedalPlugin_TabTextScripts, 'Scripts'}" FontFamily="Arial Black" FontSize="10" Width="148" Height="28" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" ToolTip="Scripted effects (ABS, engine, wheel slip, ... from the effect library or your own)"/>
                                     </TabItem.Header>
                                     <Border Style="{StaticResource Card}" Margin="0" Padding="0,0,0,6" Height="240">
-                                        <localFunction:PipelineScriptPanel x:Name="ScriptEffects_Panel" Width="640" Height="232" HorizontalAlignment="Left"/>
+                                        <localFunction:PipelineScriptPanel x:Name="ScriptEffects_Panel" Width="{lay:Layout ScriptWidth}" Height="232" HorizontalAlignment="Left"/>
                                     </Border>
                                 </TabItem>
                             </TabControl>

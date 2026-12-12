@@ -65,7 +65,7 @@
     </UserControl.Resources>
     <Grid>
         <Border Style="{StaticResource Card}" Margin="0" VerticalAlignment="Top" Height="270" Padding="0,0,0,0">
-            <StackPanel Orientation="Horizontal" Height="270" HorizontalAlignment="Center" Width="575">
+            <StackPanel Orientation="Horizontal" Height="270" HorizontalAlignment="Left" Margin="12,0,0,0" Width="575">
                 <StackPanel>
                     <Label Content="{SLoc DIYFFBPedalPlugin_TextProfileListTittle, 'Profile List'}" Height="20" Width="90" Padding="0,0,0,0" VerticalContentAlignment="Center" FontFamily="Arial Black" HorizontalAlignment="Left" Margin="15,0,0,0"/>
                     <ListBox Name="ProfileListBox" Height="180" VerticalAlignment="Center" HorizontalAlignment="Left" FontSize="10" FontFamily="Arial" Width="150" ItemsSource="{Binding ItemList}" Margin="15,0,5,0" BorderBrush="{DynamicResource DisabledMenuItemGlyphPanel}">

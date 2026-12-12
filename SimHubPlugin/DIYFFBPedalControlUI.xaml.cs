@@ -116,7 +116,7 @@ namespace DiyFfbPedal
         public bool Version_warning_first_show_b_bridge = false;
         public byte[] Pedal_version = new byte[3];
         public SerialMonitor_Window _serial_monitor_window;
-        public ServoRegisterWindow _servoRegisterWindow;
+        public ServoRegisterPanel _servoRegisterPanel; // set by ConfigEditorWindow (Servo step)
         public bool Pedal_Log_warning_1st_show_b = true;
         private string[] Rudder_Pedal_idx_Name= new string[3] {"Clutch", "Brake","Throttle"};
         public byte Pedal_connect_status = 0;
@@ -140,6 +140,8 @@ namespace DiyFfbPedal
 
 
         private ConfigEditorWindow _configEditorWindow;
+        private BridgeEditorWindow _bridgeEditorWindow;
+        internal SystemSetting_Wireless SystemWireless_Tab => _bridgeEditorWindow?.SystemWireless_Tab;
 
         internal Listbox_PedalConfig Listbox_PedalConfig => _configEditorWindow.Listbox_PedalConfig;
         internal System.Windows.Controls.TextBox TextBox2 => _configEditorWindow.TextBox2;
@@ -185,6 +187,7 @@ namespace DiyFfbPedal
             }
             InitializeComponent();
             _configEditorWindow = new ConfigEditorWindow(this);
+            _bridgeEditorWindow = new BridgeEditorWindow();
             SystemSetting_Section.FanatecVibrationToggle.Checked += FanatecVibrationToggle_Changed;
             SystemSetting_Section.FanatecVibrationToggle.Unchecked += FanatecVibrationToggle_Changed;
             this.Loaded += RootLayout_Loaded;
@@ -512,6 +515,62 @@ namespace DiyFfbPedal
                 }
                 _configEditorWindow.Show();
                 _configEditorWindow.Activate();
+            }
+        }
+
+        public void OpenBridgeEditor()
+        {
+            if (_bridgeEditorWindow == null) return;
+            if (SystemWireless_Tab != null)
+            {
+                SystemWireless_Tab.Plugin = Plugin;
+                SystemWireless_Tab.ParentUI = this;
+                SystemWireless_Tab.UpdateLiveTable();
+            }
+            System.Windows.Window owner = System.Windows.Window.GetWindow(this);
+            if (owner != null && _bridgeEditorWindow.Owner == null)
+            {
+                _bridgeEditorWindow.Owner = owner;
+            }
+            if (_bridgeEditorWindow.WindowState == WindowState.Minimized)
+            {
+                _bridgeEditorWindow.WindowState = WindowState.Normal;
+            }
+            _bridgeEditorWindow.Show();
+            _bridgeEditorWindow.Activate();
+        }
+
+        // Bridge card (HOME): same behaviour as the bridge COM selection / Connect button in the SYSTEM sidebar
+        public void SelectBridgePort(string port)
+        {
+            if (Plugin == null || string.IsNullOrEmpty(port) || port == "NA") return;
+            if (!Plugin.ESPsync_serialPort.IsOpen)
+            {
+                Plugin.Settings.ESPNow_port = port;
+                Plugin.ESPsync_serialPort.PortName = port;
+            }
+        }
+
+        public void ToggleBridgeConnection()
+        {
+            if (Plugin == null) return;
+            btn_connect_espnow_port_Click(null, null);
+        }
+
+        public void ExecuteBridgeTool(string tool)
+        {
+            if (Plugin == null) return;
+            switch (tool)
+            {
+                case "restart":
+                    btn_Bridge_restart_Click(null, null);
+                    break;
+                case "debug":
+                    btn_Bridge_print_debug_Click(null, null);
+                    break;
+                case "usb":
+                    btn_USB_Flash_Click(null, null);
+                    break;
             }
         }
 
@@ -1002,20 +1061,10 @@ namespace DiyFfbPedal
         }
         #endregion
     
+        // The servo register editor is embedded in the Servo step of the Config Editor (no separate window anymore).
         public void OpenServoRegisterWindow()
         {
-            if (_servoRegisterWindow == null || !_servoRegisterWindow.IsLoaded)
-            {
-                _servoRegisterWindow = new ServoRegisterWindow(this);
-                _servoRegisterWindow.Closed += (s, e) => { _servoRegisterWindow = null; };
-                _servoRegisterWindow.Show();
-            }
-            else
-            {
-                _servoRegisterWindow.Activate();
-                if (_servoRegisterWindow.WindowState == WindowState.Minimized)
-                    _servoRegisterWindow.WindowState = WindowState.Normal;
-            }
+            _servoRegisterPanel?.BringIntoView();
         }
 
         internal void Servo_Tab_OpenServoRegisterWindowRequested(object sender, EventArgs e)
