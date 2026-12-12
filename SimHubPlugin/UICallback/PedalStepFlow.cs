@@ -272,7 +272,9 @@ namespace DiyFfbPedal
                     ? "Check the hardware values and lock the page when they are correct"
                     : "Hardware values not set yet");
 
-                SetStepStatus(StepStatus_1, "", StepOkBrush, "Set up the servo registers once per servo");
+                bool servoDone = Plugin.Settings.ServoConfigured != null && Plugin.Settings.ServoConfigured.Length > pedal && Plugin.Settings.ServoConfigured[pedal];
+                if (servoDone) SetStepStatus(StepStatus_1, "✔", StepOkBrush, "Servo registers written and confirmed by the servo");
+                else SetStepStatus(StepStatus_1, "!", StepWarnBrush, "Servo registers not written yet: use 'Flash to servo' in 'Servo Registers'");
 
                 _updatingStepFlowUi = true;
                 Toggle_KeepHardware.IsChecked = Plugin.Settings.KeepHardwareOnConfigApply;
@@ -287,6 +289,19 @@ namespace DiyFfbPedal
             {
                 _updatingStepFlowUi = false;
             }
+        }
+
+        /// <summary>Marks the servo step done (all register writes acknowledged) or open again (factory reset).</summary>
+        internal void SetServoConfigured(uint pedal, bool configured)
+        {
+            if (Plugin?.Settings == null || pedal > 2) return;
+            if (Plugin.Settings.ServoConfigured == null || Plugin.Settings.ServoConfigured.Length < 3)
+            {
+                Plugin.Settings.ServoConfigured = new bool[3];
+            }
+            Plugin.Settings.ServoConfigured[pedal] = configured;
+            Plugin.SavePluginSettings();
+            UpdatePedalStepStatus();
         }
 
         private static void SetStepStatus(TextBlock target, string text, Brush brush, string tooltip)

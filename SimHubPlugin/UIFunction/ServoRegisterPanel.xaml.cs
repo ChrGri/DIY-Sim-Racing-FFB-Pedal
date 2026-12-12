@@ -340,6 +340,8 @@ namespace DiyFfbPedal.UIFunction
         private readonly Queue<ServoWriteBatch> _pendingWriteBatchQueue = new Queue<ServoWriteBatch>();
         private readonly System.Windows.Threading.DispatcherTimer _writeTimeoutTimer;
         private int _totalWrites;
+        private bool _writeHadTimeout;   // a batch was not acknowledged -> setup not confirmed
+        private uint _writePedal;
 
         private bool _smoothSetShown;
 
@@ -627,6 +629,8 @@ namespace DiyFfbPedal.UIFunction
             }
 
             _totalWrites = _pendingWriteBatchQueue.Count;
+            _writeHadTimeout = false;
+            _writePedal = SelectedPedalIndex;
             ProgressBarMain.Minimum = 0;
             ProgressBarMain.Maximum = _totalWrites;
             ProgressBarMain.Value = 0;
@@ -643,6 +647,14 @@ namespace DiyFfbPedal.UIFunction
             {
                 ProgressBarMain.Visibility = Visibility.Collapsed;
                 _mainUI?.SendServoFlash(SelectedPedalIndex);
+                if (_writeHadTimeout)
+                {
+                    TxtStatus.Text = "Writing finished, but some batches were not acknowledged. Check the connection and write again.";
+                    MessageBox.Show("Some register batches were not acknowledged by the servo.\n\nCheck the connection and press 'Flash to servo' again.",
+                                    "Servo Flash Incomplete", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+                _mainUI?.SetServoConfigured(_writePedal, true);
                 TxtStatus.Text = "Finished writing registers. Flash command sent. Please power-cycle the servo!";
                 MessageBox.Show("All registers written and stored to servo NVM successfully!\n\nPlease power-cycle the servo for settings to take effect.",
                                 "Servo Flash Complete", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -664,6 +676,7 @@ namespace DiyFfbPedal.UIFunction
             _writeTimeoutTimer.Stop();
             if (_pendingWriteBatchQueue.Count > 0)
                 _pendingWriteBatchQueue.Dequeue();
+            _writeHadTimeout = true;
             TxtStatus.Text = "Write timeout on batch, proceeding...";
             SendNextPendingWriteBatch();
         }
@@ -708,6 +721,7 @@ namespace DiyFfbPedal.UIFunction
             if (res == MessageBoxResult.Yes)
             {
                 _mainUI?.SendServoResetToFactory(SelectedPedalIndex);
+                _mainUI?.SetServoConfigured(SelectedPedalIndex, false);
                 TxtStatus.Text = "Factory reset command sent. Please power-cycle the servo.";
             }
         }

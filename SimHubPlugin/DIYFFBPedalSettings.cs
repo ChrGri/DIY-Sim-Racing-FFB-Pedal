@@ -66,6 +66,7 @@ namespace DiyFfbPedal
         public bool[] PedalRegistered = new bool[3] { false, false, false };
         public bool PedalRegistered_migrated = false;
         public bool BridgeRegistered = false;
+        public bool[] ServoConfigured = new bool[3] { false, false, false }; // servo registers written + all ACKs received (Config Editor step 2)
         public bool BridgeRegistered_migrated = false;
         public bool IsBridgeAutoConnect = false;
         public bool IsFanatecAndPicoSupport = false;
