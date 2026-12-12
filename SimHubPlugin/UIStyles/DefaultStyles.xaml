@@ -739,10 +739,10 @@
         </Style.Triggers>
     </Style>
 
-    <Style x:Key="AccentGreenPillButton" TargetType="Button" BasedOn="{StaticResource ToolActionPillButton}">
-        <Setter Property="Background" Value="#6D8A67"/>
+    <Style x:Key="AccentPillButton" TargetType="Button" BasedOn="{StaticResource ToolActionPillButton}">
+        <Setter Property="Background" Value="{DynamicResource AccentColorBrush}"/>
         <Setter Property="Foreground" Value="#FFFFFF"/>
-        <Setter Property="BorderBrush" Value="#82A07B"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="Template">
             <Setter.Value>
@@ -752,11 +752,11 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Background" Value="#7D9B77"/>
-                            <Setter Property="BorderBrush" Value="#96B68F"/>
+                            <Setter Property="Background" Value="{DynamicResource AccentColorBrush2}"/>
+                            <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush2}"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter Property="Background" Value="#5B7556"/>
+                            <Setter Property="Background" Value="{DynamicResource AccentColorBrush3}"/>
                             <Setter Property="RenderTransform">
                                 <Setter.Value>
                                     <ScaleTransform ScaleX="0.97" ScaleY="0.97"/>

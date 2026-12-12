@@ -65,16 +65,18 @@
                 <local:PedalDashboardCard x:Name="CardClutch" Height="224" Visibility="Collapsed"/>
 
                 <!-- Add Pedal card (shown at bottom whenever fewer than 3 pedals are registered, same size as Pedal Card) -->
-                <Border x:Name="EmptyPedalsCard" Height="220" Margin="4,2" CornerRadius="5" Background="#161C18" Visibility="Collapsed">
+                <Border x:Name="EmptyPedalsCard" Height="220" Margin="4,2" CornerRadius="5" Background="#1E1E1E" Visibility="Collapsed">
                     <Grid>
-                        <Rectangle RadiusX="5" RadiusY="5" Stroke="#5A7555" StrokeThickness="1.5" StrokeDashArray="4,3" IsHitTestVisible="False"/>
+                        <Rectangle RadiusX="5" RadiusY="5" Stroke="{DynamicResource AccentColorBrush}" Opacity="0.6" StrokeThickness="1.5" StrokeDashArray="4,3" IsHitTestVisible="False"/>
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="16,12">
-                            <Border Width="42" Height="42" CornerRadius="21" Background="#243127" BorderBrush="#5A7555" BorderThickness="1.5" HorizontalAlignment="Center" Margin="0,0,0,10">
-                                <TextBlock Text="+" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="24" Foreground="#8FB388" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-3,0,0"/>
-                            </Border>
+                            <Grid Width="42" Height="42" HorizontalAlignment="Center" Margin="0,0,0,10">
+                                <Ellipse Fill="{DynamicResource AccentColorBrush}" Opacity="0.2"/>
+                                <Ellipse Stroke="{DynamicResource AccentColorBrush}" StrokeThickness="1.5"/>
+                                <TextBlock Text="+" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="24" Foreground="{DynamicResource AccentColorBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-3,0,0"/>
+                            </Grid>
                             <TextBlock x:Name="TxtAddPedalTitle" Text="Add Pedal" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="16" Foreground="#F8FAFC" HorizontalAlignment="Center"/>
                             <TextBlock Text="Register and connect a pedal via USB COM Port or Wireless." FontFamily="Segoe UI, Arial" FontSize="12" Foreground="#CBD5E1" HorizontalAlignment="Center" Margin="0,4,0,14"/>
-                            <Button Content="+ Add Pedal" Style="{StaticResource AccentGreenPillButton}"
+                            <Button Content="+ Add Pedal" Style="{StaticResource AccentPillButton}"
                                     Height="34" Padding="24,0" FontSize="13" FontWeight="Bold" HorizontalAlignment="Center" Click="BtnAddPedal_Click"/>
                         </StackPanel>
                     </Grid>
