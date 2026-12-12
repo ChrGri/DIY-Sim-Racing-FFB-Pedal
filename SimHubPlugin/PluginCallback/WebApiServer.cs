@@ -461,6 +461,16 @@ namespace DiyFfbPedal
                         await HandlePostPedalSettingsAsync(stream, req.Body).ConfigureAwait(false);
                         return;
                     }
+                    if (string.Equals(req.Path, "/api/pedal/register", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandlePedalRegisterAsync(stream, req.Body).ConfigureAwait(false);
+                        return;
+                    }
+                    if (string.Equals(req.Path, "/api/pedal/unregister", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandlePedalUnregisterAsync(stream, req.Body).ConfigureAwait(false);
+                        return;
+                    }
                     if (string.Equals(req.Path, "/api/system/settings", StringComparison.OrdinalIgnoreCase))
                     {
                         await HandlePostSystemSettingsAsync(stream, req.Body).ConfigureAwait(false);
@@ -730,6 +740,27 @@ namespace DiyFfbPedal
             DIYFFBPedalSettings settings = _plugin.Settings;
             DIYFFBPedalControlUI wpf = _plugin.wpfHandle;
 
+            if (settings != null && !settings.PedalRegistered_migrated)
+            {
+                if (settings.PedalRegistered == null || settings.PedalRegistered.Length < 3)
+                {
+                    settings.PedalRegistered = new bool[3];
+                }
+                for (int k = 0; k < 3; k++)
+                {
+                    bool hasWl = settings.Pedal_ESPNow_Sync_flag != null && settings.Pedal_ESPNow_Sync_flag.Length > k && settings.Pedal_ESPNow_Sync_flag[k];
+                    bool hasSer = settings.connect_status != null && settings.connect_status.Length > k && settings.connect_status[k] == 1;
+                    bool hasAuto = settings.auto_connect_flag != null && settings.auto_connect_flag.Length > k && settings.auto_connect_flag[k] == 1;
+                    bool hasMac = settings.AssignedPedalMac != null && settings.AssignedPedalMac.Length > k && !string.IsNullOrEmpty(settings.AssignedPedalMac[k]);
+                    if (hasWl || hasSer || hasAuto || hasMac)
+                    {
+                        settings.PedalRegistered[k] = true;
+                    }
+                }
+                settings.PedalRegistered_migrated = true;
+                _plugin.SavePluginSettings();
+            }
+
             var pedals = new List<object>(3);
             for (int i = 0; i < 3; i++)
             {
@@ -778,12 +809,16 @@ namespace DiyFfbPedal
                     servoLevel = servoLevel,
                     dapProtocol = Constants.pedalConfigPayload_version,
                     pedalVersion = pedalVersion,
+                    pluginVersion = Constants.pluginVersion,
                     forcePercent = status?.PedalForceInPercent != null && status.PedalForceInPercent.Length > i ? status.PedalForceInPercent[i] : 0.0,
                     forceKg = status?.PedalForceInKg != null && status.PedalForceInKg.Length > i ? status.PedalForceInKg[i] : 0.0,
                     minForce = status?.PedalMinForce != null && status.PedalMinForce.Length > i ? status.PedalMinForce[i] : 0.0,
                     maxForce = status?.PedalMaxForce != null && status.PedalMaxForce.Length > i ? status.PedalMaxForce[i] : 0.0,
                     travelPercent = status?.PedalTravelInPercent != null && status.PedalTravelInPercent.Length > i ? status.PedalTravelInPercent[i] : 0.0,
+                    joystickPercent = _plugin.rawPedalPos != null && _plugin.rawPedalPos.Length > i ? (_plugin.rawPedalPos[i] * 100.0 / UInt16.MaxValue) : 0.0,
                     angleDeg = status?.PedalAngleDeg != null && status.PedalAngleDeg.Length > i ? status.PedalAngleDeg[i] : 0.0,
+                    registered = settings?.PedalRegistered != null && settings.PedalRegistered.Length > i && settings.PedalRegistered[i],
+                    hardwareLocked = settings?.HardwareLocked != null && settings.HardwareLocked.Length > i && settings.HardwareLocked[i],
                     absEnabled = absEnabled,
                     bitePointEnabled = bitePointEnabled,
                     configEditing = calc?.ConfigEditing != null && calc.ConfigEditing.Length > i ? calc.ConfigEditing[i] : "",
@@ -2473,6 +2508,15 @@ namespace DiyFfbPedal
             {
                 s.Pedal_ESPNow_Sync_flag[pedal] = payload["wirelessComm"].Value<bool>();
             }
+            if (payload["hardwareLocked"] != null && s?.HardwareLocked != null && s.HardwareLocked.Length > pedal)
+            {
+                bool locked = payload["hardwareLocked"].Value<bool>();
+                s.HardwareLocked[pedal] = locked;
+                if (locked && _plugin.dap_config_st != null && _plugin.dap_config_st.Length > pedal)
+                {
+                    _plugin.HardwareGuard?.Capture(pedal, _plugin.dap_config_st[pedal]);
+                }
+            }
             if (payload["recordTrace"] != null && calc?.dumpPedalToResponseFile != null && calc.dumpPedalToResponseFile.Length > pedal)
             {
                 calc.dumpPedalToResponseFile[pedal] = payload["recordTrace"].Value<bool>();
@@ -2491,6 +2535,130 @@ namespace DiyFfbPedal
                 {
                     try { wpf.updateTheGuiFromConfig(); } catch { }
                 }));
+            }
+
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, pedal = pedal }).ConfigureAwait(false);
+        }
+
+        private async Task HandlePedalRegisterAsync(NetworkStream stream, string body)
+        {
+            JObject payload;
+            try
+            {
+                payload = string.IsNullOrWhiteSpace(body) ? new JObject() : JObject.Parse(body);
+            }
+            catch (Exception ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid JSON: " + ex.Message }).ConfigureAwait(false);
+                return;
+            }
+
+            int pedal = payload["pedal"] != null ? payload["pedal"].Value<int>() : -1;
+            if (pedal < 0 || pedal > 2)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid pedal parameter (expected 0, 1, or 2)" }).ConfigureAwait(false);
+                return;
+            }
+
+            string mode = (payload["mode"] != null ? payload["mode"].Value<string>() : "usb") ?? "usb";
+            string port = (payload["port"] != null ? payload["port"].Value<string>() : "") ?? "";
+            bool autoConnect = payload["autoConnect"] == null || payload["autoConnect"].Value<bool>();
+
+            DIYFFBPedalSettings s = _plugin.Settings;
+            if (s != null)
+            {
+                if (s.PedalRegistered == null || s.PedalRegistered.Length < 3) s.PedalRegistered = new bool[3];
+                s.PedalRegistered[pedal] = true;
+                s.PedalRegistered_migrated = true;
+
+                if (string.Equals(mode, "wireless", StringComparison.OrdinalIgnoreCase))
+                {
+                    s.Pedal_ESPNow_Sync_flag[pedal] = true;
+                    _plugin.SavePluginSettings();
+                    _plugin.SendBridgeWirelessSyncConfig();
+                }
+                else
+                {
+                    s.Pedal_ESPNow_Sync_flag[pedal] = false;
+                    s.auto_connect_flag[pedal] = (byte)(autoConnect ? 1 : 0);
+                    if (!string.IsNullOrWhiteSpace(port)) s.selectedComPortNames[pedal] = port.Trim();
+                    _plugin.SavePluginSettings();
+                }
+            }
+
+            DIYFFBPedalControlUI wpf = _plugin.wpfHandle;
+            if (wpf != null)
+            {
+                var tcs = new TaskCompletionSource<bool>();
+                _ = wpf.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    try
+                    {
+                        if (!string.Equals(mode, "wireless", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(port))
+                        {
+                            wpf.ConnectPedalSerial(pedal, port.Trim());
+                        }
+                        wpf.HomeDashboardSection?.RefreshAllCards();
+                        tcs.TrySetResult(true);
+                    }
+                    catch { tcs.TrySetResult(false); }
+                }));
+                await tcs.Task.ConfigureAwait(false);
+            }
+
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, pedal = pedal }).ConfigureAwait(false);
+        }
+
+        private async Task HandlePedalUnregisterAsync(NetworkStream stream, string body)
+        {
+            JObject payload;
+            try
+            {
+                payload = string.IsNullOrWhiteSpace(body) ? new JObject() : JObject.Parse(body);
+            }
+            catch (Exception ex)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid JSON: " + ex.Message }).ConfigureAwait(false);
+                return;
+            }
+
+            int pedal = payload["pedal"] != null ? payload["pedal"].Value<int>() : -1;
+            if (pedal < 0 || pedal > 2)
+            {
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "Invalid pedal parameter (expected 0, 1, or 2)" }).ConfigureAwait(false);
+                return;
+            }
+
+            DIYFFBPedalSettings s = _plugin.Settings;
+            if (s != null)
+            {
+                if (s.PedalRegistered == null || s.PedalRegistered.Length < 3) s.PedalRegistered = new bool[3];
+                s.PedalRegistered[pedal] = false;
+                s.PedalRegistered_migrated = true;
+                s.Pedal_ESPNow_Sync_flag[pedal] = false;
+                s.auto_connect_flag[pedal] = 0;
+                _plugin.SavePluginSettings();
+                _plugin.SendBridgeWirelessSyncConfig();
+            }
+
+            DIYFFBPedalControlUI wpf = _plugin.wpfHandle;
+            if (wpf != null)
+            {
+                var tcs = new TaskCompletionSource<bool>();
+                _ = wpf.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    try
+                    {
+                        if (_plugin._serialPort != null && _plugin._serialPort.Length > pedal && _plugin._serialPort[pedal] != null && _plugin._serialPort[pedal].IsOpen)
+                        {
+                            wpf.DisconnectPedalSerial(pedal);
+                        }
+                        wpf.HomeDashboardSection?.RefreshAllCards();
+                        tcs.TrySetResult(true);
+                    }
+                    catch { tcs.TrySetResult(false); }
+                }));
+                await tcs.Task.ConfigureAwait(false);
             }
 
             await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true, pedal = pedal }).ConfigureAwait(false);

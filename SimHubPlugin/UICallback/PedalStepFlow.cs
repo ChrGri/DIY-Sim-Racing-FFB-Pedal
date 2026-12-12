@@ -14,8 +14,8 @@ namespace DiyFfbPedal
     public partial class DIYFFBPedalControlUI : System.Windows.Controls.UserControl
     {
         private const string WikiUrl = "https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/wiki";
-        private const int PedalStepCount = 7;
-        private const int SetupStepCount = 3;
+        private const int PedalStepCount = 6;
+        private const int SetupStepCount = 2;
 
         private sealed class PedalStepGuide
         {
@@ -26,13 +26,6 @@ namespace DiyFfbPedal
 
         private static readonly PedalStepGuide[] PedalStepGuides =
         {
-            new PedalStepGuide
-            {
-                Title = "Connect the pedal",
-                Text = "Select the pedal at the top, pick its COM port and press Connect. For wireless use, pair the pedal with the bridge first. " +
-                       "Flash or update the firmware here if the pedal info shows an old version.",
-                Url = WikiUrl,
-            },
             new PedalStepGuide
             {
                 Title = "Enter your hardware",
@@ -103,14 +96,14 @@ namespace DiyFfbPedal
         internal void SelectPedalStep(int step)
         {
             step = Math.Max(0, Math.Min(PedalStepCount - 1, step));
-            if (FindName("StepNav_" + step) is RadioButton nav)
+            if (_configEditorWindow != null && _configEditorWindow.FindName("StepNav_" + step) is RadioButton nav)
             {
                 if (nav.IsChecked == true) ShowPedalStep(step);
                 else nav.IsChecked = true; // raises StepNav_Checked
             }
         }
 
-        private void StepNav_Checked(object sender, RoutedEventArgs e)
+        internal void StepNav_Checked(object sender, RoutedEventArgs e)
         {
             if (sender is FrameworkElement fe && int.TryParse(Convert.ToString(fe.Tag), out int step))
             {
@@ -143,23 +136,54 @@ namespace DiyFfbPedal
             }
         }
 
-        private void GuideBack_Click(object sender, RoutedEventArgs e)
+        internal void GuideBack_Click(object sender, RoutedEventArgs e)
         {
             SelectPedalStep(_currentPedalStep - 1);
         }
 
-        private void GuideNext_Click(object sender, RoutedEventArgs e)
+        internal void GuideNext_Click(object sender, RoutedEventArgs e)
         {
             SelectPedalStep(_currentPedalStep + 1);
         }
 
-        private void GuideDocs_Click(object sender, RoutedEventArgs e)
+        internal void GuideDocs_Click(object sender, RoutedEventArgs e)
         {
             int step = Math.Max(0, _currentPedalStep);
             OpenUrl(PedalStepGuides[step].Url);
         }
 
-        private void HelpLink_RequestNavigate(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
+        internal void BtnOverwriteConfig_Click(object sender, RoutedEventArgs e)
+        {
+            if (Plugin == null || Listbox_PedalConfig == null) return;
+            if (!Listbox_PedalConfig.OverwriteEditingConfig())
+            {
+                Listbox_PedalConfig.SaveAsConfig();
+            }
+            UpdatePedalStepStatus();
+            HomeDashboardSection?.RefreshAllCards();
+        }
+
+        internal void BtnSaveAsConfig_Click(object sender, RoutedEventArgs e)
+        {
+            if (Plugin == null || Listbox_PedalConfig == null) return;
+            Listbox_PedalConfig.SaveAsConfig();
+            UpdatePedalStepStatus();
+            HomeDashboardSection?.RefreshAllCards();
+        }
+
+        internal void BtnSetStartup_Click(object sender, RoutedEventArgs e)
+        {
+            if (Plugin == null || Listbox_PedalConfig == null) return;
+            if (!Listbox_PedalConfig.SetEditingConfigAsStartup())
+            {
+                System.Windows.MessageBox.Show("Please save the config before setting it as Startup.", "Set as Startup", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            UpdatePedalStepStatus();
+            HomeDashboardSection?.RefreshAllCards();
+        }
+
+        internal void HelpLink_RequestNavigate(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
         {
             OpenUrl(e.Uri.AbsoluteUri);
             e.Handled = true;
@@ -182,8 +206,8 @@ namespace DiyFfbPedal
             NavigateToSystemWirelessTab();
         }
 
-        /// <summary>Refreshes the step check marks, the pedal connection dots and the hardware page toggles.</summary>
-        private void UpdatePedalStepStatus()
+        /// <summary>Refreshes the Config Editor target pedal badge, connection status and hardware page toggles.</summary>
+        internal void UpdatePedalStepStatus()
         {
             if (Plugin?.Settings == null || Plugin._calculations == null) return;
             try
@@ -191,30 +215,64 @@ namespace DiyFfbPedal
                 int pedal = (int)indexOfSelectedPedal_u;
                 if (pedal < 0 || pedal > 2) return;
 
-                System.Windows.Shapes.Ellipse[] dots = { PedalDot_0, PedalDot_1, PedalDot_2 };
-                for (int i = 0; i < 3; i++)
+                string[] names = { "Clutch", "Brake", "Throttle" };
+                string[] brushKeys = { "ClutchBrush", "BrakeBrush", "ThrottleBrush" };
+                if (EditorPedalName != null)
                 {
-                    if (dots[i] != null) dots[i].Fill = IsHomePedalConnected(i) ? StepOkBrush : PedalOffBrush;
+                    EditorPedalName.Text = names[pedal];
+                    if (TryFindResource(brushKeys[pedal]) is Brush b) EditorPedalName.Foreground = b;
+                }
+                if (_configEditorWindow != null)
+                {
+                    _configEditorWindow.Title = $"Config Editor - {names[pedal]}";
+                }
+
+                if (EditorConfigBadge != null)
+                {
+                    string cfgEditing = Plugin._calculations.ConfigEditing != null && Plugin._calculations.ConfigEditing.Length > pedal
+                        ? Plugin._calculations.ConfigEditing[pedal]
+                        : "";
+                    string defaultCfg = Plugin.Settings.DefaultConfig != null && Plugin.Settings.DefaultConfig.Length > pedal
+                        ? Plugin.Settings.DefaultConfig[pedal]
+                        : "";
+                    bool modified = Plugin._calculations.IsModifiedConfigNotSave != null && Plugin._calculations.IsModifiedConfigNotSave.Length > pedal && Plugin._calculations.IsModifiedConfigNotSave[pedal];
+                    bool isStartup = !string.IsNullOrEmpty(cfgEditing) && string.Equals(cfgEditing, defaultCfg, StringComparison.OrdinalIgnoreCase);
+                    EditorConfigBadge.Text = (string.IsNullOrEmpty(cfgEditing) ? "-" : cfgEditing) +
+                                             (modified ? " *" : "") +
+                                             (isStartup ? " (Startup)" : "");
+
+                    if (BtnOverwriteConfig != null)
+                    {
+                        BtnOverwriteConfig.IsEnabled = !string.IsNullOrEmpty(cfgEditing);
+                    }
+                    if (BtnSetStartup != null)
+                    {
+                        bool canStartup = !modified && !string.IsNullOrEmpty(cfgEditing);
+                        BtnSetStartup.IsEnabled = canStartup;
+                        BtnSetStartup.ToolTip = canStartup
+                            ? "Store this config as the pedal's startup config (EEPROM)"
+                            : "Only available when there are no unsaved changes";
+                    }
                 }
 
                 bool connected = IsHomePedalConnected(pedal);
                 bool wireless = Plugin.Settings.Pedal_ESPNow_Sync_flag[pedal];
-                PedalBar_ConnectionText.Text = connected
-                    ? (wireless ? "Connected · wireless" : "Connected · USB")
-                    : (wireless ? "Waiting for wireless connection" : "Not connected");
-                PedalBar_ConnectionText.Foreground = connected ? StepOkBrush : (Brush)new SolidColorBrush(Color.FromRgb(0xAB, 0xB4, 0xBE));
-
-                SetStepStatus(StepStatus_0, connected ? "✔" : "!", connected ? StepOkBrush : StepWarnBrush,
-                    connected ? "Pedal connected" : "Pedal not connected");
+                if (EditorConnectionText != null)
+                {
+                    EditorConnectionText.Text = connected
+                        ? (wireless ? "Connected · wireless" : "Connected · USB")
+                        : (wireless ? "Waiting for wireless connection" : "Not connected");
+                    EditorConnectionText.Foreground = connected ? StepOkBrush : (Brush)new SolidColorBrush(Color.FromRgb(0xAB, 0xB4, 0xBE));
+                }
 
                 bool locked = Plugin.Settings.HardwareLocked != null && Plugin.Settings.HardwareLocked[pedal];
                 bool hasHardware = Plugin.HardwareGuard != null && Plugin.HardwareGuard.HasSnapshot(pedal);
-                if (locked) SetStepStatus(StepStatus_1, "✔", StepOkBrush, "Hardware values confirmed and locked");
-                else SetStepStatus(StepStatus_1, "!", StepWarnBrush, hasHardware
+                if (locked) SetStepStatus(StepStatus_0, "✔", StepOkBrush, "Hardware values confirmed and locked");
+                else SetStepStatus(StepStatus_0, "!", StepWarnBrush, hasHardware
                     ? "Check the hardware values and lock the page when they are correct"
                     : "Hardware values not set yet");
 
-                SetStepStatus(StepStatus_2, "", StepOkBrush, "Set up the servo registers once per servo");
+                SetStepStatus(StepStatus_1, "", StepOkBrush, "Set up the servo registers once per servo");
 
                 _updatingStepFlowUi = true;
                 Toggle_KeepHardware.IsChecked = Plugin.Settings.KeepHardwareOnConfigApply;
@@ -243,7 +301,7 @@ namespace DiyFfbPedal
         /// Config changes from the SETUP pages (hardware, kinematics, servo homing). Besides the normal live update,
         /// a change the user made here becomes the pedal's remembered hardware.
         /// </summary>
-        private void Setup_ConfigChanged(object sender, DAP_config_st e)
+        internal void Setup_ConfigChanged(object sender, DAP_config_st e)
         {
             Tab_ConfigChanged(sender, e);
             // the kinematics control also raises ConfigChanged while it is filled from a config;
@@ -254,13 +312,13 @@ namespace DiyFfbPedal
             }
         }
 
-        private void Toggle_KeepHardware_Changed(object sender, RoutedEventArgs e)
+        internal void Toggle_KeepHardware_Changed(object sender, RoutedEventArgs e)
         {
             if (_updatingStepFlowUi || Plugin?.Settings == null) return;
             Plugin.Settings.KeepHardwareOnConfigApply = Toggle_KeepHardware.IsChecked == true;
         }
 
-        private void Toggle_HardwareLock_Changed(object sender, RoutedEventArgs e)
+        internal void Toggle_HardwareLock_Changed(object sender, RoutedEventArgs e)
         {
             if (_updatingStepFlowUi || Plugin?.Settings == null) return;
             int pedal = (int)indexOfSelectedPedal_u;
@@ -273,6 +331,7 @@ namespace DiyFfbPedal
             }
             HardwareInputsPanel.IsEnabled = !locked;
             UpdatePedalStepStatus();
+            HomeDashboardSection?.RefreshAllCards();
         }
 
         private static string PedalName(int idx)
@@ -280,7 +339,7 @@ namespace DiyFfbPedal
             return idx == 0 ? "Clutch" : idx == 1 ? "Brake" : "Throttle";
         }
 
-        private void CopyHardwareToOtherPedals_Click(object sender, RoutedEventArgs e)
+        internal void CopyHardwareToOtherPedals_Click(object sender, RoutedEventArgs e)
         {
             if (Plugin == null) return;
             int source = (int)indexOfSelectedPedal_u;
@@ -310,7 +369,7 @@ namespace DiyFfbPedal
             ToastNotification("Hardware values copied", $"{PedalName(source)} hardware values were copied to the other pedals.");
         }
 
-        private void StoreHardwareOnPedal_Click(object sender, RoutedEventArgs e)
+        internal void StoreHardwareOnPedal_Click(object sender, RoutedEventArgs e)
         {
             if (Plugin == null) return;
             int pedal = (int)indexOfSelectedPedal_u;

@@ -1,0 +1,359 @@
+<Window x:Class="DiyFfbPedal.UIFunction.ConfigEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:localFunction="clr-namespace:DiyFfbPedal.UIFunction"
+        xmlns:styles="clr-namespace:SimHub.Plugins.Styles;assembly=SimHub.Plugins"
+        mc:Ignorable="d"
+        Title="Config Editor"
+        Width="930" Height="800" MinWidth="880" MinHeight="620"
+        Background="#202020" Foreground="White" WindowStartupLocation="CenterScreen"
+        Closing="Window_Closing">
+
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/DiyFfbPedal;component/UIStyles/DefaultStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <Style x:Key="FlowTabItem" TargetType="TabItem">
+                <Setter Property="Padding" Value="0"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="TabItem">
+                            <Border Name="Border" BorderThickness="1" BorderBrush="#444444" CornerRadius="3" Margin="0,0,3,0">
+                                <ContentPresenter x:Name="ContentSite" VerticalAlignment="Center" HorizontalAlignment="Center" ContentSource="Header"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter TargetName="Border" Property="Background" Value="#4E4E4E" />
+                                    <Setter TargetName="Border" Property="BorderBrush" Value="{DynamicResource AccentColorBrush}" />
+                                    <Setter Property="TextElement.Foreground" Value="#FFFFFFFF" />
+                                </Trigger>
+                                <Trigger Property="IsSelected" Value="False">
+                                    <Setter TargetName="Border" Property="Background" Value="#2A2A2A" />
+                                    <Setter Property="TextElement.Foreground" Value="#D0D0D0" />
+                                </Trigger>
+                                <MultiTrigger>
+                                    <MultiTrigger.Conditions>
+                                        <Condition Property="IsMouseOver" SourceName="Border" Value="True"/>
+                                        <Condition Property="IsSelected" Value="False"/>
+                                    </MultiTrigger.Conditions>
+                                    <Setter TargetName="Border" Property="Background" Value="#383838" />
+                                    <Setter TargetName="Border" Property="BorderBrush" Value="#666666" />
+                                </MultiTrigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- Step pages: headers hidden, the step navigator selects the page -->
+            <Style x:Key="HiddenTabItem" TargetType="TabItem">
+                <Setter Property="Visibility" Value="Collapsed"/>
+                <Setter Property="Foreground" Value="#FFFFFFFF"/>
+            </Style>
+
+            <!-- Step navigator entry -->
+            <Style x:Key="StepNavButton" TargetType="RadioButton">
+                <Setter Property="GroupName" Value="PedalSteps"/>
+                <Setter Property="Height" Value="28"/>
+                <Setter Property="Margin" Value="0,2,0,0"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="Foreground" Value="#D0D0D0"/>
+                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="RadioButton">
+                            <Border x:Name="Bd" Background="#2A2A2A" BorderBrush="#444444" BorderThickness="1" CornerRadius="3" Padding="8,0,6,0">
+                                <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Stretch"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="#383838"/>
+                                    <Setter TargetName="Bd" Property="BorderBrush" Value="#666666"/>
+                                </Trigger>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="#4E4E4E"/>
+                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentColorBrush}"/>
+                                    <Setter Property="Foreground" Value="#FFFFFFFF"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <Grid Margin="10,8,10,6">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="26"/>
+        </Grid.RowDefinitions>
+
+        <!-- Target pedal & config status bar + quick save/startup actions -->
+        <Border Grid.Row="0" Style="{StaticResource Card}" Padding="10,6" Margin="0,0,0,8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="EditorPedalName" Grid.Column="0" Text="Brake" FontFamily="Arial Black" FontSize="14" Foreground="{StaticResource BrakeBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <Border Grid.Column="1" Style="{StaticResource WebBadge}" VerticalAlignment="Center">
+                    <TextBlock x:Name="EditorConfigBadge" Text="-" FontFamily="Arial" FontSize="11" FontWeight="SemiBold" Foreground="#E2E8F0"/>
+                </Border>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+                    <Button x:Name="BtnOverwriteConfig" Style="{StaticResource ModernPillButton}" Content="Overwrite current config"
+                            Height="24" Padding="10,0" FontSize="11"
+                            Click="BtnOverwriteConfig_Click" Margin="0,0,6,0" ToolTip="Overwrite the currently loaded config file"/>
+                    <Button x:Name="BtnSaveAsConfig" Style="{StaticResource ModernPillButton}" Content="Save As..."
+                            Height="24" Padding="10,0" FontSize="11"
+                            Click="BtnSaveAsConfig_Click" Margin="0,0,6,0" ToolTip="Save as a new config file"/>
+                    <Button x:Name="BtnSetStartup" Style="{StaticResource ModernPillButton}" Content="Set as Startup"
+                            Height="24" Padding="10,0" FontSize="11"
+                            Click="BtnSetStartup_Click" ToolTip="Only available when there are no unsaved changes"/>
+                </StackPanel>
+                <TextBlock x:Name="EditorConnectionText" Grid.Column="3" Text="" FontFamily="Arial" FontSize="11" Foreground="#FFABB4BE" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="10,0,0,0"/>
+            </Grid>
+        </Border>
+
+        <!-- Body: Step navigator + Config list + Status | Guide + Step content -->
+        <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="210"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Width="206" HorizontalAlignment="Left">
+                    <!-- 6-step navigator (original Steps 2..7) -->
+                    <Border Style="{StaticResource Card}" Padding="6,4,6,6" Margin="0,0,0,6">
+                        <StackPanel>
+                            <TextBlock Text="SETUP · ONCE PER PEDAL" FontFamily="Arial Black" FontSize="9" Foreground="#FFABB4BE" Margin="2,2,0,2"/>
+                            <RadioButton x:Name="StepNav_0" Tag="0" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/><ColumnDefinition Width="18"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="1" FontFamily="Arial Black" FontSize="11" Foreground="#FFABB4BE"/>
+                                    <TextBlock Grid.Column="1" Text="Hardware &amp; kinematics" FontFamily="Arial" FontSize="12"/>
+                                    <TextBlock Grid.Column="2" x:Name="StepStatus_0" Text="" FontSize="12" HorizontalAlignment="Right"/>
+                                </Grid>
+                            </RadioButton>
+                            <RadioButton x:Name="StepNav_1" Tag="1" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/><ColumnDefinition Width="18"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="2" FontFamily="Arial Black" FontSize="11" Foreground="#FFABB4BE"/>
+                                    <TextBlock Grid.Column="1" Text="Servo" FontFamily="Arial" FontSize="12"/>
+                                    <TextBlock Grid.Column="2" x:Name="StepStatus_1" Text="" FontSize="12" HorizontalAlignment="Right"/>
+                                </Grid>
+                            </RadioButton>
+                            <TextBlock Text="TUNE · PER PROFILE" FontFamily="Arial Black" FontSize="9" Foreground="#FFABB4BE" Margin="2,8,0,2"/>
+                            <RadioButton x:Name="StepNav_2" Tag="2" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="3" FontFamily="Arial Black" FontSize="11" Foreground="#FFABB4BE"/>
+                                    <TextBlock Grid.Column="1" Text="Force curve" FontFamily="Arial" FontSize="12"/>
+                                </Grid>
+                            </RadioButton>
+                            <RadioButton x:Name="StepNav_3" Tag="3" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="4" FontFamily="Arial Black" FontSize="11" Foreground="#FFABB4BE"/>
+                                    <TextBlock Grid.Column="1" Text="Dynamics &amp; filter" FontFamily="Arial" FontSize="12"/>
+                                </Grid>
+                            </RadioButton>
+                            <RadioButton x:Name="StepNav_4" Tag="4" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="5" FontFamily="Arial Black" FontSize="11" Foreground="#FFABB4BE"/>
+                                    <TextBlock Grid.Column="1" Text="Game output" FontFamily="Arial" FontSize="12"/>
+                                </Grid>
+                            </RadioButton>
+                            <RadioButton x:Name="StepNav_5" Tag="5" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="6" FontFamily="Arial Black" FontSize="11" Foreground="#FFABB4BE"/>
+                                    <TextBlock Grid.Column="1" Text="Effects" FontFamily="Arial" FontSize="12"/>
+                                </Grid>
+                            </RadioButton>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Config profiles -->
+                    <Border Style="{StaticResource Card}" Padding="0,4,0,6" Margin="0,0,0,6">
+                        <StackPanel HorizontalAlignment="Center" Width="192">
+                            <localFunction:Listbox_PedalConfig x:Name="Listbox_PedalConfig" Margin="0,0,0,4" Width="192"/>
+                            <Button Style="{StaticResource ModernPillButton}" Click="BtnOnlineProfile_Click" Height="22" Content="Browse online configs…" ToolTip="Community configs" FontFamily="Arial" FontSize="10"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Status -->
+                    <Border Style="{StaticResource Card}" Padding="4" Margin="0">
+                        <StackPanel Width="192" HorizontalAlignment="Center">
+                            <Label Content="Status" Height="16" Padding="0" VerticalContentAlignment="Center" FontFamily="Arial Black" FontSize="9" Foreground="#FFABB4BE"/>
+                            <TextBox x:Name="TextBox2" TextWrapping="Wrap" Width="192" AutomationProperties.Name="TextBox2" Height="70" FontSize="9" Background="#141414" Foreground="White" BorderBrush="#00CCCCCC" IsHitTestVisible="False" AllowDrop="True" HorizontalAlignment="Center" VerticalScrollBarVisibility="Auto"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Guide + Step Content -->
+                <Grid Grid.Column="2">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Guide: what to do on this step -->
+                    <Border Grid.Row="0" Style="{StaticResource Card}" Padding="12,8,12,8" Margin="0,0,0,6" Width="648" HorizontalAlignment="Left">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                                <TextBlock x:Name="GuideStepCaption" Text="STEP 1 OF 6 · SETUP" FontFamily="Arial Black" FontSize="9" Foreground="{DynamicResource AccentColorBrush}"/>
+                                <TextBlock x:Name="GuideTitle" Text="Enter your hardware" FontFamily="Arial Black" FontSize="14" Margin="0,2,0,3"/>
+                                <TextBlock x:Name="GuideText" Text="" FontFamily="Arial" FontSize="11" TextWrapping="Wrap" Foreground="#FFD0D0D0" MinHeight="30"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <Button x:Name="GuideDocsButton" Style="{StaticResource ModernPillButton}" Click="GuideDocs_Click" Width="150" Height="22" Content="📖 Open guide" FontFamily="Arial" FontSize="10" ToolTip="Open the documentation for this step"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                    <Button x:Name="GuideBackButton" Style="{StaticResource ModernPillButton}" Click="GuideBack_Click" Width="72" Height="22" Content="← Back" FontFamily="Arial" FontSize="10"/>
+                                    <Button x:Name="GuideNextButton" Style="{StaticResource ModernPillButton}" Click="GuideNext_Click" Width="72" Height="22" Content="Next →" FontFamily="Arial" FontSize="10" Margin="6,0,0,0"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Step content; headers hidden, navigator on left selects page -->
+                    <TabControl x:Name="StepTabs" Grid.Row="1" ItemContainerStyle="{StaticResource HiddenTabItem}" Padding="0" BorderThickness="0" Background="Transparent" Width="668" HorizontalAlignment="Left">
+                        <!-- 1 Hardware & kinematics -->
+                        <TabItem x:Name="pedalKinematicTab">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel Width="648" HorizontalAlignment="Left">
+                                    <StackPanel x:Name="HardwareInputsPanel">
+                                        <localFunction:GeneralSetting_PedalSetting x:Name="Misc_Tab" HorizontalAlignment="Left" ConfigChanged="Setup_ConfigChanged"/>
+                                        <localFunction:KinematicsTab_Pedal x:Name="PedalKinematics_Tab" HorizontalAlignment="Left" Margin="0,6,0,0" ConfigChanged="Setup_ConfigChanged" SettingsChanged="Tab_SettingsChanged" CalculationChanged="Tab_CalculationChanged"/>
+                                    </StackPanel>
+                                    <Border Style="{StaticResource Card}" Padding="15,6,15,8" Margin="0,6,0,0" Width="648" HorizontalAlignment="Left">
+                                        <StackPanel>
+                                            <TextBlock Text="Keep &amp; store" FontFamily="Arial Black" FontSize="12"/>
+                                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0" ToolTip="On: applying a config, a game/car profile or the defaults never changes the values on this page. Your pedal's hardware values are kept and only the feel settings are loaded.&#x0a;Off: configs replace everything, including the hardware values.">
+                                                <styles:SHToggleButton x:Name="Toggle_KeepHardware" Content="" Width="35" Height="15" Margin="-10,0,0,0" Checked="Toggle_KeepHardware_Changed" Unchecked="Toggle_KeepHardware_Changed"/>
+                                                <TextBlock Text="Keep these values when applying configs or profiles (all pedals)" FontFamily="Arial" FontSize="11" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0" ToolTip="Lock the values on this page once your hardware is set up, so they can't be changed by accident.">
+                                                <styles:SHToggleButton x:Name="Toggle_HardwareLock" Content="" Width="35" Height="15" Margin="-10,0,0,0" Checked="Toggle_HardwareLock_Changed" Unchecked="Toggle_HardwareLock_Changed"/>
+                                                <TextBlock Text="Values confirmed: lock this page for this pedal" FontFamily="Arial" FontSize="11" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                                <Button Style="{StaticResource ModernPillButton}" Click="CopyHardwareToOtherPedals_Click" Height="24" Width="190" Content="Copy to the other pedals…" FontFamily="Arial" FontSize="10" ToolTip="Copies the values on this page (load cell, spindle, directions, regen, safety, kinematics, homing) to the two other pedals."/>
+                                                <Button Style="{StaticResource ModernPillButton}" Click="StoreHardwareOnPedal_Click" Height="24" Width="230" Margin="8,0,0,0" Content="Store on pedal (set startup config)…" FontFamily="Arial" FontSize="10" ToolTip="Hardware values take effect once they are stored on the pedal and the pedal restarts.&#x0a;This sets the config you are editing as the pedal's startup config (with these hardware values)."/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
+
+                        <!-- 2 Servo -->
+                        <TabItem>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel Width="648" HorizontalAlignment="Left">
+                                    <localFunction:GeneralSetting_Servo x:Name="Servo_Tab" HorizontalAlignment="Left" ConfigChanged="Setup_ConfigChanged"
+                                                                        ServoRegisterValueChanged="Servo_Tab_ServoRegisterValueChanged"
+                                                                        ServoModbusReadRequested="Servo_Tab_ServoModbusReadRequested"
+                                                                        ServoModbusBatchReadRequested="Servo_Tab_ServoModbusBatchReadRequested"
+                                                                        FlashToServoRequested="Servo_Tab_FlashToServoRequested"
+                                                                        ResetToFactoryRequested="Servo_Tab_ResetToFactoryRequested"
+                                                                        OpenServoRegisterWindowRequested="Servo_Tab_OpenServoRegisterWindowRequested"/>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
+
+                        <!-- 3 Force curve -->
+                        <TabItem>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel Width="648" HorizontalAlignment="Left">
+                                    <localFunction:CurveTab_PedalForceTravel_Modified x:Name="PedalForceTravel_Tab" HorizontalAlignment="Left" ConfigChanged="Tab_ConfigChanged" SettingsChanged="Tab_SettingsChanged" CalculationChanged="Tab_CalculationChanged"/>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
+
+                        <!-- 4 Dynamics & filter -->
+                        <TabItem>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel Width="648" HorizontalAlignment="Left">
+                                    <localFunction:GeneralSetting_Dynamics x:Name="Dynamics_Tab" HorizontalAlignment="Left" ConfigChanged="Tab_ConfigChanged"/>
+                                    <localFunction:GeneralSetting_KF x:Name="KF_Tab" HorizontalAlignment="Left" Margin="0,6,0,0" KF_value="8" KF_selection="2" ConfigChanged="Tab_ConfigChanged"/>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
+
+                        <!-- 5 Game output -->
+                        <TabItem>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel Width="648" HorizontalAlignment="Left">
+                                    <localFunction:CurveTab_JoystickMapping x:Name="PedalJoystick_Tab" HorizontalAlignment="Left" ConfigChanged="Tab_ConfigChanged" SettingsChanged="Tab_SettingsChanged" CalculationChanged="Tab_CalculationChanged"/>
+                                    <localFunction:GeneralSetting_GameOutput x:Name="GameOutput_Tab" HorizontalAlignment="Left" Margin="0,6,0,0" ConfigChanged="Tab_ConfigChanged"/>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
+
+                        <!-- 6 Effects -->
+                        <TabItem>
+                            <TabControl SelectionChanged="EffectsTab_SelectionChanged" ItemContainerStyle="{StaticResource FlowTabItem}" HorizontalAlignment="Left" VerticalAlignment="Top" Width="648" Padding="0,6,0,0" BorderThickness="0" Background="Transparent">
+                                <TabItem Width="150" Height="30">
+                                    <TabItem.Header>
+                                        <Label Content="ABS/TC" FontFamily="Arial Black" FontSize="10" Width="148" Height="28" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" ToolTip="Parameter of the ABS/TC effect"/>
+                                    </TabItem.Header>
+                                    <localFunction:EffectsTab_ABS x:Name="EffectsABS_Tab" ConfigChanged="Tab_ConfigChanged" SettingsChanged="Tab_SettingsChanged" CalculationChanged="Tab_CalculationChanged" />
+                                </TabItem>
+                                <TabItem Width="150" Height="30">
+                                    <TabItem.Header>
+                                        <Label Content="Bite Point" FontFamily="Arial Black" FontSize="10" Width="148" Height="28" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" ToolTip="Parameter of Bite point vibration"/>
+                                    </TabItem.Header>
+                                    <localFunction:EffectsTab_BitePoint x:Name="EffectsBitePoint_Tab" ConfigChanged="Tab_ConfigChanged" CalculationChanged="Tab_CalculationChanged"/>
+                                </TabItem>
+                                <TabItem Width="150" Height="30">
+                                    <TabItem.Header>
+                                        <Label Content="{SLoc DIYFFBPedalPlugin_TabTextGlobalEffects, 'Global Effects'}" FontFamily="Arial Black" FontSize="10" Width="148" Height="28" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" ToolTip="Settings shared by all effects"/>
+                                    </TabItem.Header>
+                                    <localFunction:GeneralSetting_GlobalEffects x:Name="GlobalEffects_Tab" ConfigChanged="Tab_ConfigChanged"/>
+                                </TabItem>
+                                <TabItem Width="150" Height="30">
+                                    <TabItem.Header>
+                                        <Label Content="{SLoc DIYFFBPedalPlugin_TabTextScripts, 'Scripts'}" FontFamily="Arial Black" FontSize="10" Width="148" Height="28" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" ToolTip="Scripted effects (ABS, engine, wheel slip, ... from the effect library or your own)"/>
+                                    </TabItem.Header>
+                                    <Border Style="{StaticResource Card}" Margin="0" Padding="0,0,0,6" Height="240">
+                                        <localFunction:PipelineScriptPanel x:Name="ScriptEffects_Panel" Width="640" Height="232" HorizontalAlignment="Left"/>
+                                    </Border>
+                                </TabItem>
+                            </TabControl>
+                        </TabItem>
+                    </TabControl>
+                </Grid>
+            </Grid>
+
+        <!-- Help Footer -->
+        <Border Grid.Row="2" BorderBrush="#333333" BorderThickness="0,1,0,0" Margin="0,4,0,0" Padding="4,2,4,0">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                <TextBlock FontFamily="Arial" FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#FFABB4BE">
+                    <Run Text="DIY FFB Pedal - Need help?"/>
+                    <Run Text="   "/>
+                    <Hyperlink NavigateUri="https://discord.gg/zTfQaxpAUz" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}">💬 Discord</Hyperlink>
+                    <Run Text="   ·   "/>
+                    <Hyperlink NavigateUri="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/wiki" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}">📖 Wiki</Hyperlink>
+                    <Run Text="   ·   "/>
+                    <Hyperlink NavigateUri="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/issues" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}">🐞 Report an issue</Hyperlink>
+                    <Run Text="   ·   "/>
+                    <Hyperlink NavigateUri="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal#-support-the-team" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}">☕ Support the team</Hyperlink>
+                </TextBlock>
+            </ScrollViewer>
+        </Border>
+    </Grid>
+</Window>

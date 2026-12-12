@@ -151,6 +151,14 @@
       grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
       gap: 14px;
     }
+    #pedalCards.grid-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    @media (max-width: 900px) {
+      #pedalCards.grid-3 {
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      }
+    }
     .grid-2 {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
@@ -1232,7 +1240,68 @@
         </p>
       </div>
     </section>
+
+    <div style="margin-top:16px;padding-top:10px;border-top:1px solid var(--border);font-size:0.82rem;color:var(--muted);display:flex;gap:12px;justify-content:center;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;align-items:center;">
+      <span>DIY FFB Pedal - Need help?</span>
+      <a href="https://discord.gg/zTfQaxpAUz" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:none;">💬 Discord</a>
+      <span>·</span>
+      <a href="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/wiki" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:none;">📖 Wiki</a>
+      <span>·</span>
+      <a href="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/issues" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:none;">🐞 Report an issue</a>
+      <span>·</span>
+      <a href="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal#-support-the-team" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:none;">☕ Support the team</a>
+    </div>
   </main>
+
+  <!-- PEDAL CONNECTION WIZARD MODAL -->
+  <div id="addPedalModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-dialog" style="max-width:540px;" role="dialog" aria-modal="true" aria-labelledby="addPedalTitle">
+      <div class="modal-header">
+        <strong id="addPedalTitle" style="font-size:1.05rem;">Pedal Connection Wizard</strong>
+        <button id="btnCloseAddPedalTop" class="btn secondary" style="padding:6px 10px;" title="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="card" style="margin-bottom:10px;">
+          <h3 style="margin-bottom:8px;">1. Select Pedal</h3>
+          <select id="wizPedalSelect" style="width:100%;"></select>
+        </div>
+        <div class="card" style="margin-bottom:10px;">
+          <h3 style="margin-bottom:8px;">2. Connection Method</h3>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:0.86rem;line-height:1.4;">
+              <input type="radio" name="wizMode" id="wizModeUsb" value="usb" checked style="margin-top:3px;flex-shrink:0;" />
+              <span><strong>USB (COM Port)</strong> <span style="color:var(--muted);">— choose this for a wired connection, or for first-time wireless pairing</span></span>
+            </label>
+            <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:0.86rem;line-height:1.4;">
+              <input type="radio" name="wizMode" id="wizModeWireless" value="wireless" style="margin-top:3px;flex-shrink:0;" />
+              <span><strong>Wireless (ESP-NOW Bridge)</strong> <span style="color:var(--muted);">— if the pedal is already paired</span></span>
+            </label>
+          </div>
+        </div>
+        <div class="card">
+          <div id="wizUsbPanel">
+            <div style="font-size:0.84rem;color:var(--muted);margin-bottom:10px;">For first-time connection, select the pedal's USB COM port.</div>
+            <div class="row" style="gap:8px;margin-bottom:10px;">
+              <select id="wizComSelect" style="flex:1;min-width:0;"></select>
+              <button id="btnWizRefreshPorts" class="btn secondary">↻ Refresh</button>
+            </div>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.86rem;">
+              <input type="checkbox" id="wizAutoConnect" checked /> Auto-connect this pedal on startup
+            </label>
+          </div>
+          <div id="wizWirelessPanel" style="display:none;">
+            <div style="font-size:0.84rem;color:var(--muted);margin-bottom:10px;">Connect wirelessly through the ESP-NOW Bridge. If this pedal has not been paired yet, pair it in SYSTEM → Wireless.</div>
+            <div id="wizBridgeStatus" style="font-size:0.86rem;font-weight:600;margin-bottom:10px;">Bridge status: Disconnected</div>
+            <button id="btnWizOpenWireless" class="btn secondary">Open Wireless Pairing (SYSTEM) →</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" style="justify-content:flex-end;">
+        <button id="btnCloseAddPedal" class="btn secondary">Cancel</button>
+        <button id="btnWizConfirm" class="btn">Connect &amp; Add Pedal</button>
+      </div>
+    </div>
+  </div>
 
   <!-- CONFIG EDIT MODAL -->
   <div id="editModal" class="modal-backdrop" aria-hidden="true">
@@ -1931,19 +2000,26 @@
       for (const i of [1, 2, 0]) {
         const card = document.createElement("div");
         card.className = "card";
+        card.id = `pedalCard-${i}`;
         card.innerHTML = `
           <h3>
             <span style="color:${PEDAL_COLORS[i]}">${PEDAL_NAMES[i]}</span>
-            <span class="badge" id="pConn-${i}">Disconnected</span>
+            <span class="row" style="gap:6px;">
+              <span class="badge" id="pConn-${i}">Disconnected</span>
+              <button class="btn secondary btn-remove-pedal" data-pedal="${i}" style="padding:2px 7px;font-size:0.75rem;" title="Remove this pedal">✕</button>
+            </span>
           </h3>
           <div class="kv"><span>Travel</span><strong id="pTravel-${i}">0.0 %</strong></div>
           <div class="bar-wrap"><div id="pTravelBar-${i}" class="bar-fill" style="background:${PEDAL_COLORS[i]}"></div></div>
           <div class="kv"><span>Force</span><strong id="pForce-${i}">0.0 kg (0.0 %)</strong></div>
           <div class="bar-wrap"><div id="pForceBar-${i}" class="bar-fill" style="background:${PEDAL_COLORS[i]};opacity:0.75"></div></div>
+          <div class="kv"><span>Joystick</span><strong id="pJoystick-${i}">0.0 %</strong></div>
+          <div class="bar-wrap"><div id="pJoystickBar-${i}" class="bar-fill" style="background:${PEDAL_COLORS[i]};opacity:0.55"></div></div>
           <div class="kv"><span>Angle</span><strong id="pAngle-${i}">0.0°</strong></div>
           <div class="kv"><span>Servo State</span><strong id="pServo-${i}">-</strong></div>
           <div class="kv"><span>DAP Protocol</span><strong id="pDap-${i}">-</strong></div>
           <div class="kv"><span>Pedal Version</span><strong id="pVer-${i}">-</strong></div>
+          <div class="kv"><span>Plugin Version</span><strong id="pPluginVer-${i}">-</strong></div>
           <div style="display:flex;align-items:center;gap:6px;margin:6px 0 4px;">
             <select id="pComSel-${i}" class="pedal-com-select" data-pedal="${i}" style="flex:1;min-width:0;font-size:0.82rem;"></select>
             <button class="btn secondary btn-com-refresh" data-pedal="${i}" style="padding:6px 8px;font-size:0.8rem;" title="Refresh COM Ports">↻</button>
@@ -1986,6 +2062,10 @@
               <input type="checkbox" id="pWl-${i}" data-pedal="${i}" class="pedal-wl" />
             </div>
             <div class="toggle-row">
+              <span>Lock pedal hardware</span>
+              <input type="checkbox" id="pHwLock-${i}" data-pedal="${i}" class="pedal-hwlock" />
+            </div>
+            <div class="toggle-row">
               <span>Record pedal trace <a href="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/blob/develop/Validation/README_visualizePedalLogs.md" target="_blank" rel="noopener noreferrer" style="color:var(--accent);font-size:0.78rem;text-decoration:none;">(docs)</a></span>
               <input type="checkbox" id="pTrace-${i}" data-pedal="${i}" class="pedal-trace" />
             </div>
@@ -2016,6 +2096,20 @@
         `;
         cardsWrap.appendChild(card);
       }
+
+      const addCardEl = document.createElement("div");
+      addCardEl.id = "addPedalCard";
+      addCardEl.className = "card";
+      addCardEl.style.cssText = "display:none;flex-direction:column;justify-content:center;align-items:center;text-align:center;min-height:260px;border:1.5px dashed rgba(109,138,103,0.6);background:rgba(109,138,103,0.06);";
+      addCardEl.innerHTML = `
+        <div style="margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;">
+          <div style="width:44px;height:44px;border-radius:50%;background:rgba(109,138,103,0.18);border:1.5px solid rgba(109,138,103,0.65);display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:700;color:#9cc094;line-height:1;">+</div>
+          <strong style="font-size:1.12rem;">Add Pedal</strong>
+          <div style="font-size:0.86rem;color:var(--muted);max-width:230px;">Register and connect a pedal via USB COM Port or Wireless.</div>
+          <button id="btnAddPedal" class="btn" style="margin-top:6px;padding:10px 22px;font-size:0.95rem;font-weight:700;">+ Add Pedal</button>
+        </div>
+      `;
+      cardsWrap.appendChild(addCardEl);
 
       async function fetchPresentPorts() {
         try {
@@ -2122,8 +2216,114 @@
       document.querySelectorAll(".pedal-wl").forEach(el => {
         el.addEventListener("change", e => postPedalSetting(parseInt(e.target.dataset.pedal, 10), { wirelessComm: e.target.checked }));
       });
+      document.querySelectorAll(".pedal-hwlock").forEach(el => {
+        el.addEventListener("change", e => postPedalSetting(parseInt(e.target.dataset.pedal, 10), { hardwareLocked: e.target.checked }));
+      });
       document.querySelectorAll(".pedal-trace").forEach(el => {
         el.addEventListener("change", e => postPedalSetting(parseInt(e.target.dataset.pedal, 10), { recordTrace: e.target.checked }));
+      });
+
+      document.querySelectorAll(".btn-remove-pedal").forEach(btn => {
+        btn.addEventListener("click", async (e) => {
+          const p = parseInt(e.currentTarget.dataset.pedal, 10);
+          try {
+            const res = await fetch("/api/pedal/unregister", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ pedal: p })
+            });
+            if (res.ok) {
+              showToast(PEDAL_NAMES[p] + " removed");
+              fetch("/api/state").then(r => r.json()).then(applyStateUpdate).catch(() => {});
+            }
+          } catch { showToast("Network error"); }
+        });
+      });
+
+      // Add Pedal Connection Wizard
+      const addPedalModal = document.getElementById("addPedalModal");
+      const wizPedalSelect = document.getElementById("wizPedalSelect");
+      const wizComSelect = document.getElementById("wizComSelect");
+      const wizUsbPanel = document.getElementById("wizUsbPanel");
+      const wizWirelessPanel = document.getElementById("wizWirelessPanel");
+      const btnWizConfirm = document.getElementById("btnWizConfirm");
+
+      function updateWizModeUi() {
+        const isUsb = document.getElementById("wizModeUsb").checked;
+        wizUsbPanel.style.display = isUsb ? "block" : "none";
+        wizWirelessPanel.style.display = isUsb ? "none" : "block";
+        btnWizConfirm.textContent = isUsb ? "Connect & Add Pedal" : "Enable Wireless & Add Pedal";
+      }
+
+      async function openAddPedalWizard() {
+        wizPedalSelect.innerHTML = "";
+        let firstUnreg = -1;
+        const pedals = (latestState && latestState.pedals) ? latestState.pedals : [];
+        [1, 2, 0].forEach((pid, idx) => {
+          const p = pedals[pid];
+          const reg = p && p.registered;
+          const opt = document.createElement("option");
+          opt.value = String(pid);
+          opt.textContent = reg ? (PEDAL_NAMES[pid] + " (Already registered)") : PEDAL_NAMES[pid];
+          wizPedalSelect.appendChild(opt);
+          if (!reg && firstUnreg < 0) firstUnreg = idx;
+        });
+        wizPedalSelect.selectedIndex = firstUnreg >= 0 ? firstUnreg : 0;
+        document.getElementById("wizModeUsb").checked = true;
+        updateWizModeUi();
+
+        const bConn = latestState && latestState.bridge && latestState.bridge.connected;
+        const bStatusEl = document.getElementById("wizBridgeStatus");
+        bStatusEl.textContent = bConn ? "Bridge status: Connected" : "Bridge status: Disconnected (connect bridge in SYSTEM)";
+        bStatusEl.style.color = bConn ? "var(--accent-2)" : "#fbbf24";
+
+        const ports = await fetchPresentPorts();
+        fillComPortSelect(wizComSelect, ports, "");
+        addPedalModal.classList.add("open");
+      }
+
+      document.getElementById("btnAddPedal")?.addEventListener("click", openAddPedalWizard);
+      document.getElementById("btnCloseAddPedalTop")?.addEventListener("click", () => addPedalModal.classList.remove("open"));
+      document.getElementById("btnCloseAddPedal")?.addEventListener("click", () => addPedalModal.classList.remove("open"));
+      document.getElementById("wizModeUsb")?.addEventListener("change", updateWizModeUi);
+      document.getElementById("wizModeWireless")?.addEventListener("change", updateWizModeUi);
+      document.getElementById("btnWizRefreshPorts")?.addEventListener("click", async () => {
+        const ports = await fetchPresentPorts();
+        fillComPortSelect(wizComSelect, ports, wizComSelect.value);
+      });
+      document.getElementById("btnWizOpenWireless")?.addEventListener("click", () => {
+        addPedalModal.classList.remove("open");
+        document.querySelector('nav button[data-tab="system"]')?.click();
+        document.querySelector('#systemSubnav button[data-syspane="wireless"]')?.click();
+      });
+      btnWizConfirm?.addEventListener("click", async () => {
+        const pid = parseInt(wizPedalSelect.value, 10);
+        const isUsb = document.getElementById("wizModeUsb").checked;
+        const port = wizComSelect.value || "";
+        if (isUsb && !port) {
+          showToast("Please select a COM port");
+          return;
+        }
+        try {
+          const res = await fetch("/api/pedal/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              pedal: pid,
+              mode: isUsb ? "usb" : "wireless",
+              port: port,
+              autoConnect: document.getElementById("wizAutoConnect").checked
+            })
+          });
+          if (res.ok) {
+            addPedalModal.classList.remove("open");
+            showToast(PEDAL_NAMES[pid] + " added");
+            fetch("/api/state").then(r => r.json()).then(applyStateUpdate).catch(() => {});
+          } else {
+            const err = await res.json().catch(() => ({}));
+            showToast(err.error || "Failed to add pedal");
+          }
+        } catch { showToast("Network error"); }
       });
 
       document.querySelectorAll(".btn-restart").forEach(btn => {
@@ -4163,7 +4363,17 @@
         }
 
         if (state.pedals) {
+          let regCount = 0;
+          let hasThrottleReg = false;
           state.pedals.forEach((p, i) => {
+            const isReg = !!p.registered;
+            if (isReg) {
+              regCount++;
+              if (i === 2) hasThrottleReg = true;
+            }
+            const cardEl = document.getElementById("pedalCard-" + i);
+            if (cardEl) cardEl.style.display = isReg ? "" : "none";
+
             const connEl = document.getElementById("pConn-" + i);
             connEl.textContent = p.connectionStatus || "Disconnected";
             connEl.style.color = p.connected ? "var(--accent-2)" : "var(--muted)";
@@ -4171,17 +4381,24 @@
             const travel = num(p.travelPercent);
             const forceKg = num(p.forceKg);
             const forcePct = num(p.forcePercent);
+            const joystick = num(p.joystickPercent);
             const angle = num(p.angleDeg);
             document.getElementById("pTravel-" + i).textContent = travel.toFixed(1) + " %";
             document.getElementById("pTravelBar-" + i).style.width = Math.max(0, Math.min(100, travel)) + "%";
             document.getElementById("pForce-" + i).textContent = forceKg.toFixed(1) + " kg (" + forcePct.toFixed(1) + " %)";
             document.getElementById("pForceBar-" + i).style.width = Math.max(0, Math.min(100, forcePct)) + "%";
+            const jTxt = document.getElementById("pJoystick-" + i);
+            const jBar = document.getElementById("pJoystickBar-" + i);
+            if (jTxt) jTxt.textContent = joystick.toFixed(1) + " %";
+            if (jBar) jBar.style.width = Math.max(0, Math.min(100, joystick)) + "%";
             document.getElementById("pAngle-" + i).textContent = angle.toFixed(1) + "°";
             const servoEl = document.getElementById("pServo-" + i);
             servoEl.textContent = p.servoState || "Servo: no connection";
             servoEl.style.color = p.servoLevel === "ok" ? "var(--accent-2)" : (p.servoLevel === "error" ? "var(--danger)" : "var(--muted)");
             document.getElementById("pDap-" + i).textContent = p.dapProtocol != null ? p.dapProtocol : "-";
             document.getElementById("pVer-" + i).textContent = p.pedalVersion || "No data";
+            const pvEl = document.getElementById("pPluginVer-" + i);
+            if (pvEl) pvEl.textContent = p.pluginVersion || "-";
             const isStartup = p.configEditing && p.defaultConfig && p.configEditing === p.defaultConfig;
             document.getElementById("pCfg-" + i).textContent = (p.configEditing || "-") + (p.modified ? " *" : "") + (isStartup ? " (Startup)" : "");
             const cfgSel = document.getElementById("pCfgSel-" + i);
@@ -4202,6 +4419,8 @@
             if (autoEl) autoEl.checked = !!p.autoConnect;
             const wlEl = document.getElementById("pWl-" + i);
             if (wlEl) wlEl.checked = !!p.wirelessComm;
+            const hwLockEl = document.getElementById("pHwLock-" + i);
+            if (hwLockEl) hwLockEl.checked = !!p.hardwareLocked;
             const traceEl = document.getElementById("pTrace-" + i);
             if (traceEl) traceEl.checked = !!p.recordTrace;
             const comSel = document.getElementById("pComSel-" + i);
@@ -4221,6 +4440,16 @@
             if (plotHistory[i].length > MAX_PLOT_POINTS) plotHistory[i].shift();
           });
           plotDirty = true;
+
+          const addCard = document.getElementById("addPedalCard");
+          if (addCard) addCard.style.display = regCount < 3 ? "flex" : "none";
+
+          const showRudder = regCount >= 2 && hasThrottleReg;
+          const rudderBtn = document.querySelector('nav button[data-tab="rudder"]');
+          if (rudderBtn) rudderBtn.style.display = showRudder ? "" : "none";
+          if (!showRudder && document.getElementById("tab-rudder")?.classList.contains("active")) {
+            document.querySelector('nav button[data-tab="dashboard"]')?.click();
+          }
         }
 
         if (state.scripts) {

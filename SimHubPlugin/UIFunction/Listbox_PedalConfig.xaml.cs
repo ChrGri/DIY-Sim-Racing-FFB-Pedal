@@ -168,6 +168,23 @@ namespace DiyFfbPedal.UIFunction
             if (_plugin != null) _plugin.ConfigService.RefreshConfigList();
         }
 
+        public bool OverwriteEditingConfig()
+        {
+            if (Plugin?.ConfigService?.ConfigList == null || Plugin._calculations == null) return false;
+            string current = Plugin._calculations.ConfigEditing[Plugin.Settings.table_selected];
+            if (string.IsNullOrWhiteSpace(current)) return false;
+            ConfigListItem item = Plugin.ConfigService.ConfigList
+                .FirstOrDefault(x => string.Equals(x.FileName, current, StringComparison.OrdinalIgnoreCase));
+            if (item == null) return false;
+            OverwriteConfig(item);
+            return true;
+        }
+
+        public void SaveAsConfig()
+        {
+            SaveAsNewConfig(null);
+        }
+
         unsafe private void OverwriteConfig(object parameter)
         {
             //ItemList.Add(new ConfigListItem { ListName = $"New Item {ItemList.Count + 1}" });

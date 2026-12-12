@@ -1,0 +1,253 @@
+<UserControl x:Class="DiyFfbPedal.UIFunction.PedalDashboardCard"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:styles="clr-namespace:SimHub.Plugins.Styles;assembly=SimHub.Plugins"
+             mc:Ignorable="d"
+             d:DesignWidth="895" d:DesignHeight="220">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/DiyFfbPedal;component/UIStyles/DefaultStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Border Style="{StaticResource WebCard}" Margin="4,2" Padding="10,6">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <!-- 1. Pedal Info, Values & COM Connection -->
+                <ColumnDefinition Width="1.25*"/>
+                <!-- 2. Pedal Config & Pedal Settings -->
+                <ColumnDefinition Width="1.45*"/>
+                <!-- 3. Pedal Tools (2x3) -->
+                <ColumnDefinition Width="0.85*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- SECTION 1: Pedal Info + Pedal Values + COM Connection (single vertical stack) -->
+            <Border Grid.Column="0" BorderBrush="#2D3545" BorderThickness="0,0,1,0" Padding="0,0,10,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Header -->
+                    <Grid Grid.Row="0" Margin="0,0,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="TxtPedalName" Text="Brake" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="15" VerticalAlignment="Center"/>
+                        <Border x:Name="BadgeConn" Grid.Column="1" Style="{StaticResource WebBadge}">
+                            <TextBlock x:Name="TxtConnStatus" Text="Disconnected" FontFamily="Segoe UI, Arial" FontSize="10" FontWeight="SemiBold" Foreground="#94A3B8"/>
+                        </Border>
+                    </Grid>
+
+                    <!-- Stacked Value Bars + Info KV rows -->
+                    <StackPanel Grid.Row="1" VerticalAlignment="Center">
+                        <!-- Travel -->
+                        <Grid Margin="0,1">
+                            <TextBlock Text="Travel" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
+                            <TextBlock x:Name="TxtTravel" Text="0.0 %" FontSize="10.5" FontWeight="SemiBold" Foreground="#F8FAFC" HorizontalAlignment="Right" FontFamily="Segoe UI, Arial"/>
+                        </Grid>
+                        <ProgressBar x:Name="BarTravel" Style="{StaticResource WebProgressBar}" Height="6" Value="0" Margin="0,1,0,3"/>
+
+                        <!-- Force -->
+                        <Grid Margin="0,1">
+                            <TextBlock Text="Force" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
+                            <TextBlock x:Name="TxtForce" Text="0.0 kg (0.0 %)" FontSize="10.5" FontWeight="SemiBold" Foreground="#F8FAFC" HorizontalAlignment="Right" FontFamily="Segoe UI, Arial"/>
+                        </Grid>
+                        <ProgressBar x:Name="BarForce" Style="{StaticResource WebProgressBar}" Height="6" Opacity="0.78" Value="0" Margin="0,1,0,3"/>
+
+                        <!-- Joystick -->
+                        <Grid Margin="0,1">
+                            <TextBlock Text="Joystick" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
+                            <TextBlock x:Name="TxtJoystick" Text="0.0 %" FontSize="10.5" FontWeight="SemiBold" Foreground="#F8FAFC" HorizontalAlignment="Right" FontFamily="Segoe UI, Arial"/>
+                        </Grid>
+                        <ProgressBar x:Name="BarJoystick" Style="{StaticResource WebProgressBar}" Height="6" Opacity="0.60" Value="0" Margin="0,1,0,5"/>
+
+                        <!-- Info KV rows -->
+                        <Grid Margin="0,1">
+                            <TextBlock Text="Angle" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
+                            <TextBlock x:Name="TxtAngle" Text="0.0°" FontSize="10.5" FontWeight="SemiBold" Foreground="#E2E8F0" HorizontalAlignment="Right" FontFamily="Segoe UI, Arial"/>
+                        </Grid>
+                        <Grid Margin="0,1">
+                            <TextBlock Text="Servo State" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial" VerticalAlignment="Center"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Ellipse x:Name="ServoPwrLed" Width="8" Height="8" Fill="#FF2A3038" Stroke="#FF3A424C" StrokeThickness="1" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                <Ellipse x:Name="ServoAlmLed" Width="8" Height="8" Fill="#FF2A3038" Stroke="#FF3A424C" StrokeThickness="1" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                <TextBlock x:Name="TxtServoState" Text="-" FontSize="10.5" FontWeight="SemiBold" Foreground="#E2E8F0" FontFamily="Segoe UI, Arial"/>
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,1">
+                            <TextBlock Text="DAP Protocol" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
+                            <TextBlock x:Name="TxtDapProtocol" Text="-" FontSize="10.5" FontWeight="SemiBold" Foreground="#E2E8F0" HorizontalAlignment="Right" FontFamily="Segoe UI, Arial"/>
+                        </Grid>
+                        <Grid Margin="0,1">
+                            <TextBlock Text="Pedal Version" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
+                            <TextBlock x:Name="TxtPedalVersion" Text="-" FontSize="10.5" FontWeight="SemiBold" Foreground="#E2E8F0" HorizontalAlignment="Right" FontFamily="Segoe UI, Arial"/>
+                        </Grid>
+                        <Grid Margin="0,1">
+                            <TextBlock Text="Plugin Version" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
+                            <TextBlock x:Name="TxtPluginVersion" Text="-" FontSize="10.5" FontWeight="SemiBold" Foreground="#E2E8F0" HorizontalAlignment="Right" FontFamily="Segoe UI, Arial"/>
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- COM Port Connection -->
+                    <Grid Grid.Row="2" Margin="0,4,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <ComboBox x:Name="CmbComPort" Grid.Column="0" DisplayMemberPath="Display" SelectedValuePath="Value"
+                                  FontSize="10" Height="24" MinHeight="24" Padding="4,2"
+                                  DropDownOpened="CmbComPort_DropDownOpened" SelectionChanged="CmbComPort_SelectionChanged"
+                                  ToolTip="COM port of this pedal (USB)"/>
+                        <Button x:Name="BtnRefreshCom" Grid.Column="1" Style="{StaticResource ModernPillButton}"
+                                Content="↻" Width="24" Height="24" Margin="4,0,0,0" Padding="0"
+                                Click="BtnRefreshCom_Click" ToolTip="Refresh COM Ports"/>
+                        <Button x:Name="BtnConnect" Grid.Column="2" Style="{StaticResource ConnectAccentPillButton}"
+                                Content="Connect" Width="68" Height="24" Margin="4,0,0,0" Padding="4,0"
+                                Click="BtnConnect_Click"/>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- SECTION 2: Pedal Config & Pedal Settings -->
+            <Border Grid.Column="1" BorderBrush="#2D3545" BorderThickness="0,0,1,0" Padding="10,0,10,0">
+                <StackPanel VerticalAlignment="Center">
+                    <!-- Config Selection + Edit -->
+                    <Grid Margin="0,0,0,2">
+                        <TextBlock Text="Config" FontSize="11" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
+                        <TextBlock x:Name="TxtConfigName" Text="-" FontSize="11" FontWeight="SemiBold" Foreground="#F8FAFC" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" MaxWidth="195" FontFamily="Segoe UI, Arial"/>
+                    </Grid>
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <ComboBox x:Name="CmbConfig" Grid.Column="0" DisplayMemberPath="FileName" SelectedValuePath="FullPath"
+                                  FontSize="11" Height="24" MinHeight="24" Padding="4,2"
+                                  SelectionChanged="CmbConfig_SelectionChanged" ToolTip="Select and apply config for this pedal"/>
+                        <Button x:Name="BtnEditConfig" Grid.Column="1" Style="{StaticResource ToolActionPillButton}"
+                                Content="✎ Edit" Width="60" Height="24" Margin="6,0,0,0" Padding="4,0"
+                                Click="BtnEditConfig_Click" ToolTip="Open this pedal's config in Config Editor"/>
+                    </Grid>
+
+                    <!-- Quick Toggles & Settings -->
+                    <Grid Margin="0,1">
+                        <TextBlock x:Name="TxtAbsLabel" Text="ABS Effect" FontSize="10.5" Foreground="#E2E8F0" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
+                        <styles:SHToggleButton x:Name="TglAbs" HorizontalAlignment="Right" Width="34" Height="14"
+                                               Checked="TglAbs_Changed" Unchecked="TglAbs_Changed"/>
+                    </Grid>
+                    <Grid Margin="0,1">
+                        <TextBlock Text="Bite Point" FontSize="10.5" Foreground="#E2E8F0" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
+                        <styles:SHToggleButton x:Name="TglBitePoint" HorizontalAlignment="Right" Width="34" Height="14"
+                                               Checked="TglBitePoint_Changed" Unchecked="TglBitePoint_Changed"/>
+                    </Grid>
+                    <Grid Margin="0,2,0,1">
+                        <TextBlock Text="Effect update rate" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
+                        <ComboBox x:Name="CmbUpdateRate" HorizontalAlignment="Right" Width="74" Height="20" MinHeight="20" FontSize="10" Padding="4,0"
+                                  SelectionChanged="CmbUpdateRate_SelectionChanged" ToolTip="Requires a SimHub license; free version is limited to 10 FPS.">
+                            <ComboBoxItem Content="15 Hz" Tag="15"/>
+                            <ComboBoxItem Content="20 Hz" Tag="20"/>
+                            <ComboBoxItem Content="30 Hz" Tag="30"/>
+                            <ComboBoxItem Content="60 Hz" Tag="60"/>
+                        </ComboBox>
+                    </Grid>
+                    <Grid Margin="0,1">
+                        <TextBlock Text="Debug flags" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
+                        <TextBox x:Name="TxtDebugFlags" HorizontalAlignment="Right" Width="60" Height="20" MinHeight="20" FontSize="10"
+                                 TextAlignment="Right" VerticalContentAlignment="Center" Padding="4,0"
+                                 PreviewTextInput="TxtDebugFlags_PreviewTextInput" LostFocus="TxtDebugFlags_Commit" KeyDown="TxtDebugFlags_KeyDown"/>
+                    </Grid>
+                    <Grid Margin="0,1">
+                        <TextBlock Text="Auto-connect pedal" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
+                        <styles:SHToggleButton x:Name="TglAutoConnect" HorizontalAlignment="Right" Width="34" Height="14"
+                                               Checked="TglAutoConnect_Changed" Unchecked="TglAutoConnect_Changed"/>
+                    </Grid>
+                    <Grid Margin="0,1">
+                        <TextBlock Text="Wireless Communication" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
+                        <styles:SHToggleButton x:Name="TglWireless" HorizontalAlignment="Right" Width="34" Height="14"
+                                               Checked="TglWireless_Changed" Unchecked="TglWireless_Changed"/>
+                    </Grid>
+                    <Grid Margin="0,1">
+                        <TextBlock Text="Lock pedal hardware" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
+                        <styles:SHToggleButton x:Name="TglHardwareLock" HorizontalAlignment="Right" Width="34" Height="14"
+                                               Checked="TglHardwareLock_Changed" Unchecked="TglHardwareLock_Changed"
+                                               ToolTip="Lock hardware values for this pedal so they cannot be changed by accident"/>
+                    </Grid>
+                    <Grid Margin="0,1">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Record pedal trace " FontSize="10.5" Foreground="#CBD5E1" FontFamily="Segoe UI, Arial"/>
+                            <TextBlock FontSize="10" VerticalAlignment="Center">
+                                <Hyperlink NavigateUri="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/blob/develop/Validation/README_visualizePedalLogs.md"
+                                           RequestNavigate="Hyperlink_RequestNavigate" Foreground="#60A5FA">(docs)</Hyperlink>
+                            </TextBlock>
+                        </StackPanel>
+                        <styles:SHToggleButton x:Name="TglTrace" HorizontalAlignment="Right" Width="34" Height="14"
+                                               Checked="TglTrace_Changed" Unchecked="TglTrace_Changed"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- SECTION 3: Pedal Tools (2x3) -->
+            <Grid Grid.Column="2" Margin="10,0,0,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0" Margin="0,0,0,4">
+                    <TextBlock Text="Pedal Tools" FontSize="11" FontWeight="SemiBold" Foreground="#94A3B8" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
+                    <Button x:Name="BtnRemovePedal" Style="{StaticResource ModernPillButton}"
+                            Content="✕" Width="20" Height="20" Padding="0" FontSize="10" HorizontalAlignment="Right"
+                            Click="BtnRemovePedal_Click" ToolTip="Remove this pedal"/>
+                </Grid>
+                <Viewbox Grid.Row="1" Stretch="Uniform" VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <UniformGrid Columns="2" Rows="3">
+                        <Button Style="{StaticResource WebToolButton}" Click="BtnRestart_Click" ToolTip="Restart Pedal">
+                            <StackPanel>
+                                <Image Width="30" Height="30" Source="{StaticResource Restart}" />
+                                <Label Content="Restart" Height="15" FontSize="8" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource WebToolButton}" Click="BtnPedalInfo_Click" ToolTip="Get Pedal Sensor Info">
+                            <StackPanel>
+                                <Image Width="30" Height="30" Source="{StaticResource PedalInfo}" />
+                                <Label Content="Pedal Info" Height="15" FontSize="8" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource WebToolButton}" Click="BtnSerialLogs_Click" ToolTip="Serial Monitor">
+                            <StackPanel>
+                                <Image Width="30" Height="30" Source="{StaticResource Monitor}" />
+                                <Label Content="Serial Logs" Height="15" FontSize="8" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource WebToolButton}" Click="BtnBootloader_Click" ToolTip="Restart into USB download mode">
+                            <StackPanel>
+                                <Image Width="30" Height="30" Source="{StaticResource FirmwareDownload}" />
+                                <Label Content="Bootloader" Height="15" FontSize="8" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource WebToolButton}" Click="BtnWifiUpdate_Click" ToolTip="Wi-Fi OTA Update">
+                            <StackPanel>
+                                <Image Width="30" Height="30" Source="{StaticResource OTA}" />
+                                <Label Content="Wi-Fi Update" Height="15" FontSize="8" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource WebToolButton}" Click="BtnUsbFlash_Click" ToolTip="Flash firmware over USB">
+                            <StackPanel>
+                                <Image Width="30" Height="30" Source="{StaticResource FirmwareDownload}" />
+                                <Label Content="USB Flash" Height="15" FontSize="8" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </UniformGrid>
+                </Viewbox>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

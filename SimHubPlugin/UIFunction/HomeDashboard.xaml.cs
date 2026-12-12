@@ -1,46 +1,19 @@
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
+using System.IO;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Shapes;
 using System.Windows.Threading;
 
 namespace DiyFfbPedal.UIFunction
 {
     public partial class HomeDashboard : UserControl
     {
-        private static readonly Brush DisconnectedBrush = CreateFrozenBrush(171, 180, 190);
-
-        private static readonly Brush ServoErrorTextBrush = CreateFrozenBrush(255, 120, 120);
-
-        private readonly Queue<KeyValuePair<DateTime, double>>[] history =
-        {
-            new Queue<KeyValuePair<DateTime, double>>(),
-            new Queue<KeyValuePair<DateTime, double>>(),
-            new Queue<KeyValuePair<DateTime, double>>()
-        };
-        // newest sample that fell out of the 10 s window, used to interpolate the graph's left edge
-        private readonly KeyValuePair<DateTime, double>?[] lastExpired = new KeyValuePair<DateTime, double>?[3];
-        private readonly bool?[] lastConnected = new bool?[3];
-        private readonly int[] lastPercent = { -1, -1, -1 };
+        private const int SummaryRefreshEveryNthTick = 15; // ~250ms at 60fps
         private readonly DispatcherTimer refreshTimer;
         private DIY_FFB_Pedal plugin;
         private DIYFFBPedalControlUI parent;
         private int refreshTicks;
-
-        private static Brush CreateFrozenBrush(byte r, byte g, byte b)
-        {
-            SolidColorBrush brush = new SolidColorBrush(Color.FromRgb(r, g, b));
-            brush.Freeze();
-            return brush;
-        }
-
-        // Render priority lets the tick ride along with WPF's own render pass, so it
-        // never fires faster than the display can actually draw (effectively capped at
-        // the monitor's refresh rate) while still staying in step with it for smooth motion.
-        private const int SummaryRefreshEveryNthTick = 15; // ~250ms of text/status refresh at a 60fps tick rate
 
         public HomeDashboard()
         {
@@ -58,8 +31,130 @@ namespace DiyFfbPedal.UIFunction
         {
             plugin = pluginInstance;
             parent = parentControl;
+
+            // WebUI card order: Brake (1), Throttle (2), Clutch (0)
+            CardBrake.Initialize(plugin, parent, 1);
+            CardThrottle.Initialize(plugin, parent, 2);
+            CardClutch.Initialize(plugin, parent, 0);
+
+            WireCardEvents(CardBrake);
+            WireCardEvents(CardThrottle);
+            WireCardEvents(CardClutch);
+
+            MigratePedalRegistration();
+            UpdateCardVisibility();
+            RefreshProfileList();
             UpdateDashboard(true);
             refreshTimer.Start();
+        }
+
+        private void WireCardEvents(PedalDashboardCard card)
+        {
+            card.EditRequested -= Card_EditRequested;
+            card.EditRequested += Card_EditRequested;
+            card.ToolRequested -= Card_ToolRequested;
+            card.ToolRequested += Card_ToolRequested;
+            card.RemoveRequested -= Card_RemoveRequested;
+            card.RemoveRequested += Card_RemoveRequested;
+        }
+
+        private void MigratePedalRegistration()
+        {
+            if (plugin?.Settings == null) return;
+            if (plugin.Settings.PedalRegistered == null || plugin.Settings.PedalRegistered.Length < 3)
+            {
+                plugin.Settings.PedalRegistered = new bool[3];
+            }
+            if (plugin.Settings.PedalRegistered_migrated) return;
+
+            for (int i = 0; i < 3; i++)
+            {
+                bool hasWireless = plugin.Settings.Pedal_ESPNow_Sync_flag != null && plugin.Settings.Pedal_ESPNow_Sync_flag.Length > i && plugin.Settings.Pedal_ESPNow_Sync_flag[i];
+                bool hasSerial = plugin.Settings.connect_status != null && plugin.Settings.connect_status.Length > i && plugin.Settings.connect_status[i] == 1;
+                bool hasAuto = plugin.Settings.auto_connect_flag != null && plugin.Settings.auto_connect_flag.Length > i && plugin.Settings.auto_connect_flag[i] == 1;
+                bool hasMac = plugin.Settings.AssignedPedalMac != null && plugin.Settings.AssignedPedalMac.Length > i && !string.IsNullOrEmpty(plugin.Settings.AssignedPedalMac[i]);
+                if (hasWireless || hasSerial || hasAuto || hasMac)
+                {
+                    plugin.Settings.PedalRegistered[i] = true;
+                }
+            }
+            plugin.Settings.PedalRegistered_migrated = true;
+            plugin.SavePluginSettings();
+        }
+
+        public void UpdateCardVisibility()
+        {
+            bool[] reg = plugin?.Settings?.PedalRegistered;
+            bool b = reg != null && reg.Length > 1 && reg[1];
+            bool t = reg != null && reg.Length > 2 && reg[2];
+            bool c = reg != null && reg.Length > 0 && reg[0];
+
+            CardBrake.Visibility = b ? Visibility.Visible : Visibility.Collapsed;
+            CardThrottle.Visibility = t ? Visibility.Visible : Visibility.Collapsed;
+            CardClutch.Visibility = c ? Visibility.Visible : Visibility.Collapsed;
+            EmptyPedalsCard.Visibility = (!b || !t || !c) ? Visibility.Visible : Visibility.Collapsed;
+            parent?.UpdateRudderTabVisibility();
+        }
+
+        private void Card_RemoveRequested(int pedalIndex)
+        {
+            if (plugin?.Settings == null || parent == null || pedalIndex < 0 || pedalIndex > 2) return;
+            if (plugin._serialPort[pedalIndex] != null && plugin._serialPort[pedalIndex].IsOpen)
+            {
+                parent.DisconnectPedalSerial(pedalIndex);
+            }
+            plugin.Settings.PedalRegistered[pedalIndex] = false;
+            plugin.Settings.Pedal_ESPNow_Sync_flag[pedalIndex] = false;
+            plugin.Settings.auto_connect_flag[pedalIndex] = 0;
+            plugin.SavePluginSettings();
+            plugin.SendBridgeWirelessSyncConfig();
+            UpdateCardVisibility();
+        }
+
+        private void BtnAddPedal_Click(object sender, RoutedEventArgs e)
+        {
+            if (plugin == null || parent == null) return;
+            var wizard = new PedalConnectionWizardWindow(plugin, parent)
+            {
+                Owner = Window.GetWindow(this)
+            };
+            bool? result = wizard.ShowDialog();
+            if (wizard.OpenWirelessTabRequested)
+            {
+                parent.ShowHomeTarget(true);
+                return;
+            }
+            if (result == true)
+            {
+                UpdateCardVisibility();
+                RefreshAllCards();
+            }
+        }
+
+        private void Card_EditRequested(int pedalIndex)
+        {
+            parent?.OpenConfigEditorForPedal((uint)pedalIndex);
+        }
+
+        private void Card_ToolRequested(int pedalIndex, string tool)
+        {
+            parent?.ExecutePedalTool((uint)pedalIndex, tool);
+        }
+
+        public void RefreshAllCards()
+        {
+            UpdateCardVisibility();
+            CardBrake.RefreshSummary();
+            CardThrottle.RefreshSummary();
+            CardClutch.RefreshSummary();
+            RefreshProfileList();
+        }
+
+        public void RefreshComPorts()
+        {
+            CardBrake.RefreshComPortList();
+            CardThrottle.RefreshComPortList();
+            CardClutch.RefreshComPortList();
         }
 
         private void RefreshTimer_Tick(object sender, EventArgs e)
@@ -70,147 +165,47 @@ namespace DiyFfbPedal.UIFunction
         private void UpdateDashboard(bool refreshSummary)
         {
             if (plugin == null || parent == null) return;
-            if (refreshSummary)
-            {
-                string profile = plugin._calculations.ProfileEditing;
-                if (String.IsNullOrWhiteSpace(profile)) profile = plugin.ProfileServicePlugin.CurrentGameProfile;
-                ActiveProfile.Text = String.IsNullOrWhiteSpace(profile) ? "None" : profile;
-                UpdateQuickButtons();
-            }
 
-            int connectedCount = 0;
-            for (int pedal = 0; pedal < 3; pedal++)
-            {
-                bool connected = parent.IsHomePedalConnected(pedal);
-                if (connected) connectedCount++;
-                double percent = parent.GetHomePedalPercent(pedal);
-                UpdatePedal(pedal, connected, percent, refreshSummary);
-            }
-            ConnectionSummary.Text = String.Format("{0} of 3 pedals connected", connectedCount);
-        }
-
-        private void UpdatePedal(int pedal, bool connected, double percent, bool refreshSummary)
-        {
-            TextBlock status = pedal == 0 ? Status0 : pedal == 1 ? Status1 : Status2;
-            TextBlock value = pedal == 0 ? Value0 : pedal == 1 ? Value1 : Value2;
-            ProgressBar bar = pedal == 0 ? Bar0 : pedal == 1 ? Bar1 : Bar2;
-            Polyline graph = pedal == 0 ? Graph0 : pedal == 1 ? Graph1 : Graph2;
-            TextBlock configText = pedal == 0 ? Config0 : pedal == 1 ? Config1 : Config2;
-            TextBlock effectsText = pedal == 0 ? Effects0 : pedal == 1 ? Effects1 : Effects2;
-
-            percent = Math.Max(0, Math.Min(100, percent));
-            int roundedPercent = (int)Math.Round(percent);
-
-            if (lastConnected[pedal] != connected)
-            {
-                status.Text = connected ? "Connected" : "Disconnected";
-                status.Foreground = connected ? Brushes.LightGreen : DisconnectedBrush;
-                lastConnected[pedal] = connected;
-            }
-            UpdateServoLeds(pedal, connected);
-            bar.Value = percent;
-            if (lastPercent[pedal] != roundedPercent)
-            {
-                value.Text = String.Format("{0:0}%", roundedPercent);
-                lastPercent[pedal] = roundedPercent;
-            }
-
-            DateTime now = DateTime.UtcNow;
-            Queue<KeyValuePair<DateTime, double>> pedalHistory = history[pedal];
-            pedalHistory.Enqueue(new KeyValuePair<DateTime, double>(now, percent));
-            DateTime windowStart = now - TimeSpan.FromSeconds(10);
-            while (pedalHistory.Count > 0 && pedalHistory.Peek().Key < windowStart) lastExpired[pedal] = pedalHistory.Dequeue();
-            PointCollection points = new PointCollection(pedalHistory.Count + 1);
-            // pin the line's left end to x = 0 so it doesn't jitter by up to one sample interval
-            if (lastExpired[pedal].HasValue && pedalHistory.Count > 0)
-            {
-                KeyValuePair<DateTime, double> before = lastExpired[pedal].Value;
-                KeyValuePair<DateTime, double> after = pedalHistory.Peek();
-                double span = (after.Key - before.Key).TotalSeconds;
-                double t = span > 0 ? (windowStart - before.Key).TotalSeconds / span : 1;
-                double edgeValue = before.Value + (after.Value - before.Value) * t;
-                points.Add(new Point(0, 72 - edgeValue * 0.66));
-            }
-            foreach (KeyValuePair<DateTime, double> sample in pedalHistory)
-            {
-                double x = 700 - (now - sample.Key).TotalSeconds * 70;
-                // keep 0 % / 100 % 6 units inside the canvas so the lines clear the border's rounded corners
-                points.Add(new Point(x, 72 - sample.Value * 0.66));
-            }
-            points.Freeze();
-            graph.Points = points;
+            CardBrake.RefreshTelemetry();
+            CardThrottle.RefreshTelemetry();
+            CardClutch.RefreshTelemetry();
 
             if (!refreshSummary) return;
-            payloadPedalConfig config = parent.dap_config_st[pedal].payloadPedalConfig_;
-            configText.Text = String.Format("Max {0:0.#} kg · Travel {1}–{2}%", config.maxForce, config.pedalStartPosition, config.pedalEndPosition);
-            effectsText.Text = "Effects: " + GetEffects(pedal);
+
+            string profile = plugin._calculations.ProfileEditing;
+            if (string.IsNullOrWhiteSpace(profile)) profile = plugin.ProfileServicePlugin.CurrentGameProfile;
+            ActiveProfile.Text = string.IsNullOrWhiteSpace(profile) ? "None" : profile;
+
+            CardBrake.RefreshSummary();
+            CardThrottle.RefreshSummary();
+            CardClutch.RefreshSummary();
         }
 
-        private void UpdateServoLeds(int pedal, bool connected)
+        private void RefreshProfileList()
         {
-            Ellipse pwrLed = pedal == 0 ? ServoPwrLed0 : pedal == 1 ? ServoPwrLed1 : ServoPwrLed2;
-            Ellipse almLed = pedal == 0 ? ServoAlmLed0 : pedal == 1 ? ServoAlmLed1 : ServoAlmLed2;
-            TextBlock servoText = pedal == 0 ? ServoText0 : pedal == 1 ? ServoText1 : ServoText2;
+            if (plugin?.ProfileServicePlugin == null) return;
+            plugin.ProfileServicePlugin.RefreshProfileList();
+            var list = plugin.ProfileServicePlugin.ProfileList;
+            if (list == null) return;
 
-            CalculationVariables calc = plugin._calculations;
-            ServoLedIndicator.State state = ServoLedIndicator.GetState(calc, pedal, connected);
-            ServoLedIndicator.Apply(pwrLed, almLed, state);
-
-            string text = ServoLedIndicator.GetText(calc, pedal, connected, state);
-            if (servoText.Text != text)
+            string current = plugin._calculations?.ProfileEditing;
+            CmbProfiles.ItemsSource = list;
+            if (!string.IsNullOrEmpty(current))
             {
-                servoText.Text = text;
-                servoText.Foreground = state == ServoLedIndicator.State.Ok ? Brushes.LightGreen
-                    : state == ServoLedIndicator.State.Error ? ServoErrorTextBrush
-                    : DisconnectedBrush;
+                ProfileListItem matched = list.FirstOrDefault(p => string.Equals(p.FileName, current, StringComparison.OrdinalIgnoreCase));
+                if (matched != null) CmbProfiles.SelectedValue = matched.FullPath;
+            }
+            if (CmbProfiles.SelectedItem == null && list.Count > 0)
+            {
+                CmbProfiles.SelectedIndex = 0;
             }
         }
 
-        private string GetEffects(int pedal)
-        {
-            List<string> names = new List<string>();
-            DIYFFBPedalSettings settings = plugin.Settings;
-            if (settings != null && settings.ABS_enable_flag[pedal] == 1) names.Add(pedal == 2 ? "TC" : "ABS");
-            // the other vehicle effects are scripts: list the enabled scripts of this pedal
-            if (settings != null && settings.Pipeline_slots != null && settings.Pipeline_warning_ack)
-            {
-                foreach (PipelineScriptSlot slot in settings.Pipeline_slots.ToArray())
-                {
-                    if (slot.Pedal == pedal && slot.Enabled)
-                        names.Add(string.IsNullOrWhiteSpace(slot.Name) ? "Script" : slot.Name.Trim());
-                }
-            }
-            return names.Count == 0 ? "none" : String.Join(", ", names.ToArray());
-        }
-
-        private Button GetQuickButton(int index)
-        {
-            return index == 0 ? Quick0 : index == 1 ? Quick1 : index == 2 ? Quick2 : index == 3 ? Quick3 : index == 4 ? Quick4 : Quick5;
-        }
-
-        private void UpdateQuickButtons()
-        {
-            int count = plugin.ProfileServicePlugin.ProfileList == null ? 0 : plugin.ProfileServicePlugin.ProfileList.Count;
-            for (int i = 0; i < 6; i++)
-            {
-                Button button = GetQuickButton(i);
-                button.Visibility = i < count ? Visibility.Visible : Visibility.Hidden;
-                button.IsEnabled = i < count;
-                if (i < count)
-                {
-                    ProfileListItem item = plugin.ProfileServicePlugin.ProfileList[i];
-                    string name = String.IsNullOrWhiteSpace(item.ListNameOrig) ? item.FileName : item.ListNameOrig;
-                    button.Content = name;
-                }
-            }
-        }
-
-        private void QuickApply_Click(object sender, RoutedEventArgs e)
+        private void BtnApplyProfile_Click(object sender, RoutedEventArgs e)
         {
             if (plugin == null || parent == null) return;
-            int index = Convert.ToInt32(((Button)sender).Tag);
-            if (plugin.ProfileServicePlugin.ProfileList == null || index >= plugin.ProfileServicePlugin.ProfileList.Count) return;
-            ProfileListItem item = plugin.ProfileServicePlugin.ProfileList[index];
+            if (!(CmbProfiles.SelectedItem is ProfileListItem item) || !File.Exists(item.FullPath)) return;
+
             try
             {
                 plugin.ProfileServicePlugin.ApplyProfile(item.FullPath);
@@ -218,19 +213,23 @@ namespace DiyFfbPedal.UIFunction
                 plugin._calculations.ProfileSelected = item.FileName;
                 parent.SystemProfile_TabNew.ApplyProfileOnUiWithPath(item.FullPath);
                 parent.updateTheGuiFromConfig();
-                string profileName = String.IsNullOrWhiteSpace(item.ListNameOrig) ? item.FileName : item.ListNameOrig;
-                ApplyFeedback.Text = String.Format("{0} applied · settings and effects updated", profileName);
+                string profileName = string.IsNullOrWhiteSpace(item.ListNameOrig) ? item.FileName : item.ListNameOrig;
+                ApplyFeedback.Text = string.Format("{0} applied · settings and effects updated", profileName);
+                ApplyFeedback.Visibility = Visibility.Visible;
                 parent.ToastNotification("Profile Applied", $"Profile:{profileName} applied.");
                 UpdateDashboard(true);
             }
             catch (Exception ex)
             {
                 ApplyFeedback.Text = "Profile could not be applied: " + ex.Message;
+                ApplyFeedback.Visibility = Visibility.Visible;
             }
         }
 
-        private void OpenPedals_Click(object sender, RoutedEventArgs e) { parent.ShowHomeTarget(false); }
-        private void OpenSystem_Click(object sender, RoutedEventArgs e) { parent.ShowHomeTarget(true); }
+        private void BtnRefreshProfiles_Click(object sender, RoutedEventArgs e)
+        {
+            RefreshProfileList();
+        }
 
         private void OpenWebUi_Click(object sender, RoutedEventArgs e)
         {

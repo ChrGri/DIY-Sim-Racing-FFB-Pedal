@@ -50,17 +50,17 @@ namespace DiyFfbPedal
         // ---------------------------------------------------------------
         // Event Handlers for Servo_Tab
         // ---------------------------------------------------------------
-        private void Servo_Tab_ServoRegisterValueChanged(object sender, ServoRegisterEntry entry)
+        internal void Servo_Tab_ServoRegisterValueChanged(object sender, ServoRegisterEntry entry)
         {
             SendServoRegisterValue((byte)indexOfSelectedPedal_u, entry);
         }
 
-        private void Servo_Tab_ServoModbusReadRequested(object sender, ushort modbusAddr)
+        internal void Servo_Tab_ServoModbusReadRequested(object sender, ushort modbusAddr)
         {
             SendServoModbusRead((byte)indexOfSelectedPedal_u, modbusAddr);
         }
 
-        private void Servo_Tab_ServoModbusBatchReadRequested(object sender, List<ushort> addresses)
+        internal void Servo_Tab_ServoModbusBatchReadRequested(object sender, List<ushort> addresses)
         {
             SendServoModbusBatchRead((byte)indexOfSelectedPedal_u, addresses);
         }
@@ -70,12 +70,12 @@ namespace DiyFfbPedal
             SendServoBatchWrite((byte)indexOfSelectedPedal_u, entries);
         }
 
-        private void Servo_Tab_FlashToServoRequested(object sender, EventArgs e)
+        internal void Servo_Tab_FlashToServoRequested(object sender, EventArgs e)
         {
             SendServoFlash((byte)indexOfSelectedPedal_u);
         }
 
-        private void Servo_Tab_ResetToFactoryRequested(object sender, EventArgs e)
+        internal void Servo_Tab_ResetToFactoryRequested(object sender, EventArgs e)
         {
             SendServoResetToFactory((byte)indexOfSelectedPedal_u);
         }

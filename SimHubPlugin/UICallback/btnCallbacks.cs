@@ -132,7 +132,7 @@ namespace DiyFfbPedal
         }
         */
 
-        private async void btn_OnlineProfile_Click(object sender, RoutedEventArgs e)
+        internal async void btn_OnlineProfile_Click(object sender, RoutedEventArgs e)
         {
             System.Windows.MessageBox.Show("Please make sure you already set the correct Pedal kinematics and Pedal start position(min pos)", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
             OnlineProfile sideWindow = new OnlineProfile();
@@ -360,11 +360,6 @@ namespace DiyFfbPedal
                 if (Plugin._serialPort[pedal].IsOpen)
                 {
                     Plugin.Settings.connect_status[pedal] = 1;
-                    if (indexOfSelectedPedal_u == (uint)pedal)
-                    {
-                        ConnectToPedal.IsChecked = true;
-                        btn_pedal_connect.Content = "Disconnect";
-                    }
                 }
             }
             updateTheGuiFromConfig();
@@ -378,76 +373,20 @@ namespace DiyFfbPedal
             Plugin.connectSerialPort[pedal] = false;
             Plugin.Settings.connect_status[pedal] = 0;
             Plugin.Settings.connect_flag[pedal] = 0;
-            if (indexOfSelectedPedal_u == (uint)pedal)
-            {
-                ConnectToPedal.IsChecked = false;
-                btn_pedal_connect.Content = "Connect";
-            }
             updateTheGuiFromConfig();
         }
 
-        unsafe public void ConnectToPedal_click(object sender, RoutedEventArgs e)
+        public void TogglePedalSerialConnection(uint pedalIndex)
         {
-
-            Plugin.Settings.connect_flag[indexOfSelectedPedal_u] = 1;
-            dap_config_st[indexOfSelectedPedal_u].payloadPedalConfig_.pedal_type = (byte)indexOfSelectedPedal_u;
-            if (ConnectToPedal.IsChecked == false)
+            if (pedalIndex > 2 || Plugin == null) return;
+            if (Plugin._serialPort[pedalIndex].IsOpen)
             {
-                if (Plugin._serialPort[indexOfSelectedPedal_u].IsOpen == false)
-                {
-                    try
-                    {
-                        openSerialAndAddReadCallback(indexOfSelectedPedal_u);
-                        //TextBox_debugOutput.Text = "Serialport open";
-                        ConnectToPedal.IsChecked = true;
-                        btn_pedal_connect.Content = "Disconnect";
-
-                        // register a callback that is triggered when serial data is received
-                        // see https://gist.github.com/mini-emmy/9617732
-                        //Plugin._serialPort[indexOfSelectedPedal_u].DataReceived += new SerialDataReceivedEventHandler(sp_DataReceived);
-
-                        System.Threading.Thread.Sleep(100);
-
-                        Plugin.Settings.connect_status[indexOfSelectedPedal_u] = 1;
-
-                    }
-                    catch (Exception ex)
-                    {
-                        TextBox2.Text = ex.Message;
-                        ConnectToPedal.IsChecked = false;
-                    }
-
-                }
-                else
-                {
-                    manualDisconnect_b = true;
-                    closeSerialAndStopReadCallback(indexOfSelectedPedal_u);
-
-                    //Plugin._serialPort[indexOfSelectedPedal_u].DataReceived -= sp_DataReceived;
-
-                    ConnectToPedal.IsChecked = false;
-                    TextBox2.Text = "Serialport already open, close it";
-                    Plugin.Settings.connect_status[indexOfSelectedPedal_u] = 0;
-                    Plugin.Settings.connect_flag[indexOfSelectedPedal_u] = 0;
-                    Plugin.connectSerialPort[indexOfSelectedPedal_u] = false;
-                    btn_pedal_connect.Content = "Connect";
-
-                    
-                }
+                DisconnectPedalSerial((int)pedalIndex);
             }
             else
             {
-                ConnectToPedal.IsChecked = false;
-                manualDisconnect_b = true;
-                closeSerialAndStopReadCallback(indexOfSelectedPedal_u);
-                TextBox2.Text = "Serialport close";
-                Plugin.connectSerialPort[indexOfSelectedPedal_u] = false;
-                Plugin.Settings.connect_status[indexOfSelectedPedal_u] = 0;
-                Plugin.Settings.connect_flag[indexOfSelectedPedal_u] = 0;
-                btn_pedal_connect.Content = "Connect";
-
+                ConnectPedalSerial((int)pedalIndex, Plugin._serialPort[pedalIndex]?.PortName);
             }
-            updateTheGuiFromConfig();
         }
 
         public void UpdateSerialPortList_click(object sender, RoutedEventArgs e)

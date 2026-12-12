@@ -1,99 +1,85 @@
 <UserControl x:Class="DiyFfbPedal.UIFunction.HomeDashboard"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             Width="917" Height="860" Background="Transparent">
+             xmlns:local="clr-namespace:DiyFfbPedal.UIFunction"
+             Width="917" Height="815" Background="Transparent">
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/DiyFfbPedal;component/UIStyles/DefaultStyles.xaml"/>
             </ResourceDictionary.MergedDictionaries>
-            <Style x:Key="QuickButton" TargetType="Button" BasedOn="{StaticResource ModernPillButton}">
-                <Setter Property="FontSize" Value="13"/>
-                <Setter Property="Margin" Value="4"/>
-                <Setter Property="Padding" Value="8,5"/>
-                <Setter Property="MinHeight" Value="38"/>
-                <Setter Property="MinWidth" Value="90"/>
-            </Style>
-            <!-- SimHub's ProgressBar theme ignores Foreground; draw the fill in each pedal's colour -->
-            <Style TargetType="ProgressBar">
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="ProgressBar">
-                            <Grid>
-                                <Border x:Name="PART_Track" Background="{TemplateBinding Background}" BorderBrush="#FF333A42" BorderThickness="1"/>
-                                <Border x:Name="PART_Indicator" HorizontalAlignment="Left" Background="{TemplateBinding Foreground}"/>
-                            </Grid>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
         </ResourceDictionary>
     </UserControl.Resources>
-    <Grid Margin="14,10">
+
+    <Grid Margin="6,4,6,4">
         <Grid.RowDefinitions>
-            <RowDefinition Height="80"/>
-            <RowDefinition Height="225"/>
-            <RowDefinition Height="135"/>
-            <RowDefinition Height="220"/>
-            <RowDefinition Height="115"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
-        <Grid Margin="6,4">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="PEDAL OVERVIEW" Foreground="White" FontSize="30" FontWeight="Bold" FontFamily="Arial Black"/>
-                <TextBlock Text="Live output and current profile at a glance" Foreground="#FFABB4BE" FontSize="12" Margin="0,5,0,0" FontFamily="Arial"/>
+
+        <!-- Profile Management Card (matches WebUI Pedal tab) -->
+        <Border Grid.Row="0" Style="{StaticResource WebCard}" Margin="4,2,4,4" Padding="12,8">
+            <StackPanel>
+                <Grid Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Profile Management" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="14" Foreground="#F8FAFC" VerticalAlignment="Center"/>
+                        <Border Style="{StaticResource WebBadge}" Margin="10,0,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Profile: " FontSize="10" Foreground="#94A3B8"/>
+                                <TextBlock x:Name="ActiveProfile" Text="None" FontSize="10" FontWeight="Bold" Foreground="#F8FAFC"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                    <Button x:Name="BtnOpenWebUi" Grid.Column="2" Content="Open WebUI" Style="{StaticResource ToolActionPillButton}"
+                            Padding="14,4" MinWidth="104" Height="26" FontSize="11" FontWeight="SemiBold" Click="OpenWebUi_Click"/>
+                </Grid>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <ComboBox x:Name="CmbProfiles" Grid.Column="0" DisplayMemberPath="ListNameOrig" SelectedValuePath="FullPath"
+                              Height="26" MinHeight="26" FontSize="12" Padding="6,2"/>
+                    <Button x:Name="BtnApplyProfile" Grid.Column="1" Content="Apply Profile" Style="{StaticResource ToolActionPillButton}"
+                            Height="26" Padding="14,0" Margin="8,0,0,0" Click="BtnApplyProfile_Click"/>
+                    <Button x:Name="BtnRefreshProfiles" Grid.Column="2" Content="Refresh" Style="{StaticResource ToolActionPillButton}"
+                            Height="26" Padding="12,0" Margin="6,0,0,0" Click="BtnRefreshProfiles_Click"/>
+                </Grid>
+
+                <TextBlock x:Name="ApplyFeedback" Text="" FontSize="11" Foreground="#94A3B8" Margin="0,4,0,0" Visibility="Collapsed"/>
             </StackPanel>
-            <Button x:Name="BtnOpenWebUi" Grid.Column="1" Content="Open WebUI" Style="{StaticResource ModernPillButton}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="20,0,0,0" Padding="18,10" MinHeight="44" MinWidth="140" FontSize="16" FontWeight="SemiBold" Click="OpenWebUi_Click"/>
-            <Border Grid.Column="2" Background="#1E1E1E" BorderBrush="#333333" BorderThickness="1" CornerRadius="5" Padding="14,8" VerticalAlignment="Center">
-                <StackPanel><TextBlock Text="ACTIVE PROFILE" Foreground="#FFABB4BE" FontSize="10" FontFamily="Arial"/><TextBlock x:Name="ActiveProfile" Text="None" Foreground="White" FontSize="16" FontWeight="SemiBold" FontFamily="Arial Black"/></StackPanel>
-            </Border>
-        </Grid>
+        </Border>
+
+        <!-- Registered Pedal Cards (WebUI order: Brake, Throttle, Clutch) + Add Pedal card at bottom when < 3 -->
         <Grid Grid.Row="1">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-            <Border Grid.Column="0" Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Text="CLUTCH" Foreground="{StaticResource ClutchBrush}" FontWeight="Bold" FontFamily="Arial Black" FontSize="14"/><TextBlock x:Name="Status0" Text="Disconnected" Foreground="#FFABB4BE" FontSize="11" Margin="0,5,0,0" FontFamily="Arial"/><StackPanel Orientation="Horizontal" Margin="0,6,0,0" ToolTip="Servo LEDs: green = servo connected, red blinking = servo alarm or servo not responding, both off = no connection"><Ellipse x:Name="ServoPwrLed0" Width="10" Height="10" Fill="#FF2A3038" Stroke="#FF3A424C" StrokeThickness="1" VerticalAlignment="Center"/><TextBlock Text="PWR" Foreground="#FFABB4BE" FontSize="9" Margin="4,0,10,0" VerticalAlignment="Center" FontFamily="Arial"/><Ellipse x:Name="ServoAlmLed0" Width="10" Height="10" Fill="#FF2A3038" Stroke="#FF3A424C" StrokeThickness="1" VerticalAlignment="Center"/><TextBlock Text="ALM" Foreground="#FFABB4BE" FontSize="9" Margin="4,0,10,0" VerticalAlignment="Center" FontFamily="Arial"/><TextBlock x:Name="ServoText0" Text="Servo: no connection" Foreground="#FFABB4BE" FontSize="10" VerticalAlignment="Center" FontFamily="Arial"/></StackPanel><TextBlock x:Name="Value0" Text="0%" Foreground="White" FontSize="34" FontWeight="Bold" Margin="0,6,0,2" FontFamily="Arial Black"/><ProgressBar x:Name="Bar0" Maximum="100" Height="10" Foreground="{StaticResource ClutchBrush}" Background="#FF1D2228"/><TextBlock x:Name="Config0" Text="Force / travel —" Foreground="#FFCCD2D9" FontSize="11" Margin="0,16,0,0" TextWrapping="Wrap" FontFamily="Arial"/><TextBlock x:Name="Effects0" Text="Effects: none" Foreground="#FFABB4BE" FontSize="11" Margin="0,9,0,0" TextWrapping="Wrap" FontFamily="Arial"/></StackPanel>
-            </Border>
-            <Border Grid.Column="1" Style="{StaticResource Card}">
-                <StackPanel><TextBlock Text="BRAKE" Foreground="{StaticResource BrakeBrush}" FontWeight="Bold" FontFamily="Arial Black" FontSize="14"/><TextBlock x:Name="Status1" Text="Disconnected" Foreground="#FFABB4BE" FontSize="11" Margin="0,5,0,0" FontFamily="Arial"/><StackPanel Orientation="Horizontal" Margin="0,6,0,0" ToolTip="Servo LEDs: green = servo connected, red blinking = servo alarm or servo not responding, both off = no connection"><Ellipse x:Name="ServoPwrLed1" Width="10" Height="10" Fill="#FF2A3038" Stroke="#FF3A424C" StrokeThickness="1" VerticalAlignment="Center"/><TextBlock Text="PWR" Foreground="#FFABB4BE" FontSize="9" Margin="4,0,10,0" VerticalAlignment="Center" FontFamily="Arial"/><Ellipse x:Name="ServoAlmLed1" Width="10" Height="10" Fill="#FF2A3038" Stroke="#FF3A424C" StrokeThickness="1" VerticalAlignment="Center"/><TextBlock Text="ALM" Foreground="#FFABB4BE" FontSize="9" Margin="4,0,10,0" VerticalAlignment="Center" FontFamily="Arial"/><TextBlock x:Name="ServoText1" Text="Servo: no connection" Foreground="#FFABB4BE" FontSize="10" VerticalAlignment="Center" FontFamily="Arial"/></StackPanel><TextBlock x:Name="Value1" Text="0%" Foreground="White" FontSize="34" FontWeight="Bold" Margin="0,6,0,2" FontFamily="Arial Black"/><ProgressBar x:Name="Bar1" Maximum="100" Height="10" Foreground="{StaticResource BrakeBrush}" Background="#FF1D2228"/><TextBlock x:Name="Config1" Text="Force / travel —" Foreground="#FFCCD2D9" FontSize="11" Margin="0,16,0,0" TextWrapping="Wrap" FontFamily="Arial"/><TextBlock x:Name="Effects1" Text="Effects: none" Foreground="#FFABB4BE" FontSize="11" Margin="0,9,0,0" TextWrapping="Wrap" FontFamily="Arial"/></StackPanel>
-            </Border>
-            <Border Grid.Column="2" Style="{StaticResource Card}">
-                <StackPanel><TextBlock Text="THROTTLE" Foreground="{StaticResource ThrottleBrush}" FontWeight="Bold" FontFamily="Arial Black" FontSize="14"/><TextBlock x:Name="Status2" Text="Disconnected" Foreground="#FFABB4BE" FontSize="11" Margin="0,5,0,0" FontFamily="Arial"/><StackPanel Orientation="Horizontal" Margin="0,6,0,0" ToolTip="Servo LEDs: green = servo connected, red blinking = servo alarm or servo not responding, both off = no connection"><Ellipse x:Name="ServoPwrLed2" Width="10" Height="10" Fill="#FF2A3038" Stroke="#FF3A424C" StrokeThickness="1" VerticalAlignment="Center"/><TextBlock Text="PWR" Foreground="#FFABB4BE" FontSize="9" Margin="4,0,10,0" VerticalAlignment="Center" FontFamily="Arial"/><Ellipse x:Name="ServoAlmLed2" Width="10" Height="10" Fill="#FF2A3038" Stroke="#FF3A424C" StrokeThickness="1" VerticalAlignment="Center"/><TextBlock Text="ALM" Foreground="#FFABB4BE" FontSize="9" Margin="4,0,10,0" VerticalAlignment="Center" FontFamily="Arial"/><TextBlock x:Name="ServoText2" Text="Servo: no connection" Foreground="#FFABB4BE" FontSize="10" VerticalAlignment="Center" FontFamily="Arial"/></StackPanel><TextBlock x:Name="Value2" Text="0%" Foreground="White" FontSize="34" FontWeight="Bold" Margin="0,6,0,2" FontFamily="Arial Black"/><ProgressBar x:Name="Bar2" Maximum="100" Height="10" Foreground="{StaticResource ThrottleBrush}" Background="#FF1D2228"/><TextBlock x:Name="Config2" Text="Force / travel —" Foreground="#FFCCD2D9" FontSize="11" Margin="0,16,0,0" TextWrapping="Wrap" FontFamily="Arial"/><TextBlock x:Name="Effects2" Text="Effects: none" Foreground="#FFABB4BE" FontSize="11" Margin="0,9,0,0" TextWrapping="Wrap" FontFamily="Arial"/></StackPanel>
-            </Border>
-        </Grid>
-        <Border Grid.Row="2" Style="{StaticResource Card}" Padding="14,10">
-            <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                <Grid><TextBlock Text="LIVE PEDAL OUTPUT" Foreground="White" FontWeight="Bold" FontFamily="Arial Black" FontSize="14"/><TextBlock HorizontalAlignment="Right" FontSize="10">
-                    <Run Text="● CLUTCH" Foreground="{StaticResource ClutchBrush}" FontFamily="Arial Black"/>
-                    <Run Text="    " Foreground="#FFABB4BE" FontFamily="Arial Black"/>
-                    <Run Text="● BRAKE" Foreground="{StaticResource BrakeBrush}" FontFamily="Arial Black"/>
-                    <Run Text="    " Foreground="#FFABB4BE" FontFamily="Arial Black"/>
-                    <Run Text="● THROTTLE" Foreground="{StaticResource ThrottleBrush}" FontFamily="Arial Black"/></TextBlock>
-                </Grid>
-                <Border Grid.Row="1" Background="#141414" BorderBrush="#333333" BorderThickness="1" CornerRadius="5" Margin="0,8,0,0" ClipToBounds="True">
-                    <Viewbox Stretch="Fill">
-                        <Canvas Width="700" Height="78"><Line X1="0" X2="700" Y1="39" Y2="39" Stroke="#334F5964"/>
-                            <Polyline x:Name="Graph0" Stroke="{StaticResource ClutchBrush}" StrokeThickness="2.5"/>
-                            <Polyline x:Name="Graph1" Stroke="{StaticResource BrakeBrush}" StrokeThickness="2.5"/>
-                            <Polyline x:Name="Graph2" Stroke="{StaticResource ThrottleBrush}" StrokeThickness="2.5"/>
-                        </Canvas>
-                    </Viewbox>
+            <StackPanel VerticalAlignment="Top">
+                <local:PedalDashboardCard x:Name="CardBrake" Height="224" Visibility="Collapsed"/>
+                <local:PedalDashboardCard x:Name="CardThrottle" Height="224" Visibility="Collapsed"/>
+                <local:PedalDashboardCard x:Name="CardClutch" Height="224" Visibility="Collapsed"/>
+
+                <!-- Add Pedal card (shown at bottom whenever fewer than 3 pedals are registered, same size as Pedal Card) -->
+                <Border x:Name="EmptyPedalsCard" Height="220" Margin="4,2" CornerRadius="5" Background="#161C18" Visibility="Collapsed">
+                    <Grid>
+                        <Rectangle RadiusX="5" RadiusY="5" Stroke="#5A7555" StrokeThickness="1.5" StrokeDashArray="4,3" IsHitTestVisible="False"/>
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="16,12">
+                            <Border Width="42" Height="42" CornerRadius="21" Background="#243127" BorderBrush="#5A7555" BorderThickness="1.5" HorizontalAlignment="Center" Margin="0,0,0,10">
+                                <TextBlock Text="+" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="24" Foreground="#8FB388" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-3,0,0"/>
+                            </Border>
+                            <TextBlock x:Name="TxtAddPedalTitle" Text="Add Pedal" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="16" Foreground="#F8FAFC" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Register and connect a pedal via USB COM Port or Wireless." FontFamily="Segoe UI, Arial" FontSize="12" Foreground="#CBD5E1" HorizontalAlignment="Center" Margin="0,4,0,14"/>
+                            <Button Content="+ Add Pedal" Style="{StaticResource AccentGreenPillButton}"
+                                    Height="34" Padding="24,0" FontSize="13" FontWeight="Bold" HorizontalAlignment="Center" Click="BtnAddPedal_Click"/>
+                        </StackPanel>
+                    </Grid>
                 </Border>
-            </Grid>
-        </Border>
-        <Border Grid.Row="3" Style="{StaticResource Card}" Padding="14,10">
-            <Grid>
-                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="90"/><RowDefinition Height="42"/></Grid.RowDefinitions>
-                <TextBlock Text="QUICK PROFILES" Foreground="White" FontSize="16" FontWeight="Bold" FontFamily="Arial Black"/>
-                <TextBlock Grid.Row="1" Text="Apply saved pedal settings and effects in one click" Foreground="#FFABB4BE" FontSize="11" Margin="0,4,0,5" FontFamily="Arial"/>
-                <Grid Grid.Row="2" HorizontalAlignment="Left"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
-                    <Button x:Name="Quick0" Grid.Column="0" Grid.Row="0" Style="{StaticResource QuickButton}" Width="140" Content="Profile 1" Tag="0" Click="QuickApply_Click"/><Button x:Name="Quick1" Grid.Column="1" Grid.Row="0" Style="{StaticResource QuickButton}" Width="140" Content="Profile 2" Tag="1" Click="QuickApply_Click"/><Button x:Name="Quick2" Grid.Column="2" Grid.Row="0" Style="{StaticResource QuickButton}" Width="140" Content="Profile 3" Tag="2" Click="QuickApply_Click"/><Button x:Name="Quick3" Grid.Column="0" Grid.Row="1" Style="{StaticResource QuickButton}" Width="140" Content="Profile 4" Tag="3" Click="QuickApply_Click"/><Button x:Name="Quick4" Grid.Column="1" Grid.Row="1" Style="{StaticResource QuickButton}" Width="140" Content="Profile 5" Tag="4" Click="QuickApply_Click"/><Button x:Name="Quick5" Grid.Column="2" Grid.Row="1" Style="{StaticResource QuickButton}" Width="140" Content="Profile 6" Tag="5" Click="QuickApply_Click"/>
-                </Grid>
-                <Border Grid.Row="3" Background="#22232A31" CornerRadius="4" Margin="4,2,4,0" Padding="6,5" MinHeight="38"><TextBlock x:Name="ApplyFeedback" Foreground="#FFB5EFE3" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap" LineHeight="15"/></Border>
-            </Grid>
-        </Border>
-        <Border Grid.Row="4" Style="{StaticResource Card}" Padding="14,10">
-            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel VerticalAlignment="Center"><TextBlock Text="SYSTEM STATUS" Foreground="White" FontSize="16" FontWeight="Bold" FontFamily="Arial Black"/><TextBlock x:Name="ConnectionSummary" Text="Checking pedal connections…" Foreground="#FFCCD2D9" FontSize="13" Margin="0,8,0,0" FontFamily="Arial"/><TextBlock Text="Open a detailed page to tune or manage profiles." Foreground="#FFABB4BE" FontSize="11" Margin="0,5,0,0" FontFamily="Arial"/></StackPanel><StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"><Button Style="{StaticResource QuickButton}" Content="Pedals →" Click="OpenPedals_Click"/><Button Style="{StaticResource QuickButton}" Content="System →" Click="OpenSystem_Click"/></StackPanel></Grid>
-        </Border>
+            </StackPanel>
+        </Grid>
     </Grid>
 </UserControl>

@@ -242,9 +242,8 @@ namespace DiyFfbPedal
                 SerialPortSelectionArray.Add(new SerialPortChoice("NA", "NA"));
             }
 
-            SerialPortSelection.DataContext = SerialPortSelectionArray;
-            //SerialPortSelection.DataContext = SerialPortList;
             SerialPortSelection_ESPNow.DataContext = SerialPortSelectionArray;
+            HomeDashboardSection?.RefreshComPorts();
             
 
         }

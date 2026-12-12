@@ -63,6 +63,8 @@ namespace DiyFfbPedal
         public string[] Pipeline_freq_scripts = new string[6] { "", "", "", "", "", "" }; // Hz, drives the phase variable
         public string ESPNow_port = "";
         public bool[] Pedal_ESPNow_Sync_flag = new bool[3] { false, false, false };
+        public bool[] PedalRegistered = new bool[3] { false, false, false };
+        public bool PedalRegistered_migrated = false;
         public bool IsBridgeAutoConnect = false;
         public bool IsFanatecAndPicoSupport = false;
         public bool Serial_auto_clean = false; //clean serial monitor

@@ -259,6 +259,15 @@
     <Compile Include="PluginCallback\PipelineScriptSlot.cs" />
     <Compile Include="PluginCallback\JintScriptHost.cs" />
     <Compile Include="VariablesStruct\DAP_effect_pipeline_st.cs" />
+    <Compile Include="UIFunction\PedalConnectionWizardWindow.xaml.cs">
+      <DependentUpon>PedalConnectionWizardWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="UIFunction\ConfigEditorWindow.xaml.cs">
+      <DependentUpon>ConfigEditorWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="UIFunction\PedalDashboardCard.xaml.cs">
+      <DependentUpon>PedalDashboardCard.xaml</DependentUpon>
+    </Compile>
     <Compile Include="UIFunction\HomeDashboard.xaml.cs">
       <DependentUpon>HomeDashboard.xaml</DependentUpon>
     </Compile>
@@ -444,6 +453,18 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
+    <Page Include="UIFunction\PedalConnectionWizardWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="UIFunction\ConfigEditorWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="UIFunction\PedalDashboardCard.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
     <Page Include="UIFunction\HomeDashboard.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>

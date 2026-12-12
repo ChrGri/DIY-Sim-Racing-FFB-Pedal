@@ -33,6 +33,8 @@ namespace DiyFfbPedal
             TextBox_serialMonitor_bridge.ScrollToEnd();
         }
 
+        private bool _isUpdatingUiFromConfig;
+
         //manually fresh the UI element
         public void CheckSerialAvailability()
         {
@@ -80,7 +82,10 @@ namespace DiyFfbPedal
 
         unsafe public void updateTheGuiFromConfig()
         {
-
+            if (_isUpdatingUiFromConfig) return;
+            _isUpdatingUiFromConfig = true;
+            try
+            {
             CheckSerialAvailability();
             
             if (Plugin != null)
@@ -189,30 +194,8 @@ namespace DiyFfbPedal
                 PedalJoystick_Tab?.JoystickStateUpdate(0);
             }
 
-            //// Select serial port accordingly
-            string tmp = (string)Plugin._serialPort[indexOfSelectedPedal_u].PortName;
-            
-            try
-            {
-                SerialPortSelection.SelectedValue = tmp;
-                //TextBox_debugOutput.Text = "Serial port selected: " + SerialPortSelection.SelectedValue;
-
-            }
-            catch (Exception)
-            {
-            }
-
-
-            if (Plugin._serialPort[indexOfSelectedPedal_u].IsOpen == true)
-            {
-                ConnectToPedal.IsChecked = true;
-                btn_pedal_connect.Content = "Disconnect";
-            }
-            else
-            {
-                ConnectToPedal.IsChecked = false;
-                btn_pedal_connect.Content = "Connect";
-            }
+            HomeDashboardSection?.RefreshAllCards();
+            UpdatePedalStepStatus();
 
 
 
@@ -294,17 +277,15 @@ namespace DiyFfbPedal
 
                 if (Plugin._calculations.updateVerison > Plugin._calculations.pluginVersion)
                 {
-                    string tmpUpdateChannel =  "Stable release" ;
-
-                    textBox_VersionUpdate.Text = "New "+tmpUpdateChannel+" available:" + Plugin._calculations.updateVerison;
-                    textBox_VersionUpdate.Foreground=System.Windows.Media.Brushes.Red;
-                }
-                else
-                {
-                    textBox_VersionUpdate.Text = "";
+                    string tmpUpdateChannel = "Stable release";
+                    Plugin._calculations.btn_SendConfig_tooltip = "New " + tmpUpdateChannel + " available:" + Plugin._calculations.updateVerison;
                 }
             }
-
+            }
+            finally
+            {
+                _isUpdatingUiFromConfig = false;
+            }
         }
     }
 }

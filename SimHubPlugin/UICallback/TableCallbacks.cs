@@ -9,42 +9,17 @@ namespace DiyFfbPedal
 {
     public partial class DIYFFBPedalControlUI : System.Windows.Controls.UserControl
     {
-        // Pedal tabs are shown as Throttle, Brake, Clutch; each TabItem's Tag holds its pedal index
-        // (0 = clutch, 1 = brake, 2 = throttle), so never use the tab position as the pedal index.
         private uint GetSelectedPedalIndex()
         {
-            TabItem tab = MyTab.SelectedItem as TabItem;
-            return tab == null ? 0 : Convert.ToUInt32(tab.Tag);
+            return indexOfSelectedPedal_u;
         }
 
         internal void SelectPedalTab(uint pedalIndex)
         {
-            foreach (object item in MyTab.Items)
-            {
-                TabItem tab = item as TabItem;
-                if (tab != null && Convert.ToUInt32(tab.Tag) == pedalIndex)
-                {
-                    MyTab.SelectedItem = tab;
-                    return;
-                }
-            }
-        }
-
-        internal void SelectMainTab(int tabIndex)
-        {
-            if (Function_Tab_seleciton != null && tabIndex >= 0 && tabIndex < Function_Tab_seleciton.Items.Count)
-            {
-                Function_Tab_seleciton.SelectedIndex = tabIndex;
-            }
-        }
-
-        private void TabControl_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-
-            // update the sliders & serial port selection accordingly
+            if (pedalIndex > 2) pedalIndex = 1;
+            indexOfSelectedPedal_u = pedalIndex;
             if (Plugin != null)
             {
-                indexOfSelectedPedal_u = GetSelectedPedalIndex();
                 Plugin.Settings.table_selected = indexOfSelectedPedal_u;
                 Plugin._calculations.Update_CV1_textbox = true;
                 Plugin._calculations.Update_CV2_textbox = true;
@@ -53,8 +28,16 @@ namespace DiyFfbPedal
                 Plugin._calculations.OTASettingUpdate_b = true;
                 Plugin.ConfigLiveService?.NotifyPedalTabChanged();
                 updateTheGuiFromConfig();
-                Plugin.ConfigService.RefreshConfigList();
+                Plugin.ConfigService?.RefreshConfigList();
                 UpdatePedalStepStatus();
+            }
+        }
+
+        internal void SelectMainTab(int tabIndex)
+        {
+            if (Function_Tab_seleciton != null && tabIndex >= 0 && tabIndex < Function_Tab_seleciton.Items.Count)
+            {
+                Function_Tab_seleciton.SelectedIndex = tabIndex;
             }
         }
 
@@ -85,7 +68,7 @@ namespace DiyFfbPedal
             }
         }
 
-        private void TabControl_SelectionChanged_1(object sender, SelectionChangedEventArgs e)
+        internal void TabControl_SelectionChanged_1(object sender, SelectionChangedEventArgs e)
         {
             if (Plugin != null)
             {

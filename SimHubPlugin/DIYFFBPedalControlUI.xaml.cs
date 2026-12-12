@@ -139,6 +139,40 @@ namespace DiyFfbPedal
         
 
 
+        private ConfigEditorWindow _configEditorWindow;
+
+        internal Listbox_PedalConfig Listbox_PedalConfig => _configEditorWindow.Listbox_PedalConfig;
+        internal System.Windows.Controls.TextBox TextBox2 => _configEditorWindow.TextBox2;
+        internal CurveTab_PedalForceTravel_Modified PedalForceTravel_Tab => _configEditorWindow.PedalForceTravel_Tab;
+        internal CurveTab_JoystickMapping PedalJoystick_Tab => _configEditorWindow.PedalJoystick_Tab;
+        internal GeneralSetting_Dynamics Dynamics_Tab => _configEditorWindow.Dynamics_Tab;
+        internal GeneralSetting_KF KF_Tab => _configEditorWindow.KF_Tab;
+        internal GeneralSetting_GameOutput GameOutput_Tab => _configEditorWindow.GameOutput_Tab;
+        internal KinematicsTab_Pedal PedalKinematics_Tab => _configEditorWindow.PedalKinematics_Tab;
+        internal EffectsTab_ABS EffectsABS_Tab => _configEditorWindow.EffectsABS_Tab;
+        internal EffectsTab_BitePoint EffectsBitePoint_Tab => _configEditorWindow.EffectsBitePoint_Tab;
+        internal GeneralSetting_GlobalEffects GlobalEffects_Tab => _configEditorWindow.GlobalEffects_Tab;
+        internal PipelineScriptPanel ScriptEffects_Panel => _configEditorWindow.ScriptEffects_Panel;
+        internal GeneralSetting_PedalSetting Misc_Tab => _configEditorWindow.Misc_Tab;
+        internal GeneralSetting_Servo Servo_Tab => _configEditorWindow.Servo_Tab;
+        internal TabItem pedalKinematicTab => _configEditorWindow.pedalKinematicTab;
+        internal StackPanel HardwareInputsPanel => _configEditorWindow.HardwareInputsPanel;
+        internal SimHub.Plugins.Styles.SHToggleButton Toggle_KeepHardware => _configEditorWindow.Toggle_KeepHardware;
+        internal SimHub.Plugins.Styles.SHToggleButton Toggle_HardwareLock => _configEditorWindow.Toggle_HardwareLock;
+        internal System.Windows.Controls.TextBlock EditorPedalName => _configEditorWindow.EditorPedalName;
+        internal System.Windows.Controls.TextBlock EditorConfigBadge => _configEditorWindow.EditorConfigBadge;
+        internal System.Windows.Controls.TextBlock EditorConnectionText => _configEditorWindow.EditorConnectionText;
+        internal System.Windows.Controls.TabControl StepTabs => _configEditorWindow.StepTabs;
+        internal TextBlock GuideStepCaption => _configEditorWindow.GuideStepCaption;
+        internal TextBlock GuideTitle => _configEditorWindow.GuideTitle;
+        internal TextBlock GuideText => _configEditorWindow.GuideText;
+        internal System.Windows.Controls.Button GuideBackButton => _configEditorWindow.GuideBackButton;
+        internal System.Windows.Controls.Button GuideNextButton => _configEditorWindow.GuideNextButton;
+        internal System.Windows.Controls.Button BtnOverwriteConfig => _configEditorWindow.BtnOverwriteConfig;
+        internal System.Windows.Controls.Button BtnSetStartup => _configEditorWindow.BtnSetStartup;
+        internal TextBlock StepStatus_0 => _configEditorWindow.StepStatus_0;
+        internal TextBlock StepStatus_1 => _configEditorWindow.StepStatus_1;
+
         unsafe public DIYFFBPedalControlUI()
         {
             
@@ -150,6 +184,7 @@ namespace DiyFfbPedal
                 _basic_wifi_info.WIFI_SSID[i] = 0;
             }
             InitializeComponent();
+            _configEditorWindow = new ConfigEditorWindow(this);
             SystemSetting_Section.FanatecVibrationToggle.Checked += FanatecVibrationToggle_Changed;
             SystemSetting_Section.FanatecVibrationToggle.Unchecked += FanatecVibrationToggle_Changed;
             this.Loaded += RootLayout_Loaded;
@@ -157,13 +192,10 @@ namespace DiyFfbPedal
             InitRudderTelemetryTimer();
 
             //setting drawing color with Simhub theme workaround
-            //SolidColorBrush buttonBackground_ = btn_update.Background as SolidColorBrush;
-            SolidColorBrush buttonBackground_ = btn_pedal_connect.Background as SolidColorBrush;
-            
-
-            Color color = Color.FromArgb(150, buttonBackground_.Color.R, buttonBackground_.Color.G, buttonBackground_.Color.B);
-            Color color_2 = Color.FromArgb(200, buttonBackground_.Color.R, buttonBackground_.Color.G, buttonBackground_.Color.B);
-            Color color_3 = Color.FromArgb(255, buttonBackground_.Color.R, buttonBackground_.Color.G, buttonBackground_.Color.B);
+            Color baseColor = Color.FromRgb(42, 42, 42);
+            Color color = Color.FromArgb(150, baseColor.R, baseColor.G, baseColor.B);
+            Color color_2 = Color.FromArgb(200, baseColor.R, baseColor.G, baseColor.B);
+            Color color_3 = Color.FromArgb(255, baseColor.R, baseColor.G, baseColor.B);
             Color RED_color = Color.FromArgb(60, 139, 0, 0);
             redcolor = new SolidColorBrush(RED_color);
             SolidColorBrush Line_fill = new SolidColorBrush(color_2);
@@ -173,10 +205,10 @@ namespace DiyFfbPedal
             
             lightcolor = new SolidColorBrush(color_3);
             
-            color_RSSI_1 = new SolidColorBrush(Color.FromArgb(150, buttonBackground_.Color.R, buttonBackground_.Color.G, buttonBackground_.Color.B));
-            color_RSSI_2 = new SolidColorBrush(Color.FromArgb(180, buttonBackground_.Color.R, buttonBackground_.Color.G, buttonBackground_.Color.B));
-            color_RSSI_3 = new SolidColorBrush(Color.FromArgb(210, buttonBackground_.Color.R, buttonBackground_.Color.G, buttonBackground_.Color.B));
-            color_RSSI_4 = new SolidColorBrush(Color.FromArgb(255, buttonBackground_.Color.R, buttonBackground_.Color.G, buttonBackground_.Color.B));
+            color_RSSI_1 = new SolidColorBrush(Color.FromArgb(150, baseColor.R, baseColor.G, baseColor.B));
+            color_RSSI_2 = new SolidColorBrush(Color.FromArgb(180, baseColor.R, baseColor.G, baseColor.B));
+            color_RSSI_3 = new SolidColorBrush(Color.FromArgb(210, baseColor.R, baseColor.G, baseColor.B));
+            color_RSSI_4 = new SolidColorBrush(Color.FromArgb(255, baseColor.R, baseColor.G, baseColor.B));
             Red_Warning = new SolidColorBrush(Color.FromArgb(255, 244, 67, 67));
             White_Default = new SolidColorBrush(Color.FromArgb(255, 255, 255, 255));
             this.DataContext = this;
@@ -364,7 +396,26 @@ namespace DiyFfbPedal
 
         public void ShowHomeTarget(bool system)
         {
-            Function_Tab_seleciton.SelectedItem = system ? Tab_System : Tab_Pedals;
+            Function_Tab_seleciton.SelectedItem = system ? Tab_System : Tab_Home;
+        }
+
+        public void UpdateRudderTabVisibility()
+        {
+            if (Tab_Rudder == null || Plugin?.Settings?.PedalRegistered == null) return;
+            bool[] reg = Plugin.Settings.PedalRegistered;
+            int count = 0;
+            for (int i = 0; i < 3 && i < reg.Length; i++)
+            {
+                if (reg[i]) count++;
+            }
+            bool hasThrottle = reg.Length > 2 && reg[2];
+            bool showRudder = count >= 2 && hasThrottle;
+
+            Tab_Rudder.Visibility = showRudder ? Visibility.Visible : Visibility.Collapsed;
+            if (!showRudder && Tab_Rudder.IsSelected && Function_Tab_seleciton != null)
+            {
+                Function_Tab_seleciton.SelectedItem = Tab_Home;
+            }
         }
 
 
@@ -397,26 +448,50 @@ namespace DiyFfbPedal
 
 
 
-        private void SerialPortSelection_DropDownOpened(object sender, EventArgs e)
+        public void OpenConfigEditorForPedal(uint pedalIndex)
         {
-            // 1. Store the currently selected value, if any.
-            var currentSelectedValue = SerialPortSelection.SelectedValue;
-
-            // 2. Your logic to get the updated list of items.
-            //    For example, querying for available serial ports.
-            var updatedPortList = GetAvailableSerialPorts(); // This is your custom method.
-            //Plugin.comportList.Clear();
-            //Plugin.comportList = updatedPortList;
-            //UpdateSerialPortList_click();
-
-            // 3. Assign the new list to the ComboBox's ItemsSource.
-            SerialPortSelection.ItemsSource = updatedPortList;
-
-            // 4. (Optional but recommended) Restore the previous selection 
-            //    if it still exists in the new list.
-            if (currentSelectedValue != null)
+            SelectPedalTab(pedalIndex);
+            if (_configEditorWindow != null)
             {
-                SerialPortSelection.SelectedValue = currentSelectedValue;
+                System.Windows.Window owner = System.Windows.Window.GetWindow(this);
+                if (owner != null && _configEditorWindow.Owner == null)
+                {
+                    _configEditorWindow.Owner = owner;
+                }
+                if (_configEditorWindow.WindowState == WindowState.Minimized)
+                {
+                    _configEditorWindow.WindowState = WindowState.Normal;
+                }
+                _configEditorWindow.Show();
+                _configEditorWindow.Activate();
+            }
+        }
+
+        public void ExecutePedalTool(uint pedalIndex, string tool)
+        {
+            if (pedalIndex > 2 || Plugin == null) return;
+            indexOfSelectedPedal_u = pedalIndex;
+            Plugin.Settings.table_selected = pedalIndex;
+            switch (tool)
+            {
+                case "restart":
+                    RestartPedal_click(null, null);
+                    break;
+                case "info":
+                    btn_Printlog_Click(null, null);
+                    break;
+                case "logs":
+                    btn_SerialMonitorWindow_Click(null, null);
+                    break;
+                case "bootloader":
+                    btn_PedalBootMode_Click(null, null);
+                    break;
+                case "ota":
+                    btn_OTA_enable_Click(null, null);
+                    break;
+                case "usb":
+                    btn_USB_Flash_Click(null, null);
+                    break;
             }
         }
 
@@ -472,45 +547,6 @@ namespace DiyFfbPedal
         // NOTE: You will also need your ComPortHelper class and any other
         // dependencies like the `Plugin.comportList` if you still need it for other purposes.
 
-        public void SerialPortSelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            string tmp = (string)SerialPortSelection.SelectedValue;
-            // Selection is cleared when the item list is refreshed or the stored port
-            // is not in it - don't overwrite the stored port with null/placeholder.
-            if (string.IsNullOrEmpty(tmp) || tmp == "NA") return;
-            //string tmp_2= Plugin.comportList[SerialPortSelection.SelectedIndex].ComPortName;
-            //System.Windows.MessageBox.Show("connect to " + tmp_2);
-            //Plugin._serialPort[indexOfSelectedPedal_u].PortName = tmp;
-
-
-            //try 
-            //{
-            //    TextBox_debugOutput.Text = "Debug: " + Plugin.Settings.selectedComPortNames[indexOfSelectedPedal_u];
-            //}
-            //catch (Exception caughtEx)
-            //{
-            //    string errorMessage = caughtEx.Message;
-            //    TextBox_debugOutput.Text = errorMessage;
-            //}
-
-            try
-            {
-                //if (Plugin.Settings.connect_status[indexOfSelectedPedal_u] == 0)
-                if (Plugin._serialPort[indexOfSelectedPedal_u].IsOpen == false)
-                {
-                    Plugin.Settings.selectedComPortNames[indexOfSelectedPedal_u] = tmp;
-                    Plugin._serialPort[indexOfSelectedPedal_u].PortName = tmp;
-                }
-                //TextBox_debugOutput.Text = "COM port selected: " + Plugin.Settings.selectedComPortNames[indexOfSelectedPedal_u];
-
-            }
-            catch (Exception caughtEx)
-            {
-                string errorMessage = caughtEx.Message;
-                TextBox2.Text = errorMessage;
-            }
-        }
-
         public void ESPNow_SerialPortSelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             string tmp = (string)SerialPortSelection_ESPNow.SelectedValue;
@@ -553,8 +589,9 @@ namespace DiyFfbPedal
         }
 
         
-        private void Tab_ConfigChanged(object sender, DAP_config_st e)
+        internal void Tab_ConfigChanged(object sender, DAP_config_st e)
         {
+            if (_isUpdatingUiFromConfig) return;
             if (Plugin != null)
             {
                 dap_config_st[indexOfSelectedPedal_u] = e;
@@ -571,7 +608,7 @@ namespace DiyFfbPedal
             
         }
 
-        private void Tab_SettingsChanged(object sender, DIYFFBPedalSettings e)
+        internal void Tab_SettingsChanged(object sender, DIYFFBPedalSettings e)
         {
             if (Plugin != null)
             {
@@ -588,7 +625,7 @@ namespace DiyFfbPedal
             }
         }
 
-        private void Tab_CalculationChanged(object sender, CalculationVariables e)
+        internal void Tab_CalculationChanged(object sender, CalculationVariables e)
         {
             if (Plugin != null)
             {
@@ -933,7 +970,7 @@ namespace DiyFfbPedal
             }
         }
 
-        private void Servo_Tab_OpenServoRegisterWindowRequested(object sender, EventArgs e)
+        internal void Servo_Tab_OpenServoRegisterWindowRequested(object sender, EventArgs e)
         {
             OpenServoRegisterWindow();
         }
