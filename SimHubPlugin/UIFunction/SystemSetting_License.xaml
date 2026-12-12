@@ -1,6 +1,6 @@
 <UserControl x:Class="DiyFfbPedal.UIFunction.SystemSetting_License"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:lay="clr-namespace:DiyFfbPedal.UIStyles"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:local="clr-namespace:DiyFfbPedal.UIFunction"
@@ -26,8 +26,8 @@
     </UserControl.Resources>
     <Grid>
         <Border Style="{StaticResource Card}" Margin="0" VerticalAlignment="Top" Height="270">
-            <StackPanel Width="648" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,0,0,10">
-                <StackPanel HorizontalAlignment="Left" Height="25" VerticalAlignment="Top" Width="648" Orientation="Horizontal">
+            <StackPanel Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,0,0,10">
+                <StackPanel HorizontalAlignment="Left" Height="25" VerticalAlignment="Top" Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}" Orientation="Horizontal">
 
                     <Label Content="LICENSE"  FontFamily="Arial Black" FontSize="20" Height="25" Width="150" Padding="0,0,0,0" VerticalAlignment="Top" HorizontalAlignment="Left" RenderTransformOrigin="0,0" VerticalContentAlignment="Center" Margin="15,0,0,0"  />
 

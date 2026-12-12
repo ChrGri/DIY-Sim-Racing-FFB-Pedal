@@ -7,7 +7,23 @@
                      xmlns:localFunction="clr-namespace:DiyFfbPedal.UIFunction"
                      xmlns:styles="clr-namespace:SimHub.Plugins.Styles;assembly=SimHub.Plugins" mc:Ignorable="d" 
                      xmlns:ui="clr-namespace:SimHub.Plugins.UI;assembly=SimHub.Plugins" 
-                     xmlns:controls="clr-namespace:MahApps.Metro.Controls;assembly=MahApps.Metro">
+                     xmlns:controls="clr-namespace:MahApps.Metro.Controls;assembly=MahApps.Metro"
+                     xmlns:sys="clr-namespace:System;assembly=mscorlib"
+                     xmlns:lay="clr-namespace:DiyFfbPedal.UIStyles">
+    <!-- ============================================================================
+         Global layout grid, shared by all tabs (PEDALS, RUDDER, SYSTEM, HOME, LIVE PLOT).
+         Change a value here and every page and control that uses it follows.
+         Page:    [ sidebar ][ gap ][ tile column ]
+         ============================================================================ -->
+    <sys:Double x:Key="LayoutSidebarWidth">202</sys:Double>       <!-- left column tiles -->
+    <sys:Double x:Key="LayoutSidebarInnerWidth">192</sys:Double>  <!-- content inside a sidebar tile -->
+    <GridLength x:Key="LayoutSidebarColumn">202</GridLength>    <!-- LayoutSidebarWidth as a Grid column width -->
+    <GridLength x:Key="LayoutColumnGap">8</GridLength>            <!-- between sidebar and tile column -->
+    <Thickness x:Key="LayoutColumnGapLeft">8,0,0,0</Thickness>    <!-- same gap as a margin -->
+    <Thickness x:Key="LayoutTileGapAbove">0,6,0,0</Thickness>     <!-- vertical space between tiles -->
+    <Thickness x:Key="LayoutTileGapBelow">0,0,0,6</Thickness>
+    <lay:LayoutOffsetConverter x:Key="LayoutOffset"/>                  <!-- layout width + ConverterParameter -->
+
     <DrawingImage x:Key="plane">
         <DrawingImage.Drawing>
             <DrawingGroup ClipGeometry="M0,0 V512.003 H512.003 V0 H0 Z">

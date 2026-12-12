@@ -1,6 +1,6 @@
 <UserControl x:Class="DiyFfbPedal.UIFunction.EffectsTab_RPMRudder"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:lay="clr-namespace:DiyFfbPedal.UIStyles"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:local="clr-namespace:DiyFfbPedal.UIFunction"
@@ -17,26 +17,26 @@
     </UserControl.Resources>
     <Grid>
         <Border Style="{StaticResource Card}" Margin="0" Height="190" Padding="0,0,0,6" VerticalAlignment="Top">
-            <StackPanel HorizontalAlignment="Left" Height="190" VerticalAlignment="Top" Width="648">
-                <StackPanel Height="20" Width="648" Orientation="Horizontal">
+            <StackPanel HorizontalAlignment="Left" Height="190" VerticalAlignment="Top" Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}">
+                <StackPanel Height="20" Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}" Orientation="Horizontal">
                     <styles:SHToggleButton x:Name="checkbox_enable_RPM_rudder" Content="" Checked="checkbox_enable_RPM_rudder_Checked" Unchecked="checkbox_enable_RPM_rudder_Unchecked" IsChecked="False" FontSize="10" Width="35" Height="15" HorizontalAlignment="Left" FontFamily="Arial"  Margin="15,0,0,0" ToolTip="Trigger is evaluated in the plugin; no need to send the config to the pedal."/>
                     <Label Content="{SLoc DIYFFBPedalPlugin_TextEffectRudderEngineTittle, 'Engine RPM Rumble Effect'}" Height="15" Width="300" Padding="0,0,0,0" VerticalContentAlignment="Center" FontFamily="Arial Black" HorizontalAlignment="Left" Margin="4,0,0,0"/>
                 </StackPanel>
-                <localUI:SliderWithLabel x:Name="Slider_RPM_AMP_rudder" Width="510" Height="40" SliderLength="510" TickFrequency="0.02" MaxValue="4" SliderName="{SLoc DIYFFBPedalPlugin_TextEffectEngineAmp, 'Amplitude'}" Unit="%" SliderValueChanged="Slider_RPM_AMP_rudder_SliderValueChanged"/>
-                <StackPanel Width="510" Height="50">
+                <localUI:SliderWithLabel x:Name="Slider_RPM_AMP_rudder" Width="510" Height="40" HorizontalAlignment="Left" Margin="12,4,0,0" SliderLength="510" TickFrequency="0.02" MaxValue="4" SliderName="{SLoc DIYFFBPedalPlugin_TextEffectEngineAmp, 'Amplitude'}" Unit="%" SliderValueChanged="Slider_RPM_AMP_rudder_SliderValueChanged"/>
+                <StackPanel Width="510" Height="50" HorizontalAlignment="Left" Margin="12,0,0,0">
                     <StackPanel Width="510" Height="12" Orientation="Horizontal">
                         <Label x:Name="label_RPM_freq_rudder"  Width="250" Foreground="White" RenderTransformOrigin="0.5,0.5" Canvas.Top="3" FontSize="10" FontFamily="Arial" Canvas.Left="5" HorizontalAlignment="Left" VerticalAlignment="Top" Content="{SLoc DIYFFBPedalPlugin_TextEffectEngineFreq, 'Frequency:'}" Height="12" Padding="0,0,0,0"/>
                     </StackPanel>
-                    <StackPanel Width="5100" Height="16" Orientation="Horizontal">
-                        <Grid Width="55" Height="16">
+                    <Grid Width="510" Height="16">
+                        <Grid Width="55" Height="16" HorizontalAlignment="Left">
                             <Label x:Name="label_RPM_freq_min_rudder" Width="55" Foreground="White" FontSize="10" FontFamily="Arial" HorizontalAlignment="Left" VerticalAlignment="Top" Content="MIN:" Height="16" Padding="0,0,0,0" HorizontalContentAlignment="Left" VerticalContentAlignment="Center" Cursor="Hand" ToolTip="Click to type min frequency (Hz)" MouseLeftButtonDown="label_RPM_freq_min_rudder_MouseLeftButtonDown" Background="Transparent"/>
                             <TextBox x:Name="TextBox_edit_RPM_freq_min" Width="45" Height="16" FontSize="9" FontFamily="Arial" VerticalAlignment="Center" Visibility="Collapsed" Background="#FF3F3F46" Foreground="White" BorderBrush="{DynamicResource AccentBaseColorBrush}" KeyDown="EditBox_KeyDown" LostFocus="EditBox_LostFocus" Padding="1,0,1,0"/>
                         </Grid>
-                        <Grid Width="55" Height="16" Margin="290,0,0,0">
+                        <Grid Width="55" Height="16" HorizontalAlignment="Right">
                             <Label x:Name="label_RPM_freq_max_rudder" Width="55" Foreground="White" FontSize="10" FontFamily="Arial" HorizontalAlignment="Right" VerticalAlignment="Top" Content="MAX:" Height="16" Padding="0,0,0,0" HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Cursor="Hand" ToolTip="Click to type max frequency (Hz)" MouseLeftButtonDown="label_RPM_freq_max_rudder_MouseLeftButtonDown" Background="Transparent"/>
                             <TextBox x:Name="TextBox_edit_RPM_freq_max" Width="45" Height="16" FontSize="9" FontFamily="Arial" VerticalAlignment="Center" Visibility="Collapsed" Background="#FF3F3F46" Foreground="White" BorderBrush="{DynamicResource AccentBaseColorBrush}" KeyDown="EditBox_KeyDown" LostFocus="EditBox_LostFocus" Padding="1,0,1,0"/>
                         </Grid>
-                    </StackPanel>
+                    </Grid>
                     <controls:RangeSlider x:Name="Rangeslider_RPM_freq_rudder" Style="{DynamicResource RangeSliderStyle}" MinRangeWidth="1" Grid.Column="2" Height="10" LowerValueChanged="Rangeslider_RPM_freq_rudder_LowerValueChanged" UpperValueChanged="Rangeslider_RPM_freq_rudder_UpperValueChanged" MinRange="1" SmallChange="1" Maximum="50" IsSnapToTickEnabled="True" LowerValue="10" UpperValue="45" Minimum="1"/>
                 </StackPanel>
             </StackPanel>

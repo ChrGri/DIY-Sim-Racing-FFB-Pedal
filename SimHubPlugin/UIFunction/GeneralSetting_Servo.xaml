@@ -1,6 +1,6 @@
 <UserControl x:Class="DiyFfbPedal.UIFunction.GeneralSetting_Servo"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:lay="clr-namespace:DiyFfbPedal.UIStyles"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:localUI="clr-namespace:DiyFfbPedal.UIElement"
@@ -23,7 +23,7 @@
     <!-- ─── Servo Settings (sliders) ─────────────────────────────── -->
             <Border Style="{StaticResource Card}"
                     Margin="0,0,0,6" Padding="0,0,0,0">
-                <StackPanel Width="648">
+                <StackPanel Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}">
                     <Label Content="{SLoc DIYFFBPedalPlugin_TextServoSettingTittle, 'Servo Settings'}"
                            Height="20" Padding="15,0,0,0"
                            VerticalContentAlignment="Center"

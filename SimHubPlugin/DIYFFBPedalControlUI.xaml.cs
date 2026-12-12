@@ -215,14 +215,9 @@ namespace DiyFfbPedal
             CheckForUpdateAsync();
         }
 
-        private const double RootScale_DesignWidth_d = 972.0;
-        private const double RootScale_DesignHeight_d = 910.0;
-        private const double RootScale_MaxScale_d = 1.75;
-        private const double RootScale_Deadband_d = 0.005;
-
         private void RootLayout_Loaded(object sender, RoutedEventArgs e)
         {
-            UpdateRootScale();
+            UpdateLayoutWidth();
             if (LivePlotSection != null && Plugin != null)
             {
                 LivePlotSection.SetReferences(Plugin, this);
@@ -239,28 +234,81 @@ namespace DiyFfbPedal
 
         private void RootLayout_SizeChanged(object sender, SizeChangedEventArgs e)
         {
-            UpdateRootScale();
+            UpdateLayoutWidth();
         }
 
-        private void UpdateRootScale()
+        private System.Windows.Window _layoutHostWindow;
+
+        private void LayoutHostWindow_SizeChanged(object sender, SizeChangedEventArgs e)
         {
-            if (ScaleTransform_RootScale == null) return;
+            UpdateLayoutWidth();
+        }
 
-            double availableWidth_d = this.ActualWidth;
-            double availableHeight_d = this.ActualHeight;
-            if (double.IsNaN(availableWidth_d) || availableWidth_d <= 0) return;
-            if (double.IsNaN(availableHeight_d) || availableHeight_d <= 0) return;
+        // No scaling, like SimHub's own pages: controls keep their size and the main column grows with
+        // the width SimHub gives the plugin (capped at 1400 px by SimHub). See UIStyles/LayoutMetrics.cs.
+        private void UpdateLayoutWidth()
+        {
+            double available_d = this.ActualWidth;
 
-            double scale_d = availableWidth_d / RootScale_DesignWidth_d;
-            double scaleFromHeight_d = availableHeight_d / RootScale_DesignHeight_d;
-            if (scaleFromHeight_d < scale_d) scale_d = scaleFromHeight_d;
+            // SimHub can give the plugin more width than is visible (the page then scrolls sideways),
+            // so also limit to the part of the window right of the plugin's left edge.
+            System.Windows.Window window = System.Windows.Window.GetWindow(this);
+            if (window != _layoutHostWindow)
+            {
+                if (_layoutHostWindow != null) _layoutHostWindow.SizeChanged -= LayoutHostWindow_SizeChanged;
+                _layoutHostWindow = window;
+                if (_layoutHostWindow != null) _layoutHostWindow.SizeChanged += LayoutHostWindow_SizeChanged;
+            }
+            if (window != null && window.IsAncestorOf(this))
+            {
+                double left_d = Math.Max(0.0, this.TransformToAncestor(window).Transform(new Point(0, 0)).X);
+                const double windowEdge_d = 8.0; // window border / resize frame
+                double visible_d = window.ActualWidth - left_d - windowEdge_d;
+                if (visible_d > 0 && visible_d < available_d) available_d = visible_d;
+            }
 
-            if (scale_d > RootScale_MaxScale_d) scale_d = RootScale_MaxScale_d;
+            // Always reserve the vertical scroll bar, otherwise showing/hiding it would resize the layout in a loop.
+            UIStyles.LayoutMetrics.Current.SetAvailableWidth(available_d - SystemParameters.VerticalScrollBarWidth);
+        }
 
-            if (scale_d >= 1.0 && Math.Abs(scale_d - ScaleTransform_RootScale.ScaleX) < RootScale_Deadband_d) return;
-            if (scale_d <= 1.0) return;
-            ScaleTransform_RootScale.ScaleX = scale_d;
-            ScaleTransform_RootScale.ScaleY = scale_d;
+        // The rudder telemetry canvases stretch with the tile. Their static grid lines and tick labels are
+        // laid out for 624 px in XAML; scale their X positions to the actual width (the traces already use ActualWidth).
+        private const double RudderTelemetryDesignWidth_d = 624.0;
+        private readonly Dictionary<System.Windows.UIElement, double[]> _rudderTelemetryDesignX = new Dictionary<System.Windows.UIElement, double[]>();
+
+        private void RudderTelemetryCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            System.Windows.Controls.Canvas canvas = sender as System.Windows.Controls.Canvas;
+            if (canvas == null || !e.WidthChanged || canvas.ActualWidth <= 0) return;
+            double factor_d = canvas.ActualWidth / RudderTelemetryDesignWidth_d;
+
+            foreach (System.Windows.UIElement child in canvas.Children)
+            {
+                if (child is System.Windows.Shapes.Line line)
+                {
+                    if (!_rudderTelemetryDesignX.TryGetValue(line, out double[] x))
+                    {
+                        x = new[] { line.X1, line.X2 };
+                        _rudderTelemetryDesignX[line] = x;
+                    }
+                    // keep the last tick inside the canvas
+                    line.X1 = Math.Min(x[0] * factor_d, canvas.ActualWidth - 1);
+                    line.X2 = Math.Min(x[1] * factor_d, canvas.ActualWidth - 1);
+                    if (x[1] >= RudderTelemetryDesignWidth_d) line.X2 = canvas.ActualWidth; // full-width grid lines
+                }
+                else if (child is System.Windows.Controls.TextBlock text)
+                {
+                    double left_d = Canvas.GetLeft(text);
+                    if (double.IsNaN(left_d)) continue;
+                    if (!_rudderTelemetryDesignX.TryGetValue(text, out double[] x))
+                    {
+                        x = new[] { left_d };
+                        _rudderTelemetryDesignX[text] = x;
+                    }
+                    if (x[0] < 20) continue; // axis value labels at the left edge stay there
+                    Canvas.SetLeft(text, x[0] * factor_d);
+                }
+            }
         }
 
 

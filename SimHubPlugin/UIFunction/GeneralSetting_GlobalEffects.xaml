@@ -1,6 +1,6 @@
 <UserControl x:Class="DiyFfbPedal.UIFunction.GeneralSetting_GlobalEffects"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:lay="clr-namespace:DiyFfbPedal.UIStyles"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:local="clr-namespace:DiyFfbPedal.UIFunction"
@@ -20,8 +20,8 @@
     </UserControl.Resources>
     <Grid>
         <Border Style="{StaticResource Card}" Margin="0" Height="200" Padding="0,0,0,6">
-            <StackPanel HorizontalAlignment="Left" Height="200" VerticalAlignment="Center" Width="648">
-                <StackPanel Height="20" Width="648" Orientation="Horizontal">
+            <StackPanel HorizontalAlignment="Left" Height="200" VerticalAlignment="Center" Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}">
+                <StackPanel Height="20" Width="{Binding TileWidth, Source={x:Static lay:LayoutMetrics.Current}}" Orientation="Horizontal">
                     <Label Content="{SLoc DIYFFBPedalPlugin_TextGlobalEffectsSettingTittle, 'Global Effects Setting'}" Height="15" Width="150" Padding="0,0,0,0" VerticalContentAlignment="Center" FontFamily="Arial Black" HorizontalAlignment="Left" Margin="15,0,0,0"/>
                 </StackPanel>
                 <StackPanel Width="510" Height="50">

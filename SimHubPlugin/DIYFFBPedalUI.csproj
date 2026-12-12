@@ -185,6 +185,7 @@
     <Compile Include="PluginCallback\ConfigLiveService.cs" />
     <Compile Include="PluginCallback\HardwareGuardService.cs" />
     <Compile Include="UICallback\PedalStepFlow.cs" />
+    <Compile Include="UIStyles\LayoutMetrics.cs" />
     <Compile Include="PluginCallback\ServoService.cs" />
     <Compile Include="PluginCallback\ConfigListService.cs" />
     <Compile Include="PluginCallback\DefaultConfig.cs" />
