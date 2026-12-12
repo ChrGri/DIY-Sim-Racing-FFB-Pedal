@@ -84,6 +84,10 @@
                                         Height="34" Padding="24,0" Margin="6,0" FontSize="13" FontWeight="Bold" Click="BtnAddBridge_Click"
                                         ToolTip="Add the ESP-NOW bridge for wireless pedals"/>
                             </StackPanel>
+                            <TextBlock HorizontalAlignment="Center" Margin="0,12,0,0" FontFamily="Segoe UI, Arial" FontSize="11.5" Foreground="#94A3B8">
+                                <Run Text="New device without firmware?"/>
+                                <Hyperlink Click="LnkUsbFlash_Click" Foreground="{DynamicResource AccentColorBrush}">Flash it over USB</Hyperlink>
+                            </TextBlock>
                         </StackPanel>
                     </Grid>
                 </Border>

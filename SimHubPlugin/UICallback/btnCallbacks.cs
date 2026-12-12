@@ -810,7 +810,7 @@ namespace DiyFfbPedal
             btn_connect_espnow_port_Click(this, new RoutedEventArgs());
         }
 
-        private void btn_connect_espnow_port_Click(object sender, RoutedEventArgs e)
+        internal void btn_connect_espnow_port_Click(object sender, RoutedEventArgs e)
         {
             
             /*if (Plugin.Sync_esp_connection_flag)
@@ -1514,12 +1514,12 @@ namespace DiyFfbPedal
             Sendconfig(indexOfSelectedPedal_u);
         }
 
-        private void btn_serial_clear_bridge_Click(object sender, RoutedEventArgs e)
+        internal void btn_serial_clear_bridge_Click(object sender, RoutedEventArgs e)
         {
             TextBox_serialMonitor_bridge.Clear();
         }
 
-        unsafe private void btn_Bridge_print_debug_Click(object sender, RoutedEventArgs e)
+        unsafe internal void btn_Bridge_print_debug_Click(object sender, RoutedEventArgs e)
         {
             DAP_bridge_state_st tmp_2 = default;
             tmp_2.payloadBridgeState_.Bridge_action = (byte)bridgeAction.BRIDGE_ACTION_DEBUG; //print out debug message
@@ -1632,7 +1632,7 @@ namespace DiyFfbPedal
             Plugin.SendPedalAction(tmp, (byte)indexOfSelectedPedal_u);
         }
 
-        private async void btn_Plugin_OTA_Click(object sender, RoutedEventArgs e)
+        internal async void btn_Plugin_OTA_Click(object sender, RoutedEventArgs e)
         {
             UpdateSettingWindow sideWindow = new UpdateSettingWindow(Plugin.Settings, Plugin._calculations);
             double screenWidth = SystemParameters.PrimaryScreenWidth;
@@ -1745,21 +1745,21 @@ namespace DiyFfbPedal
         {
             NavigateToSystemWirelessTab();
         }
-        private void Btn_OpenLanguageDownload_Click(object sender, RoutedEventArgs e)
+        internal void Btn_OpenLanguageDownload_Click(object sender, RoutedEventArgs e)
         {
             var languageWindow = new DiyFfbPedal.UIElement.LanguageDownloadWindow();
             
             languageWindow.ShowDialog();
         }
 
-        private void btn_USB_Flash_Click(object sender, RoutedEventArgs e)
+        internal void btn_USB_Flash_Click(object sender, RoutedEventArgs e)
         {
             // Open the new flasher window and pass the plugin reference to handle serial port locks
             var flasherWindow = new DiyFfbPedal.UIFunction.FirmwareFlasherWindow(Plugin);
             flasherWindow.ShowDialog();
         }
 
-        private void btn_PluginUpdate_Click(object sender, RoutedEventArgs e)
+        internal void btn_PluginUpdate_Click(object sender, RoutedEventArgs e)
         {
             var updaterWindow = new DiyFfbPedal.UIFunction.PluginUpdaterWindow(Plugin);
             updaterWindow.ShowDialog();

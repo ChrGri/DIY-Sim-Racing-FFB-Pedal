@@ -95,6 +95,14 @@ namespace DiyFfbPedal.UIFunction
         private void CmbComPort_DropDownOpened(object sender, EventArgs e) => RefreshComPorts();
         private void BtnRefreshPorts_Click(object sender, RoutedEventArgs e) => RefreshComPorts();
 
+        private void BtnUsbFlash_Click(object sender, RoutedEventArgs e)
+        {
+            if (_plugin == null) return;
+            var flasher = new FirmwareFlasherWindow(_plugin) { Owner = this };
+            flasher.ShowDialog();
+            RefreshComPorts();
+        }
+
         private void BtnOpenWireless_Click(object sender, RoutedEventArgs e)
         {
             OpenWirelessTabRequested = true;

@@ -164,6 +164,12 @@ namespace DiyFfbPedal.UIFunction
             parent.OpenBridgeEditor();
         }
 
+        private void LnkUsbFlash_Click(object sender, RoutedEventArgs e)
+        {
+            parent?.ExecuteBridgeTool("usb");
+            RefreshComPorts();
+        }
+
         private void Bridge_EditRequested()
         {
             parent?.OpenBridgeEditor();

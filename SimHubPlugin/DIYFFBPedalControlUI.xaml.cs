@@ -142,6 +142,15 @@ namespace DiyFfbPedal
         private ConfigEditorWindow _configEditorWindow;
         private BridgeEditorWindow _bridgeEditorWindow;
         internal SystemSetting_Wireless SystemWireless_Tab => _bridgeEditorWindow?.SystemWireless_Tab;
+        // SYSTEM sidebar + bridge log live in the Bridge Editor window
+        internal InfoSection_System SystemInfo => _bridgeEditorWindow.SystemInfo;
+        internal SettingSection_System SystemSetting_Section => _bridgeEditorWindow.SystemSetting_Section;
+        internal System.Windows.Controls.ComboBox SerialPortSelection_ESPNow => _bridgeEditorWindow.SerialPortSelection_ESPNow;
+        internal System.Windows.Controls.Button btn_connect_espnow_port => _bridgeEditorWindow.btn_connect_espnow_port;
+        internal System.Windows.Controls.Button btn_serial_clear_bridge => _bridgeEditorWindow.btn_serial_clear_bridge;
+        internal System.Windows.Controls.Label text_serial_bridge => _bridgeEditorWindow.text_serial_bridge;
+        internal SimHub.Plugins.Styles.SHToggleButton Checkbox_auto_remove_serial_line_bridge => _bridgeEditorWindow.Checkbox_auto_remove_serial_line_bridge;
+        internal System.Windows.Controls.TextBox TextBox_serialMonitor_bridge => _bridgeEditorWindow.TextBox_serialMonitor_bridge;
 
         internal Listbox_PedalConfig Listbox_PedalConfig => _configEditorWindow.Listbox_PedalConfig;
         internal System.Windows.Controls.TextBox TextBox2 => _configEditorWindow.TextBox2;
@@ -186,8 +195,10 @@ namespace DiyFfbPedal
                 _basic_wifi_info.WIFI_SSID[i] = 0;
             }
             InitializeComponent();
+            UIStyles.LayoutMetrics.SetMetrics(SystemPageColumn, _systemPageMetrics);
+            _systemPageMetrics.SetStepColumnWidth(UIStyles.LayoutMetrics.Current.PageWidth + 20, 0, 10000);
             _configEditorWindow = new ConfigEditorWindow(this);
-            _bridgeEditorWindow = new BridgeEditorWindow();
+            _bridgeEditorWindow = new BridgeEditorWindow(this);
             SystemSetting_Section.FanatecVibrationToggle.Checked += FanatecVibrationToggle_Changed;
             SystemSetting_Section.FanatecVibrationToggle.Unchecked += FanatecVibrationToggle_Changed;
             this.Loaded += RootLayout_Loaded;
@@ -249,6 +260,8 @@ namespace DiyFfbPedal
 
         // No scaling, like SimHub's own pages: controls keep their size and the main column grows with
         // the width SimHub gives the plugin (capped at 1400 px by SimHub). See UIStyles/LayoutMetrics.cs.
+        private readonly UIStyles.LayoutMetrics _systemPageMetrics = new UIStyles.LayoutMetrics();
+
         private void UpdateLayoutWidth()
         {
             double available_d = this.ActualWidth;
@@ -272,6 +285,8 @@ namespace DiyFfbPedal
 
             // Always reserve the vertical scroll bar, otherwise showing/hiding it would resize the layout in a loop.
             UIStyles.LayoutMetrics.Current.SetAvailableWidth(available_d - SystemParameters.VerticalScrollBarWidth);
+            // SYSTEM page has no sidebar any more: its tiles span the whole page
+            _systemPageMetrics.SetStepColumnWidth(UIStyles.LayoutMetrics.Current.PageWidth + 20, 0, 10000);
         }
 
         // The rudder telemetry canvases stretch with the tile. Their static grid lines and tick labels are
@@ -602,7 +617,7 @@ namespace DiyFfbPedal
             }
         }
 
-        private void ESPNow_SerialPortSelection_DropDownOpened(object sender, EventArgs e)
+        internal void ESPNow_SerialPortSelection_DropDownOpened(object sender, EventArgs e)
         {
             // 1. Store the currently selected value, if any.
             var currentSelectedValue = SerialPortSelection_ESPNow.SelectedValue;
@@ -679,7 +694,7 @@ namespace DiyFfbPedal
 
         }
 
-        private void Checkbox_auto_remove_serial_line_bridge_Checked(object sender, RoutedEventArgs e)
+        internal void Checkbox_auto_remove_serial_line_bridge_Checked(object sender, RoutedEventArgs e)
         {
             if (Plugin != null)
             {
@@ -687,7 +702,7 @@ namespace DiyFfbPedal
             }
         }
 
-        private void Checkbox_auto_remove_serial_line_bridge_Unchecked(object sender, RoutedEventArgs e)
+        internal void Checkbox_auto_remove_serial_line_bridge_Unchecked(object sender, RoutedEventArgs e)
         {
             if (Plugin != null)
             {
