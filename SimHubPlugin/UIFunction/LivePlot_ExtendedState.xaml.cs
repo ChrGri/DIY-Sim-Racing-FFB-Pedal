@@ -879,9 +879,18 @@ namespace DiyFfbPedal.UIFunction
                     return;
                 }
 
-                // Compute elapsed microseconds with automatic 32-bit unsigned rollover handling
-                uint diffUs = espUs - _lastEspTimeUs;
-                if (diffUs > 5000000) // Discontinuity / reconnect (> 5s gap)
+                // Elapsed microseconds since the last accepted packet (32-bit rollover safe).
+                // Wireless (ESP-NOW bridge) delivers bursts, retransmitted duplicates and - with USB
+                // connected at the same time - the same cycles twice with different latency.
+                // Packets that are not newer than the last one must be dropped: treating them as a
+                // rollover added 5 ms each and made the time axis run too fast.
+                int signedDiffUs = unchecked((int)(espUs - _lastEspTimeUs));
+                if (signedDiffUs <= 0 && signedDiffUs > -5000000)
+                {
+                    return; // duplicate or out-of-order sample
+                }
+                uint diffUs = (uint)signedDiffUs;
+                if (signedDiffUs < 0 || diffUs > 5000000) // Discontinuity / reconnect / pedal restart
                 {
                     diffUs = 5000;
                 }

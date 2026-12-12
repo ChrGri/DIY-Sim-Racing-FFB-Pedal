@@ -533,6 +533,12 @@ namespace DiyFfbPedal
             }
         }
 
+        private void LicenseLink_Click(object sender, RoutedEventArgs e)
+        {
+            var win = new LicenseWindow { Owner = System.Windows.Window.GetWindow(this) };
+            win.ShowDialog();
+        }
+
         public void OpenBridgeEditor()
         {
             if (_bridgeEditorWindow == null) return;

@@ -1443,7 +1443,7 @@ namespace DiyFfbPedal
                         byte apCount = wc.payloadWifiChannel_.GetApCount(ch);
                         sbyte rssi = wc.payloadWifiChannel_.GetRssi(ch);
 
-                        bar.BarHeight = 3 + (score / 100.0) * 27.0;
+                        bar.BarHeight = 3 + (score / 100.0) * 42.0;
                         bar.BarColor = GetCongestionBrush(score);
                         ApplyWifiBarHighlight(bar);
 

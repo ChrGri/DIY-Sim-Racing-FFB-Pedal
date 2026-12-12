@@ -249,6 +249,7 @@
     <Compile Include="UIFunction\AskAiScriptWindow.cs" />
     <Compile Include="UIFunction\ProfileScriptBindingWindow.cs" />
     <Compile Include="UIFunction\WebUiQrWindow.cs" />
+    <Compile Include="UIFunction\LicenseWindow.cs" />
     <Compile Include="UIFunction\EffectPipelinePlotWindow.cs" />
     <Compile Include="UIFunction\PixelDangerRobot.cs" />
     <Compile Include="UIFunction\EffectLibraryWindow.cs" />

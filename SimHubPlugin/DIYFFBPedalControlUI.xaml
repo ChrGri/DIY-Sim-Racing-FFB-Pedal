@@ -168,12 +168,12 @@
                             </StackPanel>
                         </Border>
                     </TabItem.Header>
-                    <Border  HorizontalAlignment="Left" Height="860" VerticalAlignment="Top" Width="{lay:Layout ContentWidth}" CornerRadius="5,5,5,5" Margin="0,3,0,0">
-                        <StackPanel Height="905" Width="{lay:Layout PageWidth}" Grid.RowSpan="3" HorizontalAlignment="Left" VerticalAlignment="Top" Grid.ColumnSpan="4">
+                    <Border  HorizontalAlignment="Left" MinHeight="860" VerticalAlignment="Top" Width="{lay:Layout ContentWidth}" CornerRadius="5,5,5,5" Margin="0,3,0,0">
+                        <StackPanel MinHeight="905" Width="{lay:Layout PageWidth}" Grid.RowSpan="3" HorizontalAlignment="Left" VerticalAlignment="Top" Grid.ColumnSpan="4">
                             <Canvas  Height="6" Width="{lay:Layout PageWidth}" Background="#00333333" RenderTransformOrigin="0.5,0.5" HorizontalAlignment="Left" Grid.Row="2" Grid.ColumnSpan="3" Margin="0,1,0,1" >
                                 <Line  X1="2" Y1="3" X2="{lay:Layout PageWidth}" Y2="3" Stroke="{DynamicResource AccentColorBrush}" StrokeThickness="2" StrokeEndLineCap="Round" StrokeStartLineCap="Round" />
                             </Canvas>
-                            <StackPanel Height="900" Width="{lay:Layout PageWidth}" Grid.RowSpan="3" HorizontalAlignment="Left" VerticalAlignment="Top" Orientation="Horizontal" Grid.ColumnSpan="4">
+                            <StackPanel MinHeight="900" Width="{lay:Layout PageWidth}" Grid.RowSpan="3" HorizontalAlignment="Left" VerticalAlignment="Top" Orientation="Horizontal" Grid.ColumnSpan="4">
                                 <StackPanel HorizontalAlignment="Center" Height="498" Grid.Row="3" VerticalAlignment="Top" Width="{StaticResource LayoutSidebarWidth}" Grid.RowSpan="3" Margin="0">
 
                                     <Border Style="{StaticResource Card}" Margin="0" Padding="0,0,0,0" Height="498" Width="{StaticResource LayoutSidebarWidth}" HorizontalAlignment="Center" >
@@ -214,7 +214,7 @@
                                         </StackPanel>
                                     </Border>
                                 </StackPanel>
-                                <StackPanel Width="{lay:Layout TileWidth}" Height="900" Margin="{StaticResource LayoutColumnGapLeft}">
+                                <StackPanel Width="{lay:Layout TileWidth}" MinHeight="900" Margin="{StaticResource LayoutColumnGapLeft}">
                                     <TabControl HorizontalAlignment="Left" Height="310" VerticalAlignment="Top" Width="{lay:Layout TileWidth}" Padding="0,6,0,0" BorderThickness="0,0,0,0" Background="#00252525" Foreground="Transparent">
                                         <TabControl.Resources>
                                             <Style TargetType="TabItem">
@@ -334,7 +334,7 @@
                                     </TabControl>
 
                                     <!-- Wireless Sync Latency & Stability Monitor with RSSI Subplot -->
-                                    <Border Style="{StaticResource Card}" Padding="0" Height="175" Width="{lay:Layout TileWidth}" Margin="{StaticResource LayoutTileGapAbove}" HorizontalAlignment="Left" VerticalAlignment="Top">
+                                    <Border Style="{StaticResource Card}" Padding="0" Height="233" Width="{lay:Layout TileWidth}" Margin="{StaticResource LayoutTileGapAbove}" HorizontalAlignment="Left" VerticalAlignment="Top">
                                         <Grid Margin="8,4,8,4">
                                             <Grid.RowDefinitions>
                                                 <RowDefinition Height="Auto"/>
@@ -369,25 +369,25 @@
                                             <Border Grid.Row="1" Background="#EE141720" BorderBrush="#3300E5FF" BorderThickness="1" CornerRadius="4" ClipToBounds="True">
                                                 <StackPanel Orientation="Vertical">
                                                     <!-- Subplot 1: Latency -->
-                                                    <Canvas x:Name="canvas_rudder_latency_graph" Height="58" SizeChanged="RudderTelemetryCanvas_SizeChanged" Margin="0" ClipToBounds="True">
+                                                    <Canvas x:Name="canvas_rudder_latency_graph" Height="87" SizeChanged="RudderTelemetryCanvas_SizeChanged" Margin="0" ClipToBounds="True">
                                                         <!-- Subplot Title Tag -->
                                                         <TextBlock Text="LATENCY" Foreground="#5500E5FF" FontSize="8" FontFamily="Arial" FontWeight="Bold" Canvas.Left="5" Canvas.Top="2"/>
 
                                                         <!-- Horizontal Reference Grid Lines (0 - 30ms scale) -->
-                                                        <Line X1="0" Y1="18" X2="624" Y2="18" Stroke="#18FFFFFF" StrokeDashArray="2 2"/>
-                                                        <TextBlock Text="20ms" Foreground="#44FFFFFF" FontSize="7" FontFamily="Consolas" Canvas.Left="4" Canvas.Top="12"/>
+                                                        <Line X1="0" Y1="32" X2="624" Y2="32" Stroke="#18FFFFFF" StrokeDashArray="2 2"/>
+                                                        <TextBlock Text="20ms" Foreground="#44FFFFFF" FontSize="7" FontFamily="Consolas" Canvas.Left="4" Canvas.Top="26"/>
 
-                                                        <Line X1="0" Y1="38" X2="624" Y2="38" Stroke="#18FFFFFF" StrokeDashArray="2 2"/>
-                                                        <TextBlock Text="10ms" Foreground="#44FFFFFF" FontSize="7" FontFamily="Consolas" Canvas.Left="4" Canvas.Top="32"/>
+                                                        <Line X1="0" Y1="57" X2="624" Y2="57" Stroke="#18FFFFFF" StrokeDashArray="2 2"/>
+                                                        <TextBlock Text="10ms" Foreground="#44FFFFFF" FontSize="7" FontFamily="Consolas" Canvas.Left="4" Canvas.Top="51"/>
 
-                                                        <Line X1="0" Y1="51" X2="624" Y2="51" Stroke="#18FFFFFF" StrokeDashArray="2 2"/>
-                                                        <TextBlock Text="5ms" Foreground="#44FFFFFF" FontSize="7" FontFamily="Consolas" Canvas.Left="4" Canvas.Top="45"/>
+                                                        <Line X1="0" Y1="69.5" X2="624" Y2="69.5" Stroke="#18FFFFFF" StrokeDashArray="2 2"/>
+                                                        <TextBlock Text="5ms" Foreground="#44FFFFFF" FontSize="7" FontFamily="Consolas" Canvas.Left="4" Canvas.Top="63.5"/>
 
                                                         <!-- Vertical Time Grid Lines (1s intervals across 5s window) -->
-                                                        <Line X1="125" Y1="0" X2="125" Y2="70" Stroke="#0DFFFFFF" StrokeDashArray="2 2"/>
-                                                        <Line X1="250" Y1="0" X2="250" Y2="70" Stroke="#0DFFFFFF" StrokeDashArray="2 2"/>
-                                                        <Line X1="374" Y1="0" X2="374" Y2="70" Stroke="#0DFFFFFF" StrokeDashArray="2 2"/>
-                                                        <Line X1="499" Y1="0" X2="499" Y2="70" Stroke="#0DFFFFFF" StrokeDashArray="2 2"/>
+                                                        <Line X1="125" Y1="0" X2="125" Y2="90" Stroke="#0DFFFFFF" StrokeDashArray="2 2"/>
+                                                        <Line X1="250" Y1="0" X2="250" Y2="90" Stroke="#0DFFFFFF" StrokeDashArray="2 2"/>
+                                                        <Line X1="374" Y1="0" X2="374" Y2="90" Stroke="#0DFFFFFF" StrokeDashArray="2 2"/>
+                                                        <Line X1="499" Y1="0" X2="499" Y2="90" Stroke="#0DFFFFFF" StrokeDashArray="2 2"/>
 
                                                         <!-- Live Polyline Graph -->
                                                         <Polygon x:Name="poly_rudder_latency_fill" Fill="#1200FFCC"/>
@@ -398,7 +398,7 @@
                                                     <Border Height="1" Background="#2600E5FF"/>
 
                                                     <!-- Subplot 2: Pedals RSSI -->
-                                                    <Canvas x:Name="canvas_rudder_rssi_graph" Height="58" SizeChanged="RudderTelemetryCanvas_SizeChanged" Margin="0" ClipToBounds="True">
+                                                    <Canvas x:Name="canvas_rudder_rssi_graph" Height="87" SizeChanged="RudderTelemetryCanvas_SizeChanged" Margin="0" ClipToBounds="True">
                                                         <!-- Legend & Subplot Title Tag -->
                                                         <StackPanel Orientation="Horizontal" Canvas.Left="5" Canvas.Top="2">
                                                             <TextBlock Text="PEDAL RSSI" Foreground="#55FFFFFF" FontSize="8" FontFamily="Arial" FontWeight="Bold" Margin="0,0,8,0"/>
@@ -411,20 +411,20 @@
                                                         </StackPanel>
 
                                                         <!-- Horizontal Reference Grid Lines (-30 to -100 dBm scale) -->
-                                                        <Line X1="0" Y1="17" X2="624" Y2="17" Stroke="#18FFFFFF" StrokeDashArray="2 2"/>
-                                                        <TextBlock Text="-40dBm" Foreground="#44FFFFFF" FontSize="7" FontFamily="Consolas" Canvas.Left="4" Canvas.Top="11"/>
+                                                        <Line X1="0" Y1="17.7" X2="624" Y2="17.7" Stroke="#18FFFFFF" StrokeDashArray="2 2"/>
+                                                        <TextBlock Text="-40dBm" Foreground="#44FFFFFF" FontSize="7" FontFamily="Consolas" Canvas.Left="4" Canvas.Top="11.7"/>
 
-                                                        <Line X1="0" Y1="37" X2="624" Y2="37" Stroke="#18FFFFFF" StrokeDashArray="2 2"/>
-                                                        <TextBlock Text="-65dBm" Foreground="#44FFFFFF" FontSize="7" FontFamily="Consolas" Canvas.Left="4" Canvas.Top="31"/>
+                                                        <Line X1="0" Y1="44.5" X2="624" Y2="44.5" Stroke="#18FFFFFF" StrokeDashArray="2 2"/>
+                                                        <TextBlock Text="-65dBm" Foreground="#44FFFFFF" FontSize="7" FontFamily="Consolas" Canvas.Left="4" Canvas.Top="38.5"/>
 
-                                                        <Line X1="0" Y1="53" X2="624" Y2="53" Stroke="#18FFFFFF" StrokeDashArray="2 2"/>
-                                                        <TextBlock Text="-85dBm" Foreground="#44FFFFFF" FontSize="7" FontFamily="Consolas" Canvas.Left="4" Canvas.Top="47"/>
+                                                        <Line X1="0" Y1="65.9" X2="624" Y2="65.9" Stroke="#18FFFFFF" StrokeDashArray="2 2"/>
+                                                        <TextBlock Text="-85dBm" Foreground="#44FFFFFF" FontSize="7" FontFamily="Consolas" Canvas.Left="4" Canvas.Top="59.9"/>
 
                                                         <!-- Vertical Time Grid Lines -->
-                                                        <Line X1="125" Y1="0" X2="125" Y2="70" Stroke="#0DFFFFFF" StrokeDashArray="2 2"/>
-                                                        <Line X1="250" Y1="0" X2="250" Y2="70" Stroke="#0DFFFFFF" StrokeDashArray="2 2"/>
-                                                        <Line X1="374" Y1="0" X2="374" Y2="70" Stroke="#0DFFFFFF" StrokeDashArray="2 2"/>
-                                                        <Line X1="499" Y1="0" X2="499" Y2="70" Stroke="#0DFFFFFF" StrokeDashArray="2 2"/>
+                                                        <Line X1="125" Y1="0" X2="125" Y2="90" Stroke="#0DFFFFFF" StrokeDashArray="2 2"/>
+                                                        <Line X1="250" Y1="0" X2="250" Y2="90" Stroke="#0DFFFFFF" StrokeDashArray="2 2"/>
+                                                        <Line X1="374" Y1="0" X2="374" Y2="90" Stroke="#0DFFFFFF" StrokeDashArray="2 2"/>
+                                                        <Line X1="499" Y1="0" X2="499" Y2="90" Stroke="#0DFFFFFF" StrokeDashArray="2 2"/>
 
                                                         <!-- Live RSSI Traces: Red=Clutch, Green=Brake, Blue=Throttle -->
                                                         <Polyline x:Name="poly_rssi_clutch" Stroke="{StaticResource ClutchBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"/>
@@ -462,7 +462,7 @@
                                     </Border>
 
                                     <!-- 2.4 GHz Wi-Fi Frequency & Channel Optimizer Card -->
-                                    <Border Style="{StaticResource Card}" Padding="0" Height="102" Width="{lay:Layout TileWidth}" Margin="{StaticResource LayoutTileGapAbove}" HorizontalAlignment="Left" VerticalAlignment="Top">
+                                    <Border Style="{StaticResource Card}" Padding="0" Height="117" Width="{lay:Layout TileWidth}" Margin="{StaticResource LayoutTileGapAbove}" HorizontalAlignment="Left" VerticalAlignment="Top">
                                         <Grid Margin="8,5,8,5">
                                             <Grid.RowDefinitions>
                                                 <RowDefinition Height="Auto"/>
@@ -493,7 +493,7 @@
                                             </DockPanel>
 
                                             <!-- Row 1: 13-Channel Spectrum Heatmap (channels 1-13) -->
-                                            <Border Grid.Row="1" Background="#EE141720" BorderBrush="#22FFFFFF" BorderThickness="1" CornerRadius="4" Padding="4,3" Margin="0,1,0,3" Height="47">
+                                            <Border Grid.Row="1" Background="#EE141720" BorderBrush="#22FFFFFF" BorderThickness="1" CornerRadius="4" Padding="4,3" Margin="0,1,0,3" Height="62">
                                                 <ItemsControl x:Name="ic_wifi_channel_bars">
                                                     <ItemsControl.ItemsPanel>
                                                         <ItemsPanelTemplate>
@@ -599,14 +599,6 @@
                                             </TabItem.Header>
                                             <localFunction:SystemSetting_Shortcut x:Name="SystemShortcut_Tab" />
                                         </TabItem>
-                                        <TabItem Width="162" Height="30" Padding="0,0,0,0" >
-                                            <TabItem.Header>
-                                                <Border  Width="162" Height="30" Margin="0,0,0,0" >
-                                                    <Label Content="License"  FontFamily="Arial Black" FontSize="10" Height="30" Width="162" Padding="0,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" UseLayoutRounding="True"  />
-                                                </Border>
-                                            </TabItem.Header>
-                                            <localFunction:SystemSetting_License x:Name="SystemLicense_Tab"/>
-                                        </TabItem>
 
                                     </TabControl>
 
@@ -650,6 +642,8 @@
                         <Hyperlink NavigateUri="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/issues" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}">🐞 Report an issue</Hyperlink>
                         <Run Text="   ·   "/>
                         <Hyperlink NavigateUri="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal#-support-the-team" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}">☕ Support the team</Hyperlink>
+                        <Run Text="   ·   "/>
+                        <Hyperlink Click="LicenseLink_Click" Foreground="{DynamicResource AccentColorBrush}">📄 License</Hyperlink>
                     </TextBlock>
                 </ScrollViewer>
             </Border>
