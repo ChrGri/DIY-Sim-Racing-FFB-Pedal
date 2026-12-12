@@ -334,7 +334,7 @@
                                     </TabControl>
 
                                     <!-- Wireless Sync Latency & Stability Monitor with RSSI Subplot -->
-                                    <Border Style="{StaticResource Card}" Padding="0" Height="233" Width="{lay:Layout TileWidth}" Margin="{StaticResource LayoutTileGapAbove}" HorizontalAlignment="Left" VerticalAlignment="Top">
+                                    <Border Style="{StaticResource Card}" Padding="0" Height="258" Width="{lay:Layout TileWidth}" Margin="{StaticResource LayoutTileGapAbove}" HorizontalAlignment="Left" VerticalAlignment="Top">
                                         <Grid Margin="8,4,8,4">
                                             <Grid.RowDefinitions>
                                                 <RowDefinition Height="Auto"/>
@@ -365,8 +365,9 @@
                                                 </StackPanel>
                                             </DockPanel>
 
-                                            <!-- Dual Subplot Frame -->
-                                            <Border Grid.Row="1" Background="#EE141720" BorderBrush="#3300E5FF" BorderThickness="1" CornerRadius="4" ClipToBounds="True">
+                                            <!-- Two separate graphs: latency and RSSI, each with its own time axis -->
+                                            <StackPanel Grid.Row="1" Orientation="Vertical">
+                                            <Border Background="#EE141720" BorderBrush="#3300E5FF" BorderThickness="1" CornerRadius="4" ClipToBounds="True">
                                                 <StackPanel Orientation="Vertical">
                                                     <!-- Subplot 1: Latency -->
                                                     <Canvas x:Name="canvas_rudder_latency_graph" Height="87" SizeChanged="RudderTelemetryCanvas_SizeChanged" Margin="0" ClipToBounds="True">
@@ -394,8 +395,34 @@
                                                         <Polyline x:Name="poly_rudder_latency_trace" Stroke="{DynamicResource SoftBlueBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"/>
                                                     </Canvas>
 
-                                                    <!-- Divider between subplots -->
-                                                    <Border Height="1" Background="#2600E5FF"/>
+                                                    <!-- Divider before X-Axis -->
+                                                    <Border Height="1" Background="#22FFFFFF"/>
+
+                                                    <!-- Subplot 3 / Bottom X-Axis (Ticks & Label "plot age cycle") -->
+                                                    <Canvas Height="20" SizeChanged="RudderTelemetryCanvas_SizeChanged" Margin="0" ClipToBounds="True">
+                                                        <!-- Tick Marks (3px tick height) -->
+                                                        <Line X1="0" Y1="0" X2="0" Y2="3" Stroke="#55FFFFFF"/>
+                                                        <Line X1="125" Y1="0" X2="125" Y2="3" Stroke="#55FFFFFF"/>
+                                                        <Line X1="250" Y1="0" X2="250" Y2="3" Stroke="#55FFFFFF"/>
+                                                        <Line X1="374" Y1="0" X2="374" Y2="3" Stroke="#55FFFFFF"/>
+                                                        <Line X1="499" Y1="0" X2="499" Y2="3" Stroke="#55FFFFFF"/>
+                                                        <Line X1="623" Y1="0" X2="623" Y2="3" Stroke="#55FFFFFF"/>
+
+                                                        <!-- Tick Labels -->
+                                                        <TextBlock Text="-5s" Foreground="#77FFFFFF" FontSize="7" FontFamily="Consolas" Canvas.Left="2" Canvas.Top="2"/>
+                                                        <TextBlock Text="-4s" Foreground="#77FFFFFF" FontSize="7.5" FontFamily="Consolas" Canvas.Left="115" Canvas.Top="2"/>
+                                                        <TextBlock Text="-3s" Foreground="#77FFFFFF" FontSize="7.5" FontFamily="Consolas" Canvas.Left="240" Canvas.Top="2"/>
+                                                        <TextBlock Text="-2s" Foreground="#77FFFFFF" FontSize="7.5" FontFamily="Consolas" Canvas.Left="365" Canvas.Top="2"/>
+                                                        <TextBlock Text="-1s" Foreground="#77FFFFFF" FontSize="7.5" FontFamily="Consolas" Canvas.Left="490" Canvas.Top="2"/>
+                                                        <TextBlock Text="0s (now)" Foreground="#77FFFFFF" FontSize="7.5" FontFamily="Consolas" Canvas.Left="571" Canvas.Top="2"/>
+
+                                                        <!-- Axis Title -->
+                                                        <TextBlock Text="plot age cycle" Foreground="#55FFFFFF" FontSize="7" FontFamily="Arial" FontStyle="Italic" Canvas.Left="269" Canvas.Top="9"/>
+                                                    </Canvas>
+                                                    </StackPanel>
+                                                </Border>
+                                            <Border Margin="0,6,0,0" Background="#EE141720" BorderBrush="#3300E5FF" BorderThickness="1" CornerRadius="4" ClipToBounds="True">
+                                                <StackPanel Orientation="Vertical">
 
                                                     <!-- Subplot 2: Pedals RSSI -->
                                                     <Canvas x:Name="canvas_rudder_rssi_graph" Height="87" SizeChanged="RudderTelemetryCanvas_SizeChanged" Margin="0" ClipToBounds="True">
@@ -456,8 +483,9 @@
                                                         <!-- Axis Title -->
                                                         <TextBlock Text="plot age cycle" Foreground="#55FFFFFF" FontSize="7" FontFamily="Arial" FontStyle="Italic" Canvas.Left="269" Canvas.Top="9"/>
                                                     </Canvas>
-                                                </StackPanel>
-                                            </Border>
+                                                    </StackPanel>
+                                                </Border>
+                                            </StackPanel>
                                         </Grid>
                                     </Border>
 
