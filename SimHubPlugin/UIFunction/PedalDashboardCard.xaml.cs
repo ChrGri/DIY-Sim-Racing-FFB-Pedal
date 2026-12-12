@@ -233,7 +233,6 @@ namespace DiyFfbPedal.UIFunction
                     }
                     TglAutoConnect.IsChecked = settings.auto_connect_flag != null && settings.auto_connect_flag.Length > i && settings.auto_connect_flag[i] != 0;
                     TglWireless.IsChecked = settings.Pedal_ESPNow_Sync_flag != null && settings.Pedal_ESPNow_Sync_flag.Length > i && settings.Pedal_ESPNow_Sync_flag[i];
-                    TglHardwareLock.IsChecked = settings.HardwareLocked != null && settings.HardwareLocked.Length > i && settings.HardwareLocked[i];
                 }
                 if (calc?.dumpPedalToResponseFile != null && calc.dumpPedalToResponseFile.Length > i)
                 {
@@ -445,22 +444,6 @@ namespace DiyFfbPedal.UIFunction
             if (_isUpdating || _plugin == null) return;
             _plugin.Settings.Pedal_ESPNow_Sync_flag[PedalIndex] = TglWireless.IsChecked == true;
             _plugin.SavePluginSettings();
-        }
-
-        private unsafe void TglHardwareLock_Changed(object sender, RoutedEventArgs e)
-        {
-            if (_isUpdating || _plugin?.Settings?.HardwareLocked == null || _parent == null) return;
-            bool locked = TglHardwareLock.IsChecked == true;
-            _plugin.Settings.HardwareLocked[PedalIndex] = locked;
-            if (locked)
-            {
-                _plugin.HardwareGuard?.Capture(PedalIndex, _parent.dap_config_st[PedalIndex]);
-            }
-            _plugin.SavePluginSettings();
-            if (_parent.indexOfSelectedPedal_u == (uint)PedalIndex)
-            {
-                _parent.UpdatePedalStepStatus();
-            }
         }
 
         private void TglTrace_Changed(object sender, RoutedEventArgs e)

@@ -176,12 +176,6 @@
                                                Checked="TglWireless_Changed" Unchecked="TglWireless_Changed"/>
                     </Grid>
                     <Grid Margin="0,1">
-                        <TextBlock Text="Lock pedal hardware" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
-                        <styles:SHToggleButton x:Name="TglHardwareLock" HorizontalAlignment="Right" Width="34" Height="14"
-                                               Checked="TglHardwareLock_Changed" Unchecked="TglHardwareLock_Changed"
-                                               ToolTip="Lock hardware values for this pedal so they cannot be changed by accident"/>
-                    </Grid>
-                    <Grid Margin="0,1">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="Record pedal trace " FontSize="10.5" Foreground="#CBD5E1" FontFamily="Segoe UI, Arial"/>
                             <TextBlock FontSize="10" VerticalAlignment="Center">
@@ -207,8 +201,7 @@
                             Content="✕" Width="20" Height="20" Padding="0" FontSize="10" HorizontalAlignment="Right"
                             Click="BtnRemovePedal_Click" ToolTip="Remove this pedal"/>
                 </Grid>
-                <Viewbox Grid.Row="1" Stretch="Uniform" VerticalAlignment="Center" HorizontalAlignment="Center">
-                    <UniformGrid Columns="2" Rows="3">
+                                    <UniformGrid Grid.Row="1" Columns="3" Rows="2" VerticalAlignment="Center" HorizontalAlignment="Center">
                         <Button Style="{StaticResource WebToolButton}" Click="BtnRestart_Click" ToolTip="Restart Pedal">
                             <StackPanel>
                                 <Image Width="30" Height="30" Source="{StaticResource Restart}" />
@@ -246,7 +239,6 @@
                             </StackPanel>
                         </Button>
                     </UniformGrid>
-                </Viewbox>
             </Grid>
         </Grid>
     </Border>

@@ -143,7 +143,7 @@
                         <Border Width="180" Height="40">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <Image Width="26" Height="26" Source="{StaticResource Home}" />
-                                <Label Content="{SLoc DIYFFBPedalPlugin_TextPedals, 'PEDAL'}" FontFamily="Arial Black" FontSize="22" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                <Label Content="HOME" FontFamily="Arial Black" FontSize="22" VerticalAlignment="Center" HorizontalAlignment="Center"/>
                             </StackPanel>
                         </Border>
                     </TabItem.Header>
@@ -164,7 +164,7 @@
                         <Border  Width="180" Height="40" Margin="0,0,0,0" >
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <Image Width="26" Height="26" Source="{StaticResource plane}" />
-                                <Label Content="{SLoc DIYFFBPedalPlugin_TextRudder, 'RUDDER'}"  FontFamily="Arial Black" FontSize="26" Height="40" Width="126" Padding="0,0,0,0" VerticalAlignment="Top" HorizontalAlignment="Center" RenderTransformOrigin="0,0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"  />
+                                <Label Content="{SLoc DIYFFBPedalPlugin_TextRudder, 'RUDDER'}"  FontFamily="Arial Black" FontSize="22" Height="40" Width="126" Padding="0,0,0,0" VerticalAlignment="Top" HorizontalAlignment="Center" RenderTransformOrigin="0,0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"  />
                             </StackPanel>
                         </Border>
                     </TabItem.Header>
@@ -533,7 +533,7 @@
                         <Border  Width="180" Height="40" Margin="0,0,0,0" >
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <Image Width="26" Height="26" Source="{StaticResource Settings}" />
-                                <Label Content="{SLoc DIYFFBPedalPlugin_TextSystem, 'SYSTEM'}"  FontFamily="Arial Black" FontSize="26" Height="40" Width="126" Padding="0,0,0,0" RenderTransformOrigin="0,0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"  />
+                                <Label Content="{SLoc DIYFFBPedalPlugin_TextSystem, 'SYSTEM'}"  FontFamily="Arial Black" FontSize="22" Height="40" Width="126" Padding="0,0,0,0" RenderTransformOrigin="0,0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"  />
                             </StackPanel>
                         </Border>
                     </TabItem.Header>
@@ -621,7 +621,7 @@
                         <Border Width="180" Height="40" Margin="0,0,0,0">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <Image Width="26" Height="26" Source="{StaticResource Chart}" />
-                                <Label Content="LIVE PLOT" FontFamily="Arial Black" FontSize="26" Height="40" Padding="0,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Center" RenderTransformOrigin="0,0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
+                                <Label Content="LIVE PLOT" FontFamily="Arial Black" FontSize="22" Height="40" Padding="6,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Center" RenderTransformOrigin="0,0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
                             </StackPanel>
                         </Border>
                     </TabItem.Header>
