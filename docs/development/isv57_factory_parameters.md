@@ -38,8 +38,10 @@ is not documented ("reserved").
 
 ## Consequence in the plugin
 
-"Reset to recommended" and "Import" in the Servo Register Editor do not write the motor
-registers Pr7.02-Pr7.18 and Pr0.22, Pr5.14, Pr5.15, Pr5.37; the servo keeps its own values.
+The servo register editor treats Pr7.02-Pr7.18 and Pr0.21, Pr0.22, Pr5.14, Pr5.15, Pr5.37
+as set by the servo itself: they are shown greyed out ("set by servo"), can't be edited and
+are never written (Reset to recommended, Import, Flash to servo); the servo keeps its own
+values. Pr0.21, Pr0.22, Pr5.15 and Pr7.18 read differently on every servo.
 If the servo reports another motor than 130 W (Pr7.14), the editor warns before writing the
 gains, which were tuned on a 130 W motor.
 

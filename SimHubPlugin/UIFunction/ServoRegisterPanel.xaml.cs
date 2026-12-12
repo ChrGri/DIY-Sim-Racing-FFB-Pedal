@@ -384,6 +384,7 @@ namespace DiyFfbPedal.UIFunction
                 {
                     Index = idx++,
                     Address = def.addr,
+                    IsServoOwned = IsMotorSpecific(def.addr),
                     Name = def.name,
                     RecommendedValue = recommended,
                 });
@@ -601,6 +602,8 @@ namespace DiyFfbPedal.UIFunction
             ServoWriteBatch currentBatch = new ServoWriteBatch();
             foreach (var entry in ServoRegisters)
             {
+                // set by the servo itself: never written back (also not with Flash to servo)
+                if (entry.IsServoOwned) continue;
                 if (entry.LiveValue.HasValue)
                 {
                     if (DapAttrHelper.TryParseServoAddress(entry.Address, out ushort addr))
@@ -692,7 +695,7 @@ namespace DiyFfbPedal.UIFunction
         // (ISV57T-90/130/180) differ exactly in these registers.
         private static readonly HashSet<string> s_motorSpecificRegisters = new HashSet<string>(
             Enumerable.Range(2, 17).Select(n => "Pr7." + n.ToString("00"))
-                      .Concat(new[] { "Pr0.22", "Pr5.14", "Pr5.15", "Pr5.37" }));
+                      .Concat(new[] { "Pr0.21", "Pr0.22", "Pr5.14", "Pr5.15", "Pr5.37" }));
 
         // motor power the recommended set was tuned for (Pr7.14)
         private const int RecommendedSetMotorPower_W = 130;
@@ -992,6 +995,16 @@ namespace DiyFfbPedal.UIFunction
         // ---------------------------------------------------------------
         // DataGrid cell-edit handler
         // ---------------------------------------------------------------
+        // registers set by the servo itself can't be edited
+        private void ServoRegisterGrid_BeginningEdit(object sender, DataGridBeginningEditEventArgs e)
+        {
+            if (e.Row.Item is ServoRegisterEntry entry && entry.IsServoOwned)
+            {
+                e.Cancel = true;
+                TxtStatus.Text = $"{entry.Address} is set by the servo itself and is not written by the plugin.";
+            }
+        }
+
         private void ServoRegisterGrid_CellEditEnding(object sender, DataGridCellEditEndingEventArgs e)
         {
             if (e.EditAction != DataGridEditAction.Commit) return;

@@ -23,7 +23,7 @@ typedef struct {
 // docs/development/servoLoops.md
 //
 // Motor registers: this set was read from a 130 W servo. Pr7.02-Pr7.18 (motor model,
-// currents, R/L/back EMF, inertia, encoder) and the calibration-like Pr0.22, Pr5.14,
+// currents, R/L/back EMF, inertia, encoder) and the calibration-like Pr0.21, Pr0.22, Pr5.14,
 // Pr5.15, Pr5.37 differ between the 90/130/180 W factory files and are never written by
 // the plugin (Reset to recommended, import). See docs/development/isv57_factory_parameters.md
 #define ISV57_NMB_OF_REGISTERS 305

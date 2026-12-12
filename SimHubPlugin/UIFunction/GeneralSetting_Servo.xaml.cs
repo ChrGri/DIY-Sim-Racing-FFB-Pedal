@@ -23,6 +23,13 @@ namespace DiyFfbPedal.UIFunction
         /// <summary>Human-readable register name shown as tooltip and in the Name column.</summary>
         public string Name { get; set; }
 
+        /// <summary>
+        /// Register that belongs to the motor or is set by the servo itself (motor model,
+        /// encoder/angle compensation, calibration values). Shown greyed out, read-only,
+        /// never written by the plugin.
+        /// </summary>
+        public bool IsServoOwned { get; set; }
+
         private int _recommendedValue;
         /// <summary>Recommended value of the selected parameter set (silent or smooth).</summary>
         public int RecommendedValue
@@ -32,6 +39,7 @@ namespace DiyFfbPedal.UIFunction
             {
                 _recommendedValue = value;
                 Notify(nameof(RecommendedValue));
+                Notify(nameof(RecommendedDisplay));
                 Notify(nameof(LiveValueColor));
             }
         }
@@ -54,6 +62,9 @@ namespace DiyFfbPedal.UIFunction
             }
         }
 
+        /// <summary>Display string for the recommended column.</summary>
+        public string RecommendedDisplay => IsServoOwned ? "set by servo" : RecommendedValue.ToString();
+
         /// <summary>Display string for the live value column.</summary>
         public string LiveValueDisplay => _liveValue.HasValue ? _liveValue.Value.ToString() : "-";
 
@@ -66,6 +77,7 @@ namespace DiyFfbPedal.UIFunction
         {
             get
             {
+                if (IsServoOwned) return "#FF808080";
                 if (!_liveValue.HasValue) return "#FFDADADA";
                 return _liveValue.Value == RecommendedValue ? "#FF4CAF50" : "#FFE53935";
             }

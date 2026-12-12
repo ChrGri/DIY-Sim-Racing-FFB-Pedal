@@ -37,6 +37,11 @@
                     <Trigger Property="IsSelected" Value="True">
                         <Setter Property="Background" Value="#FF2D5A8E"/>
                     </Trigger>
+                    <!-- registers set by the servo itself: greyed out, read-only -->
+                    <DataTrigger Binding="{Binding IsServoOwned}" Value="True">
+                        <Setter Property="Opacity" Value="0.45"/>
+                        <Setter Property="ToolTip" Value="Set by the servo itself (motor model, encoder, calibration). Not written by the plugin."/>
+                    </DataTrigger>
                 </Style.Triggers>
             </Style>
 
@@ -205,7 +210,8 @@
                       ScrollViewer.CanContentScroll="True"
                       ScrollViewer.VerticalScrollBarVisibility="Auto"
                       ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                      CellEditEnding="ServoRegisterGrid_CellEditEnding">
+                      CellEditEnding="ServoRegisterGrid_CellEditEnding"
+                      BeginningEdit="ServoRegisterGrid_BeginningEdit">
 
                 <DataGrid.Columns>
                     <!-- Address -->
@@ -264,7 +270,7 @@
                                             SortMemberPath="RecommendedValue">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
-                                <TextBlock Text="{Binding RecommendedValue}"
+                                <TextBlock Text="{Binding RecommendedDisplay}"
                                            Foreground="#FF888888"
                                            VerticalAlignment="Center"
                                            Padding="4,2"/>
