@@ -644,9 +644,22 @@ void espNowCommunicationTxTask( void * pvParameters )
             #endif
             wirelessComm.sendActionToPedal(i, action);
             sentThisCycle = true;
-            if (i == PEDAL_ID_BRAKE &&
-                dap_actions_st[i].payloadPedalAction_st.rudderAction_u8 != 0 &&
-                dap_actions_st[i].payloadPedalAction_st.systemAction_u8 == 0) {
+            uint8_t rudderAct = dap_actions_st[i].payloadPedalAction_st.rudderAction_u8;
+            uint8_t rudderLeft = PEDAL_ID_UNKNOWN, rudderRight = PEDAL_ID_UNKNOWN;
+            bool rudderEnable = rudderActionPedalPair(rudderAct, &rudderLeft, &rudderRight);
+            if (rudderEnable && (rudderLeft != g_rudderLeftPedal_u8 || rudderRight != g_rudderRightPedal_u8)) {
+              // status/axis source follows the selected pair; drop the stale
+              // status of the old right pedal until the new one reports
+              g_rudderLeftPedal_u8 = rudderLeft;
+              g_rudderRightPedal_u8 = rudderRight;
+              g_pedalStatus_u8 = 0;
+              Serial.printf("[L]Rudder pedal pair: left=%u right=%u\n", rudderLeft, rudderRight);
+            }
+            // refresh the sibling MAC table once per rudder action (sent to
+            // both pedals of the pair, so only react to the left one)
+            if (rudderAct != 0 &&
+                dap_actions_st[i].payloadPedalAction_st.systemAction_u8 == 0 &&
+                (rudderEnable ? (i == rudderLeft) : (i == PEDAL_ID_BRAKE))) {
               syncPairingTableToPedals();
             }
             if (isConfigRequest) {
@@ -1906,16 +1919,32 @@ void joystickUpdateTask( void * pvParameters )
             // outward clamps flat near center and ramps from there, with no
             // discontinuity. A second, independent, hardcoded deadzone here
             // was both redundant and (as shipped) buggy - see git history.
-            uint16_t rudderValue = wirelessComm.isPedalWirelessSyncEnabled(2) ? g_pedalThrottleValue_u16 : JOYSTICK_CENTER;
+            uint16_t rudderValue = JOYSTICK_CENTER;
+            if (g_rudderRightPedal_u8 < 3 && wirelessComm.isPedalWirelessSyncEnabled(g_rudderRightPedal_u8))
+            {
+              rudderValue = getPedalJoystickValue(g_rudderRightPedal_u8);
+            }
             SetControllerOutputValueRudder(rudderValue);
             SetControllerOutputValueRudder_brake(JOYSTICK_MIN_VALUE, JOYSTICK_MIN_VALUE);
           }
           if (g_pedalStatus_u8 == 2)
           {
-            uint16_t leftBrakeVal = (dap_bridge_state_st.payloadBridgeState_st.pedalAvailability_au8[0] == 1 && wirelessComm.isPedalWirelessSyncEnabled(0))
-                                      ? g_pedalClutchValue_u16
-                                      : (wirelessComm.isPedalWirelessSyncEnabled(1) ? g_pedalBrakeValue_u16 : JOYSTICK_MIN_VALUE);
-            uint16_t rightBrakeVal = wirelessComm.isPedalWirelessSyncEnabled(2) ? g_pedalThrottleValue_u16 : JOYSTICK_MIN_VALUE;
+            uint16_t leftBrakeVal = JOYSTICK_MIN_VALUE;
+            if (g_rudderLeftPedal_u8 < 3)
+            {
+              if (wirelessComm.isPedalWirelessSyncEnabled(g_rudderLeftPedal_u8))
+                leftBrakeVal = getPedalJoystickValue(g_rudderLeftPedal_u8);
+            }
+            else
+            {
+              // legacy auto pairing: clutch if available, else brake
+              leftBrakeVal = (dap_bridge_state_st.payloadBridgeState_st.pedalAvailability_au8[0] == 1 && wirelessComm.isPedalWirelessSyncEnabled(0))
+                               ? g_pedalClutchValue_u16
+                               : (wirelessComm.isPedalWirelessSyncEnabled(1) ? g_pedalBrakeValue_u16 : JOYSTICK_MIN_VALUE);
+            }
+            uint16_t rightBrakeVal = (g_rudderRightPedal_u8 < 3 && wirelessComm.isPedalWirelessSyncEnabled(g_rudderRightPedal_u8))
+                                       ? getPedalJoystickValue(g_rudderRightPedal_u8)
+                                       : JOYSTICK_MIN_VALUE;
 
             // In Toe Brake mode, the pedals act purely as independent wheel brakes:
             // Rudder yaw (Rz-axis) remains neutral (centered) with zero connection between pedals

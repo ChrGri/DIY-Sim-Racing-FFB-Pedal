@@ -60,7 +60,7 @@ namespace DiyFfbPedal.UIFunction
 
                 bool wirelessConnected = (_plugin.ESPsync_serialPort != null && _plugin.ESPsync_serialPort.IsOpen) ||
                                          (_plugin.BridgeHidService != null && _plugin.BridgeHidService.IsConnected);
-                bool twoOrThreeWirelessPedals = _parent.IsRudderPedalPairAvailable;
+                bool twoOrThreeWirelessPedals = _parent.IsAnyRudderPedalPairAvailable;
                 BtnRudder.IsEnabled = wirelessConnected && twoOrThreeWirelessPedals;
             }
             finally

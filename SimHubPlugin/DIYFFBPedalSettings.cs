@@ -95,6 +95,9 @@ namespace DiyFfbPedal
         public byte rudderRPMMinFrequency = 15;
         // Rudder Mode: 0 = Airplane, 1 = Helicopter, 2 = Airplane with Toe Brake (Differential Braking)
         public uint rudderMode { get; set; } = 0;
+        // Rudder pedal pair: 0 = Auto (clutch+throttle, else brake+throttle, else clutch+brake),
+        // 1 = Clutch + Throttle, 2 = Brake + Throttle, 3 = Clutch + Brake
+        public uint rudderPedalPair { get; set; } = 0;
         public string[] DefaultConfig = new string[3] { string.Empty, string.Empty, string.Empty };
         public bool profileAutoChange = false;
         public string[] ProfileShortcut { get; set; } = new string[6] { string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty };

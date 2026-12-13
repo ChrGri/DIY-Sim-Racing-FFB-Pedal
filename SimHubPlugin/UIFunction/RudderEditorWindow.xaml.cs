@@ -39,6 +39,7 @@ namespace DiyFfbPedal.UIFunction
 
         private void btn_RudderDocs_Click(object sender, RoutedEventArgs e) => _owner?.btn_RudderDocs_Click(sender, e);
         private void RudderMode_SelectionChanged(object sender, SelectionChangedEventArgs e) => _owner?.RudderMode_SelectionChanged(sender, e);
+        private void RudderPedalPair_SelectionChanged(object sender, SelectionChangedEventArgs e) => _owner?.RudderPedalPair_SelectionChanged(sender, e);
         private void btn_rudder_initialize_Click(object sender, RoutedEventArgs e) => _owner?.btn_rudder_initialize_Click(sender, e);
         private void btn_rudder_brake_Click(object sender, RoutedEventArgs e) => _owner?.btn_rudder_brake_Click(sender, e);
         private void Tab_SettingsChanged(object sender, DIYFFBPedalSettings e) => _owner?.Tab_SettingsChanged(sender, e);

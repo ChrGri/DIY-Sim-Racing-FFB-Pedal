@@ -202,6 +202,14 @@ namespace DiyFfbPedal
             //Rudder UI initialized
             if (Plugin != null)
             {
+                if (combo_rudderPedalPair != null && Plugin.Settings != null)
+                {
+                    int pairIdx = (int)Math.Min(3u, Plugin.Settings.rudderPedalPair);
+                    if (combo_rudderPedalPair.SelectedIndex != pairIdx)
+                        combo_rudderPedalPair.SelectedIndex = pairIdx;
+                    // pair is fixed while a rudder session runs
+                    combo_rudderPedalPair.IsEnabled = !Plugin._calculations.Rudder_status;
+                }
                 if (Plugin._calculations.Rudder_status)
                 {
                     btn_rudder_initialize.Content = "Disable";

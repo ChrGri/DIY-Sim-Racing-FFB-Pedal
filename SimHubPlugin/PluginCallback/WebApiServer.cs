@@ -874,7 +874,7 @@ namespace DiyFfbPedal
             bool wirelessBridgeOpen = (_plugin.ESPsync_serialPort != null && _plugin.ESPsync_serialPort.IsOpen) ||
                                       (_plugin.BridgeHidService != null && _plugin.BridgeHidService.IsConnected);
             bool rudderAvailable = wirelessBridgeOpen && wpf != null &&
-                wpf.IsRudderPedalPairAvailable;
+                wpf.IsAnyRudderPedalPairAvailable;
 
             return new
             {

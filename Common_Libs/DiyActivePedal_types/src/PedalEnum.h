@@ -1,4 +1,5 @@
 #pragma once
+#include <stdint.h>
 typedef enum PedalStatus
 {
   PEDAL_STATUS_NORMAL,
@@ -44,10 +45,48 @@ enum class RudderAction
   RUDDER_CLEAR_RUDDER_STATUS,
   RUDDER_THROTTLE_AND_CLUTCH,
   HELIRUDDER_THROTTLE_AND_BRAKE,
-  HELIRUDDER_THROTTLE_AND_CLUTCH
+  HELIRUDDER_THROTTLE_AND_CLUTCH,
+  RUDDER_BRAKE_AND_CLUTCH,
+  HELIRUDDER_BRAKE_AND_CLUTCH
 };
 
 using RudderAction_t = RudderAction;
+
+// Pedal pair of a rudder action. The left rudder pedal is always the one with
+// the lower pedal id (clutch < brake < throttle), the right one the higher id.
+// Returns false for actions that do not enable rudder (NONE, CLEAR).
+static inline bool rudderActionPedalPair(uint8_t rudderAct, uint8_t *leftPedal,
+                                         uint8_t *rightPedal) {
+  uint8_t l, r;
+  switch ((RudderAction)rudderAct) {
+  case RudderAction::RUDDER_THROTTLE_AND_BRAKE:
+  case RudderAction::HELIRUDDER_THROTTLE_AND_BRAKE:
+    l = PEDAL_ID_BRAKE; r = PEDAL_ID_THROTTLE; break;
+  case RudderAction::RUDDER_THROTTLE_AND_CLUTCH:
+  case RudderAction::HELIRUDDER_THROTTLE_AND_CLUTCH:
+    l = PEDAL_ID_CLUTCH; r = PEDAL_ID_THROTTLE; break;
+  case RudderAction::RUDDER_BRAKE_AND_CLUTCH:
+  case RudderAction::HELIRUDDER_BRAKE_AND_CLUTCH:
+    l = PEDAL_ID_CLUTCH; r = PEDAL_ID_BRAKE; break;
+  default:
+    return false;
+  }
+  if (leftPedal) *leftPedal = l;
+  if (rightPedal) *rightPedal = r;
+  return true;
+}
+
+static inline bool isAirplaneRudderAction(uint8_t rudderAct) {
+  return rudderAct == (uint8_t)RudderAction::RUDDER_THROTTLE_AND_BRAKE ||
+         rudderAct == (uint8_t)RudderAction::RUDDER_THROTTLE_AND_CLUTCH ||
+         rudderAct == (uint8_t)RudderAction::RUDDER_BRAKE_AND_CLUTCH;
+}
+
+static inline bool isHelicopterRudderAction(uint8_t rudderAct) {
+  return rudderAct == (uint8_t)RudderAction::HELIRUDDER_THROTTLE_AND_BRAKE ||
+         rudderAct == (uint8_t)RudderAction::HELIRUDDER_THROTTLE_AND_CLUTCH ||
+         rudderAct == (uint8_t)RudderAction::HELIRUDDER_BRAKE_AND_CLUTCH;
+}
 
 typedef enum BridgeAction
 {

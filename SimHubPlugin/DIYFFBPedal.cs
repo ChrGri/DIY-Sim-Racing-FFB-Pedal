@@ -87,6 +87,42 @@ namespace DiyFfbPedal
         public string Simhub_version = "";
         public bool Version_Check_Simhub_MSFS = false;
         public byte[] Rudder_Pedal_idx = new byte[2] { 1, 2 };
+
+        /// <summary>
+        /// Resolves the rudder pedal pair (left = lower pedal id, right = higher id) from the
+        /// rudderPedalPair setting and the connected pedals (index 0 clutch, 1 brake, 2 throttle).
+        /// Returns false if the chosen pair is not connected.
+        /// </summary>
+        public static bool ResolveRudderPedalPair(uint pairSetting, bool[] connected, out byte left, out byte right)
+        {
+            left = 1; right = 2;
+            bool c = connected != null && connected.Length > 0 && connected[0];
+            bool b = connected != null && connected.Length > 1 && connected[1];
+            bool t = connected != null && connected.Length > 2 && connected[2];
+            switch (pairSetting)
+            {
+                case 1: left = 0; right = 2; return c && t;
+                case 2: left = 1; right = 2; return b && t;
+                case 3: left = 0; right = 1; return c && b;
+                default:
+                    if (c && t) { left = 0; right = 2; return true; }
+                    if (b && t) { left = 1; right = 2; return true; }
+                    if (c && b) { left = 0; right = 1; return true; }
+                    return false;
+            }
+        }
+
+        /// <summary>Rudder enable action code for the current Rudder_Pedal_idx pair.</summary>
+        public byte RudderEnableActionCode(bool helicopter)
+        {
+            byte left = Rudder_Pedal_idx[0];
+            byte right = Rudder_Pedal_idx[1];
+            if (right == 2 && left == 0)
+                return (byte)(helicopter ? RudderAction.EnableHeliRudderThreePedals : RudderAction.EnableRudderThreePedals);
+            if (right == 2 && left == 1)
+                return (byte)(helicopter ? RudderAction.EnableHeliRudderTwoPedals : RudderAction.EnableRudderTwoPedals);
+            return (byte)(helicopter ? RudderAction.EnableHeliRudderBrakeClutch : RudderAction.EnableRudderBrakeClutch);
+        }
         public string Current_Game = "";
         public string Current_Car = "";
         private DateTime lastRunningGameSeenUtc = DateTime.MinValue;
@@ -810,28 +846,7 @@ namespace DiyFfbPedal
                 }
                 else
                 {
-                    if (Settings.rudderMode == 0 || Settings.rudderMode == 2 || Settings.rudderMode == 3)
-                    {
-                        if (Rudder_Pedal_idx[0] == 0)
-                        {
-                            tmp.payloadPedalAction_.Rudder_action = (byte)RudderAction.EnableRudderThreePedals;
-                        }
-                        else
-                        {
-                            tmp.payloadPedalAction_.Rudder_action = (byte)RudderAction.EnableRudderTwoPedals;
-                        }
-                    }
-                    else if (Settings.rudderMode == 1)
-                    {
-                        if (Rudder_Pedal_idx[0] == 0)
-                        {
-                            tmp.payloadPedalAction_.Rudder_action = (byte)RudderAction.EnableHeliRudderThreePedals;
-                        }
-                        else
-                        {
-                            tmp.payloadPedalAction_.Rudder_action = (byte)RudderAction.EnableHeliRudderTwoPedals;
-                        }
-                    }
+                    tmp.payloadPedalAction_.Rudder_action = RudderEnableActionCode(Settings.rudderMode == 1);
                 }
 
                 

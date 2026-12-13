@@ -3945,18 +3945,11 @@ void IRAM_ATTR_FLAG serialCommunicationTaskRx(void *pvParameters) {
             // MAC to resolve here any more - just flip the mode flags. The
             // wireless receive path accepts DapRudder_t packets from any
             // configured sibling pedal.
-            if (rudderAct == (uint8_t)RudderAction::RUDDER_THROTTLE_AND_BRAKE ||
-                rudderAct ==
-                    (uint8_t)RudderAction::RUDDER_THROTTLE_AND_CLUTCH) {
+            if (isAirplaneRudderAction(rudderAct)) {
               dap_calculationVariables_st.rudderStatus_b = true;
               dap_calculationVariables_st.helicopterRudderStatus_b = false;
               ActiveSerial->println("Rudder Plane on");
-            } else if (rudderAct ==
-                           (uint8_t)
-                               RudderAction::HELIRUDDER_THROTTLE_AND_BRAKE ||
-                       rudderAct ==
-                           (uint8_t)
-                               RudderAction::HELIRUDDER_THROTTLE_AND_CLUTCH) {
+            } else if (isHelicopterRudderAction(rudderAct)) {
               dap_calculationVariables_st.helicopterRudderStatus_b = true;
               dap_calculationVariables_st.rudderStatus_b = false;
               ActiveSerial->println("Rudder Helicopter on");

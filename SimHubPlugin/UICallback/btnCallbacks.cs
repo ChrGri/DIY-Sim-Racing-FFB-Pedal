@@ -1059,7 +1059,53 @@ namespace DiyFfbPedal
             catch { }
         }
 
-        internal void RudderMode_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+        internal static string RudderPedalPairName(uint pair)
+        {
+            switch (pair)
+            {
+                case 1: return "Clutch + Throttle";
+                case 2: return "Brake + Throttle";
+                case 3: return "Clutch + Brake";
+                default: return "Auto";
+            }
+        }
+
+        internal void RudderPedalPair_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+        {
+            try
+            {
+                if (Plugin?.Settings == null || combo_rudderPedalPair == null || combo_rudderPedalPair.SelectedIndex < 0) return;
+                uint pair = (uint)combo_rudderPedalPair.SelectedIndex;
+                if (pair == Plugin.Settings.rudderPedalPair) return;
+
+                // The pedals of a running rudder session hold rudder configs; switching the pair
+                // now would leave them behind, so the pair can only change while rudder is off.
+                if (Plugin.Rudder_status)
+                {
+                    combo_rudderPedalPair.SelectedIndex = (int)Plugin.Settings.rudderPedalPair;
+                    if (text_rudder_log != null)
+                    {
+                        text_rudder_log.Visibility = Visibility.Visible;
+                        text_rudder_log.Text += "Disable rudder before changing the rudder pedals.\n";
+                    }
+                    return;
+                }
+
+                Plugin.Settings.rudderPedalPair = pair;
+                ApplyRudderPedalPair();
+                if (text_rudder_log != null)
+                {
+                    text_rudder_log.Visibility = Visibility.Visible;
+                    text_rudder_log.Text += "Rudder pedals: " + RudderPedalPairName(pair)
+                        + (IsRudderPedalPairAvailable
+                            ? " (left " + Rudder_Pedal_idx_Name[Plugin.Rudder_Pedal_idx[0]] + ", right " + Rudder_Pedal_idx_Name[Plugin.Rudder_Pedal_idx[1]] + ")\n"
+                            : " - not connected\n");
+                }
+            }
+            catch { }
+        }
+
+object sender, System.Windows.Controls.SelectionChangedEventArgs e)
         {
             try
             {
@@ -1092,18 +1138,7 @@ namespace DiyFfbPedal
 
                     // Live notify pedals of the new rudder action
                     byte rudderActionCode = 0;
-                    if (mode == 1) // Helicopter
-                    {
-                        rudderActionCode = (byte)((Plugin.Rudder_Pedal_idx[0] == 0)
-                            ? RudderAction.EnableHeliRudderThreePedals
-                            : RudderAction.EnableHeliRudderTwoPedals);
-                    }
-                    else // Airplane / Toe brake
-                    {
-                        rudderActionCode = (byte)((Plugin.Rudder_Pedal_idx[0] == 0)
-                            ? RudderAction.EnableRudderThreePedals
-                            : RudderAction.EnableRudderTwoPedals);
-                    }
+                    rudderActionCode = Plugin.RudderEnableActionCode(mode == 1); // Helicopter vs. Airplane / Toe brake
 
                     DAP_action_st actionPacket = default;
                     actionPacket.payloadHeader_.version = (byte)Constants.pedalConfigPayload_version;
@@ -1147,15 +1182,10 @@ namespace DiyFfbPedal
             if (Plugin.ESPsync_serialPort.IsOpen || Plugin.BridgeHidService.IsConnected)
             {
 
-                if (Pedal_connect_status == (byte)PedalAvailability.ThreePedalConnect || Pedal_connect_status == (byte)PedalAvailability.TwoPedalConnectClutchThrottle)
+                // keep the pair of an active rudder session, so disabling restores the right pedals
+                if (!Plugin.Rudder_status)
                 {
-                    Plugin.Rudder_Pedal_idx[0] = 0;
-                    Plugin.Rudder_Pedal_idx[1] = 2;
-                }
-                else
-                {
-                    Plugin.Rudder_Pedal_idx[0] = 1;
-                    Plugin.Rudder_Pedal_idx[1] = 2;
+                    ApplyRudderPedalPair();
                 }
                 if (IsRudderPedalPairAvailable)
                 {
@@ -1304,7 +1334,7 @@ namespace DiyFfbPedal
                 else
                 {
                     String MSG_tmp;
-                    MSG_tmp = "Pedal didnt connect to Bridge, please connect pedal to via Bridge then try again.";
+                    MSG_tmp = "The rudder pedals selected in the rudder window (" + RudderPedalPairName(Plugin.Settings.rudderPedalPair) + ") are not connected via the Bridge. Connect them or choose another pedal pair, then try again.";
                     System.Windows.MessageBox.Show(MSG_tmp, "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
                 }
 

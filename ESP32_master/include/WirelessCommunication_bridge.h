@@ -33,6 +33,21 @@ uint16_t g_pedalThrottleValue_u16 = 0;
 uint16_t g_pedalBrakeValue_u16 = 0;
 uint16_t g_pedalClutchValue_u16 = 0;
 uint8_t g_pedalStatus_u8 = 0;
+// Rudder pedal pair, taken from the last rudder-enable action the bridge
+// forwarded. The right pedal drives the rudder axis and reports the rudder
+// status; the left one is the left wheel brake in toe-brake mode.
+// PEDAL_ID_UNKNOWN for the left pedal = legacy auto (clutch if available,
+// else brake) until the plugin sent a rudder action.
+uint8_t g_rudderLeftPedal_u8 = PEDAL_ID_UNKNOWN;
+uint8_t g_rudderRightPedal_u8 = PEDAL_ID_THROTTLE;
+static inline uint16_t getPedalJoystickValue(uint8_t pedalId) {
+  switch (pedalId) {
+    case PEDAL_ID_CLUTCH: return g_pedalClutchValue_u16;
+    case PEDAL_ID_BRAKE: return g_pedalBrakeValue_u16;
+    case PEDAL_ID_THROTTLE: return g_pedalThrottleValue_u16;
+    default: return JOYSTICK_CENTER;
+  }
+}
 QueueHandle_t g_messageQueueHandle_pv;
 
 extern DAP_servo_config_st_t dap_servo_config_response_st[3];
@@ -679,11 +694,14 @@ private:
         g_pedalThrottleValue_u16 = joystickNormalizedToInt16;
         g_joystickValue_au16[2] = joystickData_u32;
         g_joystickValueOriginal_au16[2] = dap_state_basic_st[pedalTag].payloadPedalStateBasic_st.joystickOutput_u16;
-        g_pedalStatus_u8 = dap_state_basic_st[pedalTag].payloadPedalStateBasic_st.pedalStatus_u8;
         g_joystickThrottleValueFromPedal_u16 = dap_state_basic_st[pedalTag].payloadPedalStateBasic_st.joystickOutput_u16;
         break;
       default:
         break;
+    }
+    // the right rudder pedal tells whether rudder / toe brake is active
+    if (pedalTag == g_rudderRightPedal_u8) {
+      g_pedalStatus_u8 = dap_state_basic_st[pedalTag].payloadPedalStateBasic_st.pedalStatus_u8;
     }
     _diagAccepted_u32[pedalTag]++;
     logDebug("RX StateBasic accepted, pedal=%u", pedalTag);

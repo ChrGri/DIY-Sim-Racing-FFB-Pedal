@@ -56,6 +56,17 @@
                         <Button x:Name="btn_rudder_initialize" Style="{StaticResource ModernPillButton}" Click="btn_rudder_initialize_Click" Width="48" Height="22" Content="Rudder" Margin="4,0,0,0" HorizontalAlignment="Center" VerticalContentAlignment="Center" Padding="0" FontFamily="Arial" FontSize="10" HorizontalContentAlignment="Center" MinHeight="20" />
                     </StackPanel>
 
+                    <!-- Rudder pedal pair (left pedal / right pedal) -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,0">
+                        <TextBlock Text="Pedals" Width="38" VerticalAlignment="Center" FontSize="9.5" FontFamily="Arial" Foreground="{DynamicResource SoftBlueBrush}"/>
+                        <ComboBox x:Name="combo_rudderPedalPair" Width="120" Height="22" Padding="2,0,0,0" BorderThickness="0" MinHeight="20" SelectionChanged="RudderPedalPair_SelectionChanged" ToolTip="Pedals used for rudder (left + right). Auto: Clutch + Throttle, else Brake + Throttle, else Clutch + Brake. Can only be changed while rudder is disabled.">
+                            <ComboBoxItem Content="Auto"/>
+                            <ComboBoxItem Content="Clutch + Throttle"/>
+                            <ComboBoxItem Content="Brake + Throttle"/>
+                            <ComboBoxItem Content="Clutch + Brake"/>
+                        </ComboBox>
+                    </StackPanel>
+
                     <!-- Mode 2/3 Brake Switch / Status Button -->
                     <Button x:Name="btn_rudder_brake" Click="btn_rudder_brake_Click" Content="Toe Brake: OFF (Yaw)" Width="158" Height="22" Margin="0,4,0,0" Background="{DynamicResource SoftYellowBrushTrans}" Foreground="{DynamicResource SoftYellowBrush}" BorderBrush="{DynamicResource SoftYellowBrushTrans}" BorderThickness="1" FontSize="9.5" FontWeight="SemiBold" FontFamily="Arial" Cursor="Hand" ToolTip="Toggle between Yaw Steering and Toe Braking (SimHub Action: 'Toe Brake')" HorizontalAlignment="Center"/>
 

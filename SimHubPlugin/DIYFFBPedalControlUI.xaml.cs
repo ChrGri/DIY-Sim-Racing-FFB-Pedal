@@ -125,11 +125,42 @@ namespace DiyFfbPedal
         private bool manualDisconnect_b = false;
 
 
-        /// <summary>Rudder needs the throttle plus brake or clutch (with all three pedals, clutch + throttle are used).</summary>
+        /// <summary>Connected pedals (index 0 clutch, 1 brake, 2 throttle) from Pedal_connect_status.</summary>
+        internal bool[] ConnectedPedals
+        {
+            get
+            {
+                switch ((PedalAvailability)Pedal_connect_status)
+                {
+                    case PedalAvailability.SinglePedalClutch: return new[] { true, false, false };
+                    case PedalAvailability.SinglePedalBrake: return new[] { false, true, false };
+                    case PedalAvailability.SinglePedalThrottle: return new[] { false, false, true };
+                    case PedalAvailability.TwoPedalConnectClutchBrake: return new[] { true, true, false };
+                    case PedalAvailability.TwoPedalConnectClutchThrottle: return new[] { true, false, true };
+                    case PedalAvailability.TwoPedalConnectBrakeThrottle: return new[] { false, true, true };
+                    case PedalAvailability.ThreePedalConnect: return new[] { true, true, true };
+                    default: return new[] { false, false, false };
+                }
+            }
+        }
+
+        /// <summary>Rudder needs the pedal pair chosen in the rudder window (Auto: clutch+throttle, else brake+throttle, else clutch+brake).</summary>
         internal bool IsRudderPedalPairAvailable =>
-            Pedal_connect_status == (byte)PedalAvailability.TwoPedalConnectBrakeThrottle ||
-            Pedal_connect_status == (byte)PedalAvailability.TwoPedalConnectClutchThrottle ||
-            Pedal_connect_status == (byte)PedalAvailability.ThreePedalConnect;
+            DIY_FFB_Pedal.ResolveRudderPedalPair(Plugin?.Settings?.rudderPedalPair ?? 0, ConnectedPedals, out _, out _);
+
+        /// <summary>True if any two pedals usable for rudder are connected (the pair itself is chosen in the rudder window).</summary>
+        internal bool IsAnyRudderPedalPairAvailable =>
+            DIY_FFB_Pedal.ResolveRudderPedalPair(0, ConnectedPedals, out _, out _);
+
+        /// <summary>Copies the resolved rudder pair into Plugin.Rudder_Pedal_idx (left, right).</summary>
+        internal void ApplyRudderPedalPair()
+        {
+            if (Plugin == null) return;
+            byte left, right;
+            DIY_FFB_Pedal.ResolveRudderPedalPair(Plugin.Settings?.rudderPedalPair ?? 0, ConnectedPedals, out left, out right);
+            Plugin.Rudder_Pedal_idx[0] = left;
+            Plugin.Rudder_Pedal_idx[1] = right;
+        }
 
         public enum PedalAvailability        
         {
@@ -155,6 +186,7 @@ namespace DiyFfbPedal
         internal InfoSection_Rudder RudderInfo => _rudderEditorWindow.RudderInfo;
         internal System.Windows.Controls.Button btn_SidebarRudderDocs => _rudderEditorWindow.btn_SidebarRudderDocs;
         internal System.Windows.Controls.ComboBox combo_rudderMode => _rudderEditorWindow.combo_rudderMode;
+        internal System.Windows.Controls.ComboBox combo_rudderPedalPair => _rudderEditorWindow?.combo_rudderPedalPair;
         internal System.Windows.Controls.Button btn_rudder_initialize => _rudderEditorWindow.btn_rudder_initialize;
         internal System.Windows.Controls.Button btn_rudder_brake => _rudderEditorWindow.btn_rudder_brake;
         internal System.Windows.Controls.TextBox text_rudder_log => _rudderEditorWindow.text_rudder_log;

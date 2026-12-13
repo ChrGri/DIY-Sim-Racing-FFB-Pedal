@@ -9,7 +9,7 @@ namespace DiyFfbPedal
     static class Constants
     {
         // payload revisiom
-        public const uint pedalConfigPayload_version = 176;
+        public const uint pedalConfigPayload_version = 177;
 
 
         // pyload types
@@ -103,7 +103,9 @@ namespace DiyFfbPedal
         ClearRudderStatus,
         EnableRudderThreePedals,
         EnableHeliRudderTwoPedals,
-        EnableHeliRudderThreePedals
+        EnableHeliRudderThreePedals,
+        EnableRudderBrakeClutch,
+        EnableHeliRudderBrakeClutch
 
     };
 

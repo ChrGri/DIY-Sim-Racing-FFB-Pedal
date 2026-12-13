@@ -686,15 +686,7 @@ private:
   // localPedalId isn't part of the pair this rudderAct describes.
   static uint8_t resolveRudderPartnerId(uint8_t localPedalId, uint8_t rudderAct) {
     uint8_t a = PEDAL_ID_UNKNOWN, b = PEDAL_ID_UNKNOWN;
-    if (rudderAct == (uint8_t)RudderAction::RUDDER_THROTTLE_AND_BRAKE ||
-        rudderAct == (uint8_t)RudderAction::HELIRUDDER_THROTTLE_AND_BRAKE) {
-      a = PEDAL_ID_THROTTLE;
-      b = PEDAL_ID_BRAKE;
-    } else if (rudderAct == (uint8_t)RudderAction::RUDDER_THROTTLE_AND_CLUTCH ||
-               rudderAct == (uint8_t)RudderAction::HELIRUDDER_THROTTLE_AND_CLUTCH) {
-      a = PEDAL_ID_THROTTLE;
-      b = PEDAL_ID_CLUTCH;
-    } else {
+    if (!rudderActionPedalPair(rudderAct, &a, &b)) {
       return PEDAL_ID_UNKNOWN;
     }
     if (localPedalId == a) return b;
@@ -982,16 +974,12 @@ private:
     // the rudder-enable action even reaches this pedal and what partner it
     // resolves to. Remove once rudder sync is confirmed working again.
     uint8_t prevRudderPartner = _rudderPartnerId_u8;
-    if (rudderAct == (uint8_t)RudderAction::RUDDER_THROTTLE_AND_BRAKE ||
-        rudderAct == (uint8_t)RudderAction::RUDDER_THROTTLE_AND_CLUTCH) {
+    if (isAirplaneRudderAction(rudderAct)) {
       g_getRudderAction_b = true;
       dap_calculationVariables_st.rudderStatus_b = true;
       dap_calculationVariables_st.helicopterRudderStatus_b = false;
       _rudderPartnerId_u8 = resolveRudderPartnerId(s_localPedalType_u8, rudderAct);
-    } else if (rudderAct ==
-                   (uint8_t)RudderAction::HELIRUDDER_THROTTLE_AND_BRAKE ||
-               rudderAct ==
-                   (uint8_t)RudderAction::HELIRUDDER_THROTTLE_AND_CLUTCH) {
+    } else if (isHelicopterRudderAction(rudderAct)) {
       g_getHeliRudderAction_b = true;
       dap_calculationVariables_st.helicopterRudderStatus_b = true;
       dap_calculationVariables_st.rudderStatus_b = false;
