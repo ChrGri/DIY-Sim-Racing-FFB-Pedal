@@ -7,14 +7,17 @@ namespace DiyFfbPedal.UIFunction
 {
     // Pictures on the left of the HOME cards (Images/DashboardCards/card_<name>_<on|off>.png):
     // bridge = ESP32-S3 board with radio waves, pedals = pedal set with the card's pedal
-    // highlighted. "on" glows in the device colour (connected), "off" without glow.
+    // highlighted. "on" glows in the device colour (connected); not connected: card_bridge_off
+    // or, for all pedals, card_pedal_off (no pedal highlighted).
     internal static class DashboardCardImages
     {
         private static readonly Dictionary<string, ImageSource> Cache = new Dictionary<string, ImageSource>();
 
         public static ImageSource Get(string name, bool lit)
         {
-            string key = "card_" + name + (lit ? "_on" : "_off");
+            // pedals share one picture when not connected (no pedal highlighted)
+            string key = lit ? "card_" + name + "_on"
+                       : (name == "bridge" ? "card_bridge_off" : "card_pedal_off");
             ImageSource image;
             if (Cache.TryGetValue(key, out image)) return image;
             try
