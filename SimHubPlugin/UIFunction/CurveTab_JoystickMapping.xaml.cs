@@ -591,7 +591,7 @@ namespace DiyFfbPedal.UIFunction
             //AddRectAt(40 - 0.5 * RectSize, mainCanvas.Height - 0 * 40 - 0.5 * RectSize);
             for (int i = 0; i < minControlQuantity; i++)
             {
-                AddRectAt(i * 80-0.5*RectSize, mainCanvas.Height-i*40-0.5*RectSize);
+                AddRectAt(i * (mainCanvas.Width / (minControlQuantity - 1)) - 0.5 * RectSize, mainCanvas.Height - i * (mainCanvas.Height / (minControlQuantity - 1)) - 0.5 * RectSize);
             }
             //AddRectAt(360 - 0.5 * RectSize, mainCanvas.Height - 5 * 40 - 0.5 * RectSize);
             UpdateRectState();

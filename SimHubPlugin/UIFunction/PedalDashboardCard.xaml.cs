@@ -155,7 +155,6 @@ namespace DiyFfbPedal.UIFunction
             try
             {
                 TxtDapProtocol.Text = Constants.pedalConfigPayload_version.ToString();
-                TxtPluginVersion.Text = Constants.pluginVersion;
 
                 string pedalVer = "No data";
                 if (calc?.PedalFirmwareVersion != null && calc.PedalFirmwareVersion[i, 2] != 0)

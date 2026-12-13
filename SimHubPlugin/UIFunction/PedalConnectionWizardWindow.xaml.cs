@@ -8,6 +8,7 @@ namespace DiyFfbPedal.UIFunction
 {
     public partial class PedalConnectionWizardWindow : Window
     {
+        private const int BridgeRoleId = -1;
         private static readonly string[] PedalNames = { "Clutch", "Brake", "Throttle" };
         private static readonly int[] DisplayOrder = { 1, 2, 0 }; // Brake, Throttle, Clutch
 
@@ -41,6 +42,10 @@ namespace DiyFfbPedal.UIFunction
                 if (!registered && firstUnregisteredIdx < 0) firstUnregisteredIdx = idx;
                 idx++;
             }
+            bool bridgeRegistered = _plugin?.Settings != null && _plugin.Settings.BridgeRegistered;
+            string bridgeLabel = bridgeRegistered ? "Bridge (Already registered)" : "Bridge (ESP-NOW)";
+            CmbPedalRole.Items.Add(new ComboBoxItem { Content = bridgeLabel, Tag = BridgeRoleId, IsEnabled = !bridgeRegistered });
+            if (!bridgeRegistered && firstUnregisteredIdx < 0) firstUnregisteredIdx = idx;
             CmbPedalRole.SelectedIndex = firstUnregisteredIdx >= 0 ? firstUnregisteredIdx : 0;
         }
 
@@ -75,12 +80,35 @@ namespace DiyFfbPedal.UIFunction
         {
             if (_plugin?.Settings == null) return;
             if (!(CmbPedalRole.SelectedItem is ComboBoxItem item) || item.Tag == null) return;
-            int pedalId = (int)item.Tag;
-            if (pedalId < 0 || pedalId > 2) return;
+            int roleId = (int)item.Tag;
 
-            bool wireless = _plugin.Settings.Pedal_ESPNow_Sync_flag != null && _plugin.Settings.Pedal_ESPNow_Sync_flag[pedalId];
+            if (roleId == BridgeRoleId)
+            {
+                if (BorderConnectionMethod != null) BorderConnectionMethod.Visibility = Visibility.Collapsed;
+                RbUsb.IsChecked = true;
+                if (TxtUsbPrompt != null) TxtUsbPrompt.Text = "Select the ESP-NOW bridge's USB COM port (optional if using HID or connecting later).";
+                if (ChkAutoConnect != null)
+                {
+                    ChkAutoConnect.Content = "Auto-connect bridge on startup";
+                    ChkAutoConnect.IsChecked = _plugin.Settings.IsBridgeAutoConnect;
+                }
+                if (BtnConfirm != null) BtnConfirm.Content = "Add Bridge";
+                return;
+            }
+
+            if (roleId < 0 || roleId > 2) return;
+            if (BorderConnectionMethod != null) BorderConnectionMethod.Visibility = Visibility.Visible;
+            if (TxtUsbPrompt != null) TxtUsbPrompt.Text = "For first-time connection, select the pedal's USB COM port.";
+            if (ChkAutoConnect != null)
+            {
+                ChkAutoConnect.Content = "Auto-connect this pedal on startup";
+                ChkAutoConnect.IsChecked = true;
+            }
+
+            bool wireless = _plugin.Settings.Pedal_ESPNow_Sync_flag != null && _plugin.Settings.Pedal_ESPNow_Sync_flag[roleId];
             RbWireless.IsChecked = wireless;
             RbUsb.IsChecked = !wireless;
+            UpdateConfirmButtonText();
         }
 
         private void ConnectionMode_Changed(object sender, RoutedEventArgs e)
@@ -89,6 +117,18 @@ namespace DiyFfbPedal.UIFunction
             bool isUsb = RbUsb.IsChecked == true;
             PanelUsb.Visibility = isUsb ? Visibility.Visible : Visibility.Collapsed;
             PanelWireless.Visibility = isUsb ? Visibility.Collapsed : Visibility.Visible;
+            UpdateConfirmButtonText();
+        }
+
+        private void UpdateConfirmButtonText()
+        {
+            if (BtnConfirm == null) return;
+            if (CmbPedalRole?.SelectedItem is ComboBoxItem item && item.Tag is int roleId && roleId == BridgeRoleId)
+            {
+                BtnConfirm.Content = "Add Bridge";
+                return;
+            }
+            bool isUsb = RbUsb.IsChecked == true;
             BtnConfirm.Content = isUsb ? "Connect & Add Pedal" : "Enable Wireless & Add Pedal";
         }
 
@@ -120,7 +160,30 @@ namespace DiyFfbPedal.UIFunction
         {
             if (_plugin?.Settings == null || _parent == null) return;
             if (!(CmbPedalRole.SelectedItem is ComboBoxItem item) || item.Tag == null) return;
-            int pedalId = (int)item.Tag;
+            int roleId = (int)item.Tag;
+
+            if (roleId == BridgeRoleId)
+            {
+                if (_plugin.Settings.BridgeRegistered) return;
+                _plugin.Settings.BridgeRegistered = true;
+                _plugin.Settings.BridgeRegistered_migrated = true;
+                _plugin.Settings.IsBridgeAutoConnect = ChkAutoConnect.IsChecked == true;
+                string port = CmbComPort.SelectedValue as string;
+                if (!string.IsNullOrWhiteSpace(port))
+                {
+                    _parent.SelectBridgePort(port);
+                    if (_plugin.ESPsync_serialPort != null && !_plugin.ESPsync_serialPort.IsOpen)
+                    {
+                        _parent.ToggleBridgeConnection();
+                    }
+                }
+                _plugin.SavePluginSettings();
+                DialogResult = true;
+                Close();
+                return;
+            }
+
+            int pedalId = roleId;
             if (pedalId < 0 || pedalId > 2) return;
 
             if (_plugin.Settings.PedalRegistered == null || _plugin.Settings.PedalRegistered.Length < 3)

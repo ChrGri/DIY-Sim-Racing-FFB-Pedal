@@ -12,86 +12,36 @@
     </UserControl.Resources>
 
     <Grid Margin="6,4,6,4">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
+        <StackPanel VerticalAlignment="Top">
+            <local:SystemDashboardCard x:Name="CardSystem" Height="176"/>
+            <local:BridgeDashboardCard x:Name="CardBridge" Height="176" Visibility="Collapsed"/>
+            <local:PedalDashboardCard x:Name="CardBrake" Height="224" Visibility="Collapsed"/>
+            <local:PedalDashboardCard x:Name="CardThrottle" Height="224" Visibility="Collapsed"/>
+            <local:PedalDashboardCard x:Name="CardClutch" Height="224" Visibility="Collapsed"/>
 
-        <!-- Profile Management Card (matches WebUI Pedal tab) -->
-        <Border Grid.Row="0" Style="{StaticResource WebCard}" Margin="4,2,4,4" Padding="12,8">
-            <StackPanel>
-                <Grid Margin="0,0,0,6">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="Profile Management" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="14" Foreground="#F8FAFC" VerticalAlignment="Center"/>
-                        <Border Style="{StaticResource WebBadge}" Margin="10,0,0,0">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="Profile: " FontSize="10" Foreground="#94A3B8"/>
-                                <TextBlock x:Name="ActiveProfile" Text="None" FontSize="10" FontWeight="Bold" Foreground="#F8FAFC"/>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                    <Button x:Name="BtnOpenWebUi" Grid.Column="2" Content="Open WebUI" Style="{StaticResource ToolActionPillButton}"
-                            Padding="14,4" MinWidth="104" Height="26" FontSize="11" FontWeight="SemiBold" Click="OpenWebUi_Click"/>
-                </Grid>
-
+            <!-- Add card (shown at bottom while a pedal or the bridge is not registered yet) -->
+            <Border x:Name="EmptyPedalsCard" Height="220" Margin="4,2" CornerRadius="5" Background="#1E1E1E" Visibility="Collapsed">
                 <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <ComboBox x:Name="CmbProfiles" Grid.Column="0" DisplayMemberPath="ListNameOrig" SelectedValuePath="FullPath"
-                              Height="26" MinHeight="26" FontSize="12" Padding="6,2"/>
-                    <Button x:Name="BtnApplyProfile" Grid.Column="1" Content="Apply Profile" Style="{StaticResource ToolActionPillButton}"
-                            Height="26" Padding="14,0" Margin="8,0,0,0" Click="BtnApplyProfile_Click"/>
-                    <Button x:Name="BtnRefreshProfiles" Grid.Column="2" Content="Refresh" Style="{StaticResource ToolActionPillButton}"
-                            Height="26" Padding="12,0" Margin="6,0,0,0" Click="BtnRefreshProfiles_Click"/>
-                </Grid>
-
-                <TextBlock x:Name="ApplyFeedback" Text="" FontSize="11" Foreground="#94A3B8" Margin="0,4,0,0" Visibility="Collapsed"/>
-            </StackPanel>
-        </Border>
-
-        <!-- Registered Pedal Cards (WebUI order: Brake, Throttle, Clutch) + Add Pedal card at bottom when < 3 -->
-        <Grid Grid.Row="1">
-            <StackPanel VerticalAlignment="Top">
-                <local:PedalDashboardCard x:Name="CardBrake" Height="224" Visibility="Collapsed"/>
-                <local:PedalDashboardCard x:Name="CardThrottle" Height="224" Visibility="Collapsed"/>
-                <local:PedalDashboardCard x:Name="CardClutch" Height="224" Visibility="Collapsed"/>
-                <local:BridgeDashboardCard x:Name="CardBridge" Height="150" Visibility="Collapsed"/>
-
-                <!-- Add card (shown at bottom while a pedal or the bridge is not registered yet) -->
-                <Border x:Name="EmptyPedalsCard" Height="220" Margin="4,2" CornerRadius="5" Background="#1E1E1E" Visibility="Collapsed">
-                    <Grid>
-                        <Rectangle RadiusX="5" RadiusY="5" Stroke="{DynamicResource AccentColorBrush}" Opacity="0.6" StrokeThickness="1.5" StrokeDashArray="4,3" IsHitTestVisible="False"/>
-                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="16,12">
-                            <Grid Width="42" Height="42" HorizontalAlignment="Center" Margin="0,0,0,10">
-                                <Ellipse Fill="{DynamicResource AccentColorBrush}" Opacity="0.2"/>
-                                <Ellipse Stroke="{DynamicResource AccentColorBrush}" StrokeThickness="1.5"/>
-                                <TextBlock Text="+" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="24" Foreground="{DynamicResource AccentColorBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-3,0,0"/>
-                            </Grid>
-                            <TextBlock x:Name="TxtAddPedalTitle" Text="Add Pedal" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="16" Foreground="#F8FAFC" HorizontalAlignment="Center"/>
-                            <TextBlock x:Name="TxtAddDescription" Text="Register and connect a pedal via USB COM Port or Wireless." FontFamily="Segoe UI, Arial" FontSize="12" Foreground="#CBD5E1" HorizontalAlignment="Center" Margin="0,4,0,14"/>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                <Button x:Name="BtnAddPedal" Content="+ Add Pedal" Style="{StaticResource AccentPillButton}"
-                                        Height="34" Padding="24,0" Margin="6,0" FontSize="13" FontWeight="Bold" Click="BtnAddPedal_Click"/>
-                                <Button x:Name="BtnAddBridge" Content="+ Add Bridge" Style="{StaticResource AccentPillButton}"
-                                        Height="34" Padding="24,0" Margin="6,0" FontSize="13" FontWeight="Bold" Click="BtnAddBridge_Click"
-                                        ToolTip="Add the ESP-NOW bridge for wireless pedals"/>
-                            </StackPanel>
-                            <TextBlock HorizontalAlignment="Center" Margin="0,12,0,0" FontFamily="Segoe UI, Arial" FontSize="11.5" Foreground="#94A3B8">
-                                <Run Text="New device without firmware?"/>
-                                <Hyperlink Click="LnkUsbFlash_Click" Foreground="{DynamicResource AccentColorBrush}">Flash it over USB</Hyperlink>
-                            </TextBlock>
+                    <Rectangle RadiusX="5" RadiusY="5" Stroke="{DynamicResource AccentColorBrush}" Opacity="0.6" StrokeThickness="1.5" StrokeDashArray="4,3" IsHitTestVisible="False"/>
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="16,12">
+                        <Grid Width="42" Height="42" HorizontalAlignment="Center" Margin="0,0,0,10">
+                            <Ellipse Fill="{DynamicResource AccentColorBrush}" Opacity="0.2"/>
+                            <Ellipse Stroke="{DynamicResource AccentColorBrush}" StrokeThickness="1.5"/>
+                            <TextBlock Text="+" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="24" Foreground="{DynamicResource AccentColorBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-3,0,0"/>
+                        </Grid>
+                        <TextBlock x:Name="TxtAddPedalTitle" Text="Add Pedal or Bridge" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="16" Foreground="#F8FAFC" HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="TxtAddDescription" Text="Register a pedal (USB COM Port or Wireless) or the ESP-NOW bridge for wireless pedals." FontFamily="Segoe UI, Arial" FontSize="12" Foreground="#CBD5E1" HorizontalAlignment="Center" Margin="0,4,0,14"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <Button x:Name="BtnAddPedal" Content="+ Add Pedal or Bridge" Style="{StaticResource AccentPillButton}"
+                                    Height="34" Padding="24,0" Margin="6,0" FontSize="13" FontWeight="Bold" Click="BtnAddPedal_Click"/>
                         </StackPanel>
-                    </Grid>
-                </Border>
-            </StackPanel>
-        </Grid>
+                        <TextBlock HorizontalAlignment="Center" Margin="0,12,0,0" FontFamily="Segoe UI, Arial" FontSize="11.5" Foreground="#94A3B8">
+                            <Run Text="New device without firmware?"/>
+                            <Hyperlink Click="LnkUsbFlash_Click" Foreground="{DynamicResource AccentColorBrush}">Flash it over USB</Hyperlink>
+                        </TextBlock>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </StackPanel>
     </Grid>
 </UserControl>

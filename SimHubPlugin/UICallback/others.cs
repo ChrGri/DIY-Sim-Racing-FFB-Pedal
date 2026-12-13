@@ -1487,7 +1487,7 @@ namespace DiyFfbPedal
             return new SolidColorBrush(Color.FromRgb(255, 82, 82));
         }
 
-        private void btn_scan_wifi_channels_Click(object sender, RoutedEventArgs e)
+        internal void btn_scan_wifi_channels_Click(object sender, RoutedEventArgs e)
         {
             if (tb_wifi_scan_status != null)
             {
@@ -1497,7 +1497,7 @@ namespace DiyFfbPedal
             SendWifiChannelCommand(Constants.WIFI_CH_CMD_SCAN_REQ);
         }
 
-        private void WifiChannelBar_Click(object sender, MouseButtonEventArgs e)
+        internal void WifiChannelBar_Click(object sender, MouseButtonEventArgs e)
         {
             if (!(sender is FrameworkElement fe) || !(fe.Tag is WifiChannelBar clicked)) return;
 

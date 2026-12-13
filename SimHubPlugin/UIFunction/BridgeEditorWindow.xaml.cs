@@ -49,12 +49,8 @@ namespace DiyFfbPedal.UIFunction
         private void Tab_SettingsChanged(object sender, DIYFFBPedalSettings e) => _owner?.Tab_SettingsChanged(sender, e);
         private void btn_Bridge_restart_Click(object sender, RoutedEventArgs e) => _owner?.btn_Bridge_restart_Click(sender, e);
         private void btn_USB_Flash_Click(object sender, RoutedEventArgs e) => _owner?.btn_USB_Flash_Click(sender, e);
-        private void btn_Plugin_OTA_Click(object sender, RoutedEventArgs e) => _owner?.btn_Plugin_OTA_Click(sender, e);
-        private void btn_PluginUpdate_Click(object sender, MouseButtonEventArgs e) => _owner?.btn_PluginUpdate_Click(sender, e);
-        private void btn_Bridge_print_debug_Click(object sender, RoutedEventArgs e) => _owner?.btn_Bridge_print_debug_Click(sender, e);
-        private void Btn_OpenLanguageDownload_Click(object sender, RoutedEventArgs e) => _owner?.Btn_OpenLanguageDownload_Click(sender, e);
-        private void btn_serial_clear_bridge_Click(object sender, RoutedEventArgs e) => _owner?.btn_serial_clear_bridge_Click(sender, e);
-        private void Checkbox_auto_remove_serial_line_bridge_Checked(object sender, RoutedEventArgs e) => _owner?.Checkbox_auto_remove_serial_line_bridge_Checked(sender, e);
-        private void Checkbox_auto_remove_serial_line_bridge_Unchecked(object sender, RoutedEventArgs e) => _owner?.Checkbox_auto_remove_serial_line_bridge_Unchecked(sender, e);
+        private void RudderTelemetryCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => _owner?.RudderTelemetryCanvas_SizeChanged(sender, e);
+        private void btn_scan_wifi_channels_Click(object sender, RoutedEventArgs e) => _owner?.btn_scan_wifi_channels_Click(sender, e);
+        private void WifiChannelBar_Click(object sender, MouseButtonEventArgs e) => _owner?.WifiChannelBar_Click(sender, e);
     }
 }

@@ -25,13 +25,13 @@
         <!-- Step 1: Select Pedal Role -->
         <Border Grid.Row="0" Style="{StaticResource Card}" Padding="12,10" Margin="0,0,0,10">
             <StackPanel>
-                <TextBlock Text="1. Select Pedal" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="13" Foreground="#F8FAFC" Margin="0,0,0,8"/>
+                <TextBlock Text="1. Select Pedal or Bridge" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="13" Foreground="#F8FAFC" Margin="0,0,0,8"/>
                 <ComboBox x:Name="CmbPedalRole" Height="28" FontSize="12" Padding="6,3" SelectionChanged="CmbPedalRole_SelectionChanged"/>
             </StackPanel>
         </Border>
 
         <!-- Step 2: Connection Method -->
-        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="12,10" Margin="0,0,0,10">
+        <Border x:Name="BorderConnectionMethod" Grid.Row="1" Style="{StaticResource Card}" Padding="12,10" Margin="0,0,0,10">
             <StackPanel>
                 <TextBlock Text="2. Connection Method" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="13" Foreground="#F8FAFC" Margin="0,0,0,8"/>
                 <StackPanel>
@@ -58,7 +58,7 @@
             <Grid>
                 <!-- USB Panel -->
                 <StackPanel x:Name="PanelUsb" Visibility="Visible">
-                    <TextBlock Text="For first-time connection, select the pedal's USB COM port."
+                    <TextBlock x:Name="TxtUsbPrompt" Text="For first-time connection, select the pedal's USB COM port."
                                FontSize="11.5" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,0,0,10"/>
                     <Grid Margin="0,0,0,10">
                         <Grid.ColumnDefinitions>

@@ -687,7 +687,7 @@ namespace DiyFfbPedal
                                         Plugin.PedalStatusInstance.PedalMinForce[pedalSelected] = (int)dap_config_st[pedalSelected].payloadPedalConfig_.preloadForce;
                                         Plugin.PedalStatusInstance.UpdatePedalStatus();
                                         Plugin.rawPedalPos[pedalSelected] = pedalState_read_st.payloadPedalBasicState_.pedalPosition_u16;
-                                        if (Tab_Rudder != null && Tab_Rudder.IsSelected)
+                                        if (_rudderEditorWindow != null && _rudderEditorWindow.IsVisible)
                                         {
                                             bool isRudderActive = Plugin != null && (Plugin.Rudder_status || Plugin._calculations.Rudder_status);
                                             if (isRudderActive)

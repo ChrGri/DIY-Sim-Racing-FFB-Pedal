@@ -481,6 +481,11 @@ namespace DiyFfbPedal
                         await HandleRestartBridgeAsync(stream).ConfigureAwait(false);
                         return;
                     }
+                    if (string.Equals(req.Path, "/api/bridge/debug", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await HandleBridgeDebugAsync(stream).ConfigureAwait(false);
+                        return;
+                    }
                     if (string.Equals(req.Path, "/api/bridge/log/clear", StringComparison.OrdinalIgnoreCase))
                     {
                         await HandleClearBridgeLogAsync(stream).ConfigureAwait(false);
@@ -855,6 +860,23 @@ namespace DiyFfbPedal
                     calc.BridgeFirmwareVersion[2]);
             }
 
+            string newPluginVersion = "";
+            if (calc != null && calc.versionCheck_b && calc.pluginVersionReading != null && calc.pluginVersionReading.Length > 0)
+            {
+                if (Version.TryParse(calc.pluginVersionReading[0], out Version latestVer) &&
+                    Version.TryParse(Constants.pluginVersion, out Version curVer) &&
+                    latestVer > curVer)
+                {
+                    newPluginVersion = calc.pluginVersionReading[0];
+                }
+            }
+
+            bool wirelessBridgeOpen = (_plugin.ESPsync_serialPort != null && _plugin.ESPsync_serialPort.IsOpen) ||
+                                      (_plugin.BridgeHidService != null && _plugin.BridgeHidService.IsConnected);
+            bool rudderAvailable = wirelessBridgeOpen && wpf != null &&
+                (wpf.Pedal_connect_status == (byte)DIYFFBPedalControlUI.PedalAvailability.TwoPedalConnectBrakeThrottle ||
+                 wpf.Pedal_connect_status == (byte)DIYFFBPedalControlUI.PedalAvailability.ThreePedalConnect);
+
             return new
             {
                 timestampUtc = DateTime.UtcNow,
@@ -864,15 +886,23 @@ namespace DiyFfbPedal
                 accentColor = GetThemeAccentHex(),
                 selectedPedal = settings != null ? (int)settings.table_selected : 1,
                 rudderMode = _plugin.Rudder_status,
+                rudderAvailable = rudderAvailable,
+                newPluginVersion = newPluginVersion,
                 bridge = new
                 {
+                    registered = settings != null && settings.BridgeRegistered,
                     connected = bridgeConnected,
                     connectionStatus = bridgeConnText,
                     dapProtocol = Constants.pedalConfigPayload_version,
                     pluginVersion = Constants.pluginVersion,
                     bridgeVersion = bridgeVersion,
                     hidRxRateHz = calc != null ? calc.HidRxRateHz : 0,
-                    hidTxRateHz = calc != null ? calc.HidTxRateHz : 0
+                    hidTxRateHz = calc != null ? calc.HidTxRateHz : 0,
+                    isFanatecAndPicoSupport = settings != null && settings.IsFanatecAndPicoSupport,
+                    isBridgeAutoConnect = settings != null && settings.IsBridgeAutoConnect,
+                    port = settings?.ESPNow_port ?? "",
+                    serialOpen = _plugin.ESPsync_serialPort != null && _plugin.ESPsync_serialPort.IsOpen,
+                    activeWifiChannel = settings != null ? (int)settings.ActiveWifiChannel : 11
                 },
                 pedals = pedals,
                 scripts = BuildScriptsList()
@@ -2895,6 +2925,20 @@ namespace DiyFfbPedal
             {
                 s.Serial_auto_clean_bridge = payload["serialAutoCleanBridge"].Value<bool>();
             }
+            if (payload["bridgeRegistered"] != null)
+            {
+                s.BridgeRegistered = payload["bridgeRegistered"].Value<bool>();
+                s.BridgeRegistered_migrated = true;
+                if (!s.BridgeRegistered)
+                {
+                    s.IsBridgeAutoConnect = false;
+                    try { if (_plugin.ESPsync_serialPort != null && _plugin.ESPsync_serialPort.IsOpen) _plugin.ESPsync_serialPort.Close(); } catch { }
+                }
+            }
+            if (payload["bridgePort"] != null)
+            {
+                s.ESPNow_port = payload["bridgePort"].Value<string>() ?? "";
+            }
 
             DIYFFBPedalControlUI wpf = _plugin.wpfHandle;
             if (wpf != null)
@@ -2907,6 +2951,7 @@ namespace DiyFfbPedal
                         {
                             wpf.SystemSetting_Section.Settings = s;
                         }
+                        wpf.HomeDashboardSection?.UpdateCardVisibility();
                         wpf.updateTheGuiFromConfig();
                     }
                     catch { }
@@ -2920,6 +2965,14 @@ namespace DiyFfbPedal
         {
             DAP_bridge_state_st cmd = default(DAP_bridge_state_st);
             cmd.payloadBridgeState_.Bridge_action = (byte)bridgeAction.BRIDGE_ACTION_RESTART;
+            _plugin.SendBridgeAction(cmd);
+            await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true }).ConfigureAwait(false);
+        }
+
+        private async Task HandleBridgeDebugAsync(NetworkStream stream)
+        {
+            DAP_bridge_state_st cmd = default(DAP_bridge_state_st);
+            cmd.payloadBridgeState_.Bridge_action = (byte)bridgeAction.BRIDGE_ACTION_DEBUG;
             _plugin.SendBridgeAction(cmd);
             await WriteJsonResponseAsync(stream, 200, "OK", new { ok = true }).ConfigureAwait(false);
         }

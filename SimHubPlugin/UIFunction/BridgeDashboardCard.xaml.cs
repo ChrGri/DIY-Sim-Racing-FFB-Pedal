@@ -21,10 +21,13 @@ namespace DiyFfbPedal.UIFunction
         private static readonly Brush DefaultBadgeBg = CreateFrozenBrush(37, 44, 56);
         private static readonly Brush DefaultBadgeBorder = CreateFrozenBrush(54, 65, 84);
 
+        private static readonly string[] ShortPedalNames = { "C", "B", "T" };
+
         private DIY_FFB_Pedal _plugin;
         private DIYFFBPedalControlUI _parent;
         private bool _isUpdating;
         private bool _comInitialized;
+        private int _hidRateRotateStep;
 
         public event Action EditRequested;
         public event Action<string> ToolRequested;
@@ -75,20 +78,24 @@ namespace DiyFfbPedal.UIFunction
                     BadgeConn.BorderBrush = DefaultBadgeBorder;
                 }
 
-                // Versions
+                // Versions & HID rate
                 string bridgeVer = "No data";
                 if (calc?.BridgeFirmwareVersion != null && calc.BridgeFirmwareVersion.Length > 2 && calc.BridgeFirmwareVersion[2] != 0)
                 {
                     bridgeVer = string.Format("{0}.{1}.{2:D2}", calc.BridgeFirmwareVersion[0], calc.BridgeFirmwareVersion[1], calc.BridgeFirmwareVersion[2]);
                 }
+                TxtProtocolVersion.Text = Constants.pedalConfigPayload_version.ToString();
                 TxtBridgeVersion.Text = bridgeVer;
-                TxtPluginVersion.Text = Constants.pluginVersion;
+                _hidRateRotateStep++;
+                TxtHidRate.Text = FormatRotatingPedalHidRate(calc, settings);
 
                 // Connection: standard bridge = USB HID (automatic); Fanatec/Pico bridge = serial COM port
                 bool serialBridge = settings.IsFanatecAndPicoSupport;
                 bool serialOpen = _plugin.ESPsync_serialPort != null && _plugin.ESPsync_serialPort.IsOpen;
-                RowComPort.Visibility = serialBridge ? Visibility.Visible : Visibility.Collapsed;
-                RowAutoConnect.Visibility = serialBridge ? Visibility.Visible : Visibility.Collapsed;
+                RowComPort.IsEnabled = serialBridge;
+                TglFanatecOrPico.IsChecked = serialBridge;
+                TglAutoConnect.IsEnabled = serialBridge;
+                TglAutoConnect.IsChecked = serialBridge && settings.IsBridgeAutoConnect;
                 TxtConnectionType.Text = serialBridge
                     ? (serialOpen ? "Serial " + _plugin.ESPsync_serialPort.PortName : "Serial (COM)")
                     : "USB (automatic)";
@@ -102,7 +109,10 @@ namespace DiyFfbPedal.UIFunction
                     string port = _plugin.ESPsync_serialPort != null ? _plugin.ESPsync_serialPort.PortName : null;
                     if (!string.IsNullOrEmpty(port) && CmbComPort.ItemsSource != null) CmbComPort.SelectedValue = port;
                     BtnConnect.Content = serialOpen ? "Disconnect" : "Connect";
-                    TglAutoConnect.IsChecked = settings.IsBridgeAutoConnect;
+                }
+                else
+                {
+                    BtnConnect.Content = "Connect";
                 }
 
                 // Wireless overview
@@ -175,6 +185,46 @@ namespace DiyFfbPedal.UIFunction
             RefreshSummary();
         }
 
+        private string FormatRotatingPedalHidRate(CalculationVariables calc, DIYFFBPedalSettings settings)
+        {
+            if (calc == null) return "0 / 0 Hz";
+
+            int[] connected = new int[3];
+            int connectedCount = 0;
+            for (int i = 0; i < 3; i++)
+            {
+                bool isSyncEnabled = settings == null || settings.Pedal_ESPNow_Sync_flag == null || settings.Pedal_ESPNow_Sync_flag[i];
+                bool isConnected = calc.pedalWirelessStatus[i] == WirelessConnectStateEnum.PEDAL_WIRELESS_IS_READY
+                    || calc.pedalWirelessStatus[i] == WirelessConnectStateEnum.PEDAL_GET_BASIC_PACKETS_OVER_ESPNOW
+                    || calc.PedalHidRxRateHz[i] > 0;
+                if (isSyncEnabled && isConnected)
+                {
+                    connected[connectedCount++] = i;
+                }
+            }
+
+            if (connectedCount == 0)
+            {
+                return $"{calc.HidRxRateHz} / {calc.HidTxRateHz} Hz";
+            }
+
+            int idx = connected[_hidRateRotateStep % connectedCount];
+            return $"{ShortPedalNames[idx]}: {calc.PedalHidRxRateHz[idx]} / {calc.PedalHidTxRateHz[idx]} Hz";
+        }
+
+        private void TglFanatecOrPico_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_isUpdating || _plugin?.Settings == null) return;
+            bool enabled = TglFanatecOrPico.IsChecked == true;
+            _plugin.Settings.IsFanatecAndPicoSupport = enabled;
+            if (!enabled)
+            {
+                _plugin.Settings.IsBridgeAutoConnect = false;
+            }
+            _plugin.SavePluginSettings();
+            RefreshSummary();
+        }
+
         private void TglAutoConnect_Changed(object sender, RoutedEventArgs e)
         {
             if (_isUpdating || _plugin?.Settings == null) return;
@@ -185,6 +235,7 @@ namespace DiyFfbPedal.UIFunction
         private void BtnEdit_Click(object sender, RoutedEventArgs e) => EditRequested?.Invoke();
         private void BtnRestart_Click(object sender, RoutedEventArgs e) => ToolRequested?.Invoke("restart");
         private void BtnDebug_Click(object sender, RoutedEventArgs e) => ToolRequested?.Invoke("debug");
+        private void BtnLogs_Click(object sender, RoutedEventArgs e) => ToolRequested?.Invoke("logs");
         private void BtnUsbFlash_Click(object sender, RoutedEventArgs e) => ToolRequested?.Invoke("usb");
         private void BtnRemove_Click(object sender, RoutedEventArgs e) => RemoveRequested?.Invoke();
     }

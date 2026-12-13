@@ -1091,35 +1091,30 @@ namespace DiyFfbPedal
                                         if (String.Equals(str_chk, "[L]"))
                                         {
                                             string temp = resultString.Substring(3, resultString.Length - 3);
-                                            //TextBox_serialMonitor.Text += str_chk + "\n";
-                                            TextBox_serialMonitor_bridge.Text += temp + "\n";
-                                            //TextBox_serialMonitor.Text += temp + "\n";
+                                            AppendBridgeLogImmediate(temp + "\n");
                                             if (_serial_monitor_window != null)
                                             {
-                                                _serial_monitor_window.TextBox_SerialMonitor.Text += temp + "\n";
+                                                AppendTextCapped(_serial_monitor_window.TextBox_SerialMonitor, temp + "\n", MaxBridgeLogChars);
                                             }
                                             if (Plugin._calculations != null && Plugin._calculations.WebSerialLogEnabled)
                                             {
                                                 Plugin._calculations.AppendPedalSerialLog(temp + "\n", autoClean);
                                             }
-                                            TextBox_serialMonitor_bridge.ScrollToEnd();
 
                                             SimHub.Logging.Current.Info(temp);
                                         }
                                         if (String.Equals(str_chk, "E ("))
                                         {
-                                            TextBox_serialMonitor_bridge.Text += resultString + "\n";
-                                            //TextBox_serialMonitor.Text += resultString + "\n";
+                                            AppendBridgeLogImmediate(resultString + "\n");
                                             SimHub.Logging.Current.Info(resultString);
                                             if (_serial_monitor_window != null)
                                             {
-                                                _serial_monitor_window.TextBox_SerialMonitor.Text += resultString + "\n";
+                                                AppendTextCapped(_serial_monitor_window.TextBox_SerialMonitor, resultString + "\n", MaxBridgeLogChars);
                                             }
                                             if (Plugin._calculations != null && Plugin._calculations.WebSerialLogEnabled)
                                             {
                                                 Plugin._calculations.AppendPedalSerialLog(resultString + "\n", autoClean);
                                             }
-                                            TextBox_serialMonitor_bridge.ScrollToEnd();
                                         }
                                     }
 

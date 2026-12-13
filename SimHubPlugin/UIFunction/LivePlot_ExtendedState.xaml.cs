@@ -408,10 +408,6 @@ namespace DiyFfbPedal.UIFunction
                 {
                     btn_popout.IsEnabled = true;
                 }
-                if (ParentUI != null && ParentUI.Tab_LivePlot != null && ParentUI.Tab_LivePlot.IsSelected)
-                {
-                    StartRenderLoop();
-                }
             }
         }
 
@@ -427,8 +423,11 @@ namespace DiyFfbPedal.UIFunction
             }
             else
             {
-                bool isWindowStreaming = ParentUI != null && ParentUI._livePlotWindow != null && ParentUI._livePlotWindow.IsLoaded;
-                if (!isWindowStreaming)
+                bool isOtherWindowStreaming = ParentUI != null
+                    && ParentUI._livePlotWindow != null
+                    && ParentUI._livePlotWindow.IsLoaded
+                    && ParentUI._livePlotWindow.LivePlotControl != this;
+                if (!isOtherWindowStreaming)
                 {
                     EnsureStreaming(_selectedPedal, false);
                 }

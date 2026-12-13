@@ -26,20 +26,20 @@
                     <styles:SHToggleButton x:Name="CheckBox_Pedal_ESPNow_autoconnect" Content="" Checked="CheckBox_Pedal_ESPNow_autoconnect_Checked" Unchecked="CheckBox_Pedal_ESPNow_autoconnect_Unchecked" IsChecked="False" FontSize="10" Width="35" Height="15" HorizontalAlignment="Left" FontFamily="Arial" ToolTip="" RenderTransformOrigin="0.5,0.5" Margin="-10,0,0,0" IsEnabled="False" />
                     <Label Content="{SLoc DIYFFBPedalPlugin_LabelSystemSettingAutoComConnect, 'Auto-connect COM ports'}" Height="20" Width="130" Padding="0,0,0,0" VerticalContentAlignment="Center" FontFamily="Arial" HorizontalAlignment="Left" FontSize="10" Margin="4,0,0,0"/>
                 </StackPanel>
-                <StackPanel Height="20" Width="{StaticResource LayoutSidebarInnerWidth}" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="5,2,0,0">
+                <StackPanel Height="20" Width="{StaticResource LayoutSidebarInnerWidth}" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="5,2,0,0" Visibility="Collapsed">
                     <styles:SHToggleButton x:Name="CheckBox_ProfileAutoChange" Content="" Checked="CheckBox_ProfileAutoChange_Checked" Unchecked="CheckBox_ProfileAutoChange_Unchecked" IsChecked="False" FontSize="10" Width="35" Height="15" HorizontalAlignment="Left" FontFamily="Arial" ToolTip="Some options are hidden in basic mode" RenderTransformOrigin="0.5,0.5" Margin="-10,0,0,0" />
                     <Label Content="{SLoc DIYFFBPedalPlugin_LabelSystemSettingAutoProfileSwitch, 'Auto profile switch'}" Height="20" Width="130" Padding="0,0,0,0" VerticalContentAlignment="Center" FontFamily="Arial" HorizontalAlignment="Left" FontSize="10" Margin="4,0,0,0"/>
                 </StackPanel>
-                <StackPanel Height="20" Width="{StaticResource LayoutSidebarInnerWidth}" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="5,2,0,0">
+                <StackPanel Height="20" Width="{StaticResource LayoutSidebarInnerWidth}" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="5,2,0,0" Visibility="Collapsed">
                     <styles:SHToggleButton x:Name="Debug_check" Content="" Checked="Debug_check_Checked" Unchecked="Debug_check_Unchecked" IsChecked="False" FontSize="10" Width="35" Height="15" HorizontalAlignment="Left" FontFamily="Arial" ToolTip="Some options are hidden in basic mode" RenderTransformOrigin="0.5,0.5" Margin="-10,0,0,0" />
                     <Label Content="{SLoc DIYFFBPedalPlugin_LabelSystemSettingAdvancedMode, 'Advanced Mode'}" Height="20" Width="130" Padding="0,0,0,0" VerticalContentAlignment="Center" FontFamily="Arial" HorizontalAlignment="Left" FontSize="10" Margin="4,0,0,0"/>
                 </StackPanel>
 
-                <StackPanel Height="20" Width="{StaticResource LayoutSidebarInnerWidth}" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="5,2,0,0">
+                <StackPanel Height="20" Width="{StaticResource LayoutSidebarInnerWidth}" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="5,2,0,0" Visibility="Collapsed">
                     <styles:SHToggleButton x:Name="Checkox_Vjoy" Content="" Checked="Checkox_Vjoy_Checked" Unchecked="Checkox_Vjoy_Unchecked" IsChecked="False" FontSize="10" Width="35" Height="15" HorizontalAlignment="Left" FontFamily="Arial" ToolTip="Inject joystick data to vJoy" RenderTransformOrigin="0.5,0.5" Margin="-10,0,0,0" />
                     <Label Content="{SLoc DIYFFBPedalPlugin_LabelSystemSettingVjoyOutput, 'vJoy Output'}" Height="20" Width="130" Padding="0,0,0,0" VerticalContentAlignment="Center" FontFamily="Arial" HorizontalAlignment="Left" FontSize="10" Margin="4,0,0,0"/>
                 </StackPanel>
-                <StackPanel Height="15" Width="80" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="35,2,0,0">
+                <StackPanel Height="15" Width="80" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="35,2,0,0" Visibility="Collapsed">
                     <Button x:Name="btn_vjoy_plus"  Click="btn_vjoy_plus_Click" Content="+" Height="15" Width="15" BorderThickness="0,0,0,0" MinHeight="10" Padding="0,-0.5,0,0" VerticalContentAlignment="Top" FontWeight="Bold"/>
                     <Label x:Name="Label_vjoy_order" Content="1" Height="15" Width="30" FontFamily="Yu Gothic UI" FontSize="10" VerticalContentAlignment="Center" Padding="0,0,0,0" HorizontalContentAlignment="Center"/>
                     <Button x:Name="btn_vjoy_minus"  Click="btn_vjoy_minus_Click" Content="-" Height="15" Width="15" BorderThickness="0,0,0,0" MinHeight="10" Padding="0,-3,0,0" VerticalContentAlignment="Center" FontWeight="Bold" FontFamily="Yu Gothic UI" HorizontalContentAlignment="Center" FontSize="10"/>

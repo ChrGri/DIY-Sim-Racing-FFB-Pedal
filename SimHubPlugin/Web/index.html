@@ -152,17 +152,80 @@
       gap: 14px;
     }
     #pedalCards.grid-3 {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    @media (max-width: 900px) {
-      #pedalCards.grid-3 {
-        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      }
+      grid-template-columns: 1fr;
     }
     .grid-2 {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
       gap: 14px;
+    }
+    .card-cols {
+      display: grid;
+      grid-template-columns: 1.25fr 1.45fr 0.85fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+    .card-col-sep {
+      border-right: 1px solid var(--border);
+      padding-right: 14px;
+    }
+    @media (max-width: 767px) {
+      html, body {
+        overflow-x: hidden;
+        max-width: 100%;
+      }
+      main {
+        padding: 12px 10px 28px;
+        width: 100%;
+        max-width: 100%;
+        overflow-x: hidden;
+      }
+      .card {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        overflow-x: hidden;
+      }
+      .card-cols {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 12px;
+        width: 100%;
+      }
+      .card-cols > *,
+      .card-col-sep {
+        min-width: 0;
+        max-width: 100%;
+      }
+      .card-col-sep {
+        border-right: none !important;
+        padding-right: 0 !important;
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 12px;
+      }
+      .card .row,
+      .card .kv,
+      .card .toggle-row,
+      .card .switch-row {
+        min-width: 0;
+        max-width: 100%;
+        flex-wrap: wrap;
+      }
+      .card select,
+      .card input[type="text"],
+      .card input[type="number"] {
+        min-width: 0 !important;
+        max-width: 100%;
+      }
+      #pedalCards.grid-3 {
+        grid-template-columns: minmax(0, 1fr) !important;
+      }
+      .grid-2, .grid-3 {
+        grid-template-columns: minmax(0, 1fr) !important;
+      }
+      header {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
     }
     .card {
       background: var(--panel);
@@ -640,6 +703,32 @@
       height: 30px;
       display: block;
     }
+    .ctx-menu {
+      position: fixed;
+      z-index: 9999;
+      min-width: 130px;
+      background: #1f242d;
+      border: 1px solid #3b4454;
+      border-radius: 8px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      padding: 4px;
+      display: none;
+    }
+    .ctx-menu.open { display: block; }
+    .ctx-menu-item {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      padding: 7px 12px;
+      font-size: 0.85rem;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .ctx-menu-item:hover { background: rgba(255, 255, 255, 0.12); }
+    .ctx-menu-sep { height: 1px; background: var(--border); margin: 4px 6px; }
   </style>
 </head>
 <body>
@@ -655,50 +744,187 @@
     </div>
   </header>
 
-  <nav>
-    <button class="active" data-tab="dashboard">Pedal</button>
-    <button data-tab="rudder">Rudder</button>
-    <button data-tab="system">System</button>
-    <button data-tab="scripts">Live Plot</button>
-    <button data-tab="license">License</button>
-  </nav>
-
   <main>
     <div id="wpfNotice" class="notice">
       SimHub WPF UI 尚未開啟過，請先在 SimHub 左側點選一次「DIY FFB Pedal」分頁以初始化設定結構（即時狀態與 Profile 仍可正常讀取）。
     </div>
 
-    <!-- TAB 1: DASHBOARD -->
+    <!-- MAIN DASHBOARD (no top tabs; Rudder, Live Plot, Profile Editor, Bridge Editor, Bridge Logs open as popups) -->
     <section id="tab-dashboard" class="tab active">
-      <div class="card">
-        <h3>Profile Management</h3>
-        <div class="row">
-          <select id="profileSelect" style="min-width: 240px; flex: 1;"></select>
-          <button id="btnApplyProfile" class="btn">Apply Profile</button>
-          <button id="btnReloadProfiles" class="btn secondary">Refresh</button>
+      <!-- SYSTEM INFO CARD -->
+      <div class="card" id="systemCard" style="margin-bottom:12px;">
+        <div class="card-cols">
+          <!-- Col 1: System & Profile List -->
+          <div class="card-col-sep" style="display:flex;flex-direction:column;">
+            <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+              <strong style="font-size:1.05rem;color:#38bdf8;">System</strong>
+              <span class="badge">Profile: <strong id="sysActiveProfile">None</strong></span>
+            </div>
+            <div style="font-size:0.78rem;font-weight:600;color:var(--muted);margin-bottom:4px;">Profile List <span style="font-weight:400;opacity:0.8;">(Right-click: Apply / Editor)</span></div>
+            <div id="dashProfileList" class="profile-list" style="flex:1;min-height:92px;max-height:130px;margin:0;"></div>
+            <div id="dashProfileFeedback" style="display:none;font-size:0.76rem;color:var(--muted);margin-top:4px;"></div>
+          </div>
+
+          <!-- Col 2: Plugin Version & System Settings -->
+          <div class="card-col-sep" style="display:flex;flex-direction:column;justify-content:center;">
+            <div class="kv" style="padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid var(--border);">
+              <span>Plugin Version</span>
+              <span>
+                <strong id="sysPluginVer">-</strong>
+                <strong id="sysNewPluginVer" style="display:none;color:#ef4444;margin-left:6px;" title="New version available on GitHub"></strong>
+              </span>
+            </div>
+            <div style="font-size:0.78rem;font-weight:600;color:var(--muted);margin-bottom:4px;">System Settings</div>
+            <div class="switch-row" style="padding:3px 0;">
+              <label for="sysAutoProfile">Auto profile switch</label>
+              <input type="checkbox" id="sysAutoProfile" />
+            </div>
+            <div class="switch-row" style="padding:3px 0;">
+              <label for="sysAdvancedMode">Advanced Mode</label>
+              <input type="checkbox" id="sysAdvancedMode" />
+            </div>
+            <div class="switch-row" style="padding:3px 0;">
+              <label for="sysVjoyOut">vJoy Output</label>
+              <div class="row" style="gap:6px;">
+                <input type="checkbox" id="sysVjoyOut" />
+                <button id="btnVjoyMinus" class="btn secondary" style="padding:2px 7px;font-size:0.78rem;">-</button>
+                <span id="sysVjoyOrderLbl" style="min-width:18px;text-align:center;font-weight:600;font-size:0.86rem;">1</span>
+                <button id="btnVjoyPlus" class="btn secondary" style="padding:2px 7px;font-size:0.78rem;">+</button>
+                <input type="hidden" id="sysVjoyOrder" value="1" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Col 3: System Tools -->
+          <div style="display:flex;flex-direction:column;">
+            <div style="font-size:0.82rem;font-weight:600;color:var(--muted);margin-bottom:8px;">System Tools</div>
+            <div class="pedal-tools-grid" style="margin:auto 0;">
+              <button id="btnSysLivePlot" class="btn secondary pedal-tool-btn" title="Open Live Telemetry Plotter">
+                <span class="tool-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5,3.5 V19 A1.5,1.5 0 0 0 5,20.5 H20.5"/><path d="M7,14.5 L11,10.5 L14,13.5 L20,7.5"/><path d="M15.5,7.5 H20 V12"/></svg></span><span>Live Plot</span>
+              </button>
+              <button id="btnSysRudder" class="btn secondary pedal-tool-btn" title="Open Rudder Settings (requires Wireless + 2+ connected pedals)" disabled>
+                <span class="tool-ico"><svg viewBox="0 0 512.003 512.003" fill="currentColor" aria-hidden="true"><path d="M510.338,141.484C507.42,133.787 500.985,127.967 493.049,125.834 484.848,123.632 411.453,105.217 359.485,135.246 346.787,142.585 323.295,158.312 287.822,183.22L80.701,127.669C74.147,125.911,67.167,126.833,61.296,130.229L39.152,143.029C31.105,147.68 26.207,156.341 26.369,165.651 26.531,174.952 31.728,183.443 39.937,187.812L178.194,261.386C154.838,277.796,132.088,293.454,118.29,302.901L56.253,266.378C48.317,261.702,38.478,261.668,30.499,266.276L12.784,276.516C5.522,280.714 0.778,288.215 0.086,296.578 -0.605,304.949 2.851,313.116 9.328,318.457L93.697,387.935C98.68,392.039,105.029,394.105,111.472,393.721L168.551,390.291C172.51,390.052,176.368,388.892,179.806,386.912L423.416,246.112C472.372,217.815 506.351,166.837 507.768,164.678 512.3,157.809 513.256,149.181 510.338,141.484z M410.626,223.933C366.329,249.533,167.016,364.733,167.016,364.733L109.937,368.163 25.568,298.685 43.283,288.445 119.289,333.194C119.289,333.194,180.336,291.756,226.758,258.237L51.944,165.198 74.088,152.398 292.755,211.056C326.914,186.941 357.515,165.949 372.269,157.424 416.566,131.824 486.428,150.563 486.428,150.563 486.428,150.563 454.922,198.333 410.626,223.933z"/></svg></span><span>Rudder</span>
+              </button>
+              <button id="btnSysProfileEditor" class="btn secondary pedal-tool-btn" title="Edit Profiles &amp; Shortcuts">
+                <span class="tool-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19,3H14.82C14.4,1.84 13.3,1 12,1C10.7,1 9.6,1.84 9.18,3H5A2,2 0 0,0 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3M12,3A1,1 0 0,1 13,4A1,1 0 0,1 12,5A1,1 0 0,1 11,4A1,1 0 0,1 12,3M7,7H17V5H19V19H5V5H7V7M7,9V11H17V9H7M7,13V15H14V13H7Z"/></svg></span><span>Edit Profile</span>
+              </button>
+              <button id="btnSysLicense" class="btn secondary pedal-tool-btn" title="License &amp; Third-Party Software">
+                <span class="tool-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6,2A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2H6M6,4H13V9H18V20H6V4M8,12V14H16V12H8M8,16V18H13V16H8Z"/></svg></span><span>License</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BRIDGE INFO CARD (hidden by default unless BridgeRegistered == true) -->
+      <div class="card" id="bridgeCard" style="display:none;margin-bottom:12px;">
+        <div class="card-cols">
+          <!-- Col 1: Bridge Info & COM -->
+          <div class="card-col-sep" style="display:flex;flex-direction:column;justify-content:space-between;">
+            <div>
+              <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+                <strong style="font-size:1.05rem;color:#fbbf24;">Bridge</strong>
+                <span class="badge" id="sysBridgeConnBadge">Disconnected</span>
+              </div>
+              <div class="kv"><span>Protocol Version</span><strong id="sysDapProto">-</strong></div>
+              <div class="kv"><span>Bridge Version</span><strong id="sysBridgeVer">-</strong></div>
+              <div class="kv"><span>HID In / Out</span><strong id="sysHidRate">0 / 0 Hz</strong></div>
+              <div class="kv"><span>Connection</span><strong id="bridgeConnType">USB (automatic)</strong></div>
+            </div>
+            <div class="row" style="gap:6px;margin-top:6px;">
+              <select id="sysBridgeComSelect" style="flex:1;min-width:110px;font-size:0.8rem;"></select>
+              <button id="btnSysBridgeComRefresh" class="btn secondary" style="padding:5px 8px;font-size:0.8rem;" title="Refresh COM Ports">↻</button>
+              <button id="btnSysBridgeConnect" class="btn" style="padding:5px 10px;font-size:0.8rem;white-space:nowrap;">Connect</button>
+            </div>
+          </div>
+
+          <!-- Col 2: Wireless & Pairing Summary + Fanatec/AutoConnect -->
+          <div class="card-col-sep" style="display:flex;flex-direction:column;justify-content:space-between;">
+            <div>
+              <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+                <span style="font-size:0.82rem;font-weight:600;color:var(--muted);">Wireless &amp; Pairing</span>
+                <button id="btnOpenBridgeEditor" class="btn" style="padding:4px 10px;font-size:0.8rem;">✎ Edit</button>
+              </div>
+              <div class="kv"><span>Wi-Fi Channel</span><strong id="bridgeWifiChCard">-</strong></div>
+              <div class="kv"><span>Detected Game</span><strong id="sysCurrentGame">-</strong></div>
+              <div class="kv"><span>Detected Car</span><strong id="sysCurrentCar">-</strong></div>
+            </div>
+            <div style="border-top:1px solid var(--border);padding-top:6px;margin-top:6px;">
+              <div class="switch-row" style="padding:2px 0;">
+                <label for="sysFanatecPico">Fanatec / Pico support</label>
+                <input type="checkbox" id="sysFanatecPico" />
+              </div>
+              <div class="switch-row" style="padding:2px 0;">
+                <label for="sysBridgeAuto">Auto-connect COM ports</label>
+                <input type="checkbox" id="sysBridgeAuto" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Col 3: Bridge Tools -->
+          <div style="display:flex;flex-direction:column;">
+            <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+              <span style="font-size:0.82rem;font-weight:600;color:var(--muted);">Bridge Tools</span>
+              <button id="btnRemoveBridge" class="btn secondary" style="padding:2px 7px;font-size:0.75rem;" title="Remove bridge from dashboard">✕</button>
+            </div>
+            <div class="pedal-tools-grid" style="margin:auto 0;">
+              <button id="btnSysRestartBridge" class="btn secondary pedal-tool-btn" title="Restart Bridge">
+                <span class="tool-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12,4C14.1,4 16.1,4.8 17.6,6.3 20.7,9.4 20.7,14.5 17.6,17.6 15.8,19.5 13.3,20.2 10.9,19.9L11.4,17.9C13.1,18.1 14.9,17.5 16.2,16.2 18.5,13.9 18.5,10.1 16.2,7.7 15.1,6.6 13.5,6 12,6L12,10.6 7,5.6 12,0.6 12,4 M6.3,17.6C3.7,15,3.3,11,5.1,7.9L6.6,9.4C5.5,11.6 5.9,14.4 7.8,16.2 8.3,16.7 8.9,17.1 9.6,17.4L9,19.4C8,19,7.1,18.4,6.3,17.6z"/></svg></span><span>Restart</span>
+              </button>
+              <button id="btnBridgeUsbFlash" class="btn secondary pedal-tool-btn" title="Flash firmware over USB">
+                <span class="tool-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19,9H15V3H9V9H5L12,16L19,9Z M5,18V20H19V18H5Z"/></svg></span><span>USB Flash</span>
+              </button>
+              <button id="btnOpenBridgeLogs" class="btn secondary pedal-tool-btn" title="Open Bridge Log Monitor">
+                <span class="tool-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21,16L3,16 3,4 21,4 M21,2L3,2C1.89,2,1,2.89,1,4L1,16A2,2,0,0,0,3,18L10,18 10,20 8,20 8,22 16,22 16,20 14,20 14,18 21,18A2,2,0,0,0,23,16L23,4C23,2.89,22.1,2,21,2z"/></svg></span><span>Bridge Logs</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
       <div class="grid-3" id="pedalCards"></div>
     </section>
 
-    <!-- TAB 2: LIVE PLOT -->
-    <section id="tab-scripts" class="tab">
-      <div class="card">
-        <h3>
-          <span>Live Telemetry Plot (Travel % &amp; Force %)</span>
-          <span style="font-size:0.8rem;color:var(--muted);">
-            <span style="color:var(--clutch);">■ Clutch</span> &nbsp;
-            <span style="color:var(--brake);">■ Brake</span> &nbsp;
-            <span style="color:var(--throttle);">■ Throttle</span>
-          </span>
-        </h3>
-        <canvas id="plotCanvas" width="960" height="240"></canvas>
-      </div>
-    </section>
+    <!-- Context menu for Profile List -->
+    <div id="dashProfileCtxMenu" class="ctx-menu" role="menu">
+      <button type="button" class="ctx-menu-item" id="ctxProfApply">Apply</button>
+      <button type="button" class="ctx-menu-item" id="ctxProfEditor">Editor</button>
+      <div class="ctx-menu-sep"></div>
+      <button type="button" class="ctx-menu-item" id="ctxProfRefresh">Refresh</button>
+    </div>
 
-    <!-- TAB 2: RUDDER -->
-    <section id="tab-rudder" class="tab">
+    <!-- POPUP MODAL: LIVE PLOT -->
+    <div id="livePlotModal" class="modal-backdrop" aria-hidden="true">
+      <div class="modal-dialog" style="max-width:980px;" role="dialog" aria-modal="true" aria-label="Live Telemetry Plotter">
+        <div class="modal-header">
+          <strong style="font-size:1.05rem;">Live Telemetry Plot (Travel % &amp; Force %)</strong>
+          <button id="btnCloseLivePlotModal" class="btn secondary" style="padding:6px 10px;" title="Close">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="card" style="margin:0;">
+            <h3>
+              <span>Travel % &amp; Force %</span>
+              <span style="font-size:0.8rem;color:var(--muted);">
+                <span style="color:var(--clutch);">■ Clutch</span> &nbsp;
+                <span style="color:var(--brake);">■ Brake</span> &nbsp;
+                <span style="color:var(--throttle);">■ Throttle</span>
+              </span>
+            </h3>
+            <canvas id="plotCanvas" width="960" height="280"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- POPUP MODAL: RUDDER -->
+    <div id="rudderModal" class="modal-backdrop" aria-hidden="true">
+      <div class="modal-dialog" style="max-width:980px;" role="dialog" aria-modal="true" aria-label="Rudder Settings">
+        <div class="modal-header">
+          <strong style="font-size:1.05rem;">Rudder Settings</strong>
+          <button id="btnCloseRudderModal" class="btn secondary" style="padding:6px 10px;" title="Close">✕</button>
+        </div>
+        <div class="modal-body">
+          <div id="tab-rudder" class="active">
       <div class="card">
         <h3>
           <span>Rudder Control</span>
@@ -900,89 +1126,26 @@
           </div>
         </div>
       </div>
-    </section>
-
-    <!-- TAB 3: SYSTEM -->
-    <section id="tab-system" class="tab">
-      <div class="subnav" id="sysSubnav">
-        <button class="active" data-syspane="settings">Settings &amp; Info</button>
-        <button data-syspane="profiles">Profiles</button>
-        <button data-syspane="shortcut">Shortcut</button>
-        <button data-syspane="wireless">Wireless</button>
-      </div>
-
-      <!-- SYSTEM PANE 1: SETTINGS & INFO -->
-      <div id="syspane-settings" class="sys-pane active">
-        <div class="grid-2">
-          <div class="card">
-            <h3>System Settings</h3>
-            <div class="switch-row">
-              <label for="sysFanatecPico">Fanatec / Pico support</label>
-              <input type="checkbox" id="sysFanatecPico" />
-            </div>
-            <div class="switch-row">
-              <label for="sysBridgeAuto">Auto-connect COM ports</label>
-              <input type="checkbox" id="sysBridgeAuto" />
-            </div>
-            <div class="switch-row">
-              <label for="sysAutoProfile">Auto profile switch</label>
-              <input type="checkbox" id="sysAutoProfile" />
-            </div>
-            <div class="switch-row">
-              <label for="sysAdvancedMode">Advanced Mode</label>
-              <input type="checkbox" id="sysAdvancedMode" />
-            </div>
-            <div class="switch-row">
-              <label for="sysVjoyOut">vJoy Output</label>
-              <div class="row" style="gap:8px;">
-                <input type="checkbox" id="sysVjoyOut" />
-                <span style="font-size:0.82rem;color:var(--muted);">Device #</span>
-                <input type="number" id="sysVjoyOrder" min="1" max="16" value="1" style="width:64px;" />
-              </div>
-            </div>
-          </div>
-
-          <div class="card">
-            <h3>
-              <span>System Info &amp; Actions</span>
-              <span class="badge" id="sysBridgeConnBadge">Disconnected</span>
-            </h3>
-            <div class="kv"><span>Plugin Version</span><strong id="sysPluginVer">-</strong></div>
-            <div class="kv"><span>DAP Protocol</span><strong id="sysDapProto">-</strong></div>
-            <div class="kv"><span>Bridge Version</span><strong id="sysBridgeVer">-</strong></div>
-            <div class="kv"><span>HID In / Out</span><strong id="sysHidRate">0 / 0 Hz</strong></div>
-            <div class="kv"><span>Detected Game</span><strong id="sysCurrentGame">-</strong></div>
-            <div class="kv"><span>Detected Car</span><strong id="sysCurrentCar">-</strong></div>
-            <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
-              <div style="font-size:0.82rem;color:var(--muted);margin-bottom:6px;">Bridge COM Port</div>
-              <div class="row" style="gap:6px;">
-                <select id="sysBridgeComSelect" style="flex:1;min-width:140px;font-size:0.82rem;"></select>
-                <button id="btnSysBridgeComRefresh" class="btn secondary" style="padding:6px 8px;font-size:0.8rem;" title="Refresh COM Ports">↻</button>
-                <button id="btnSysBridgeConnect" class="btn" style="padding:6px 12px;font-size:0.82rem;white-space:nowrap;">Connect</button>
-              </div>
-            </div>
-            <div class="row" style="margin-top:14px;">
-              <button id="btnSysRestartBridge" class="btn secondary">Restart Bridge</button>
-              <button id="btnSysRefresh" class="btn secondary">Refresh</button>
-            </div>
           </div>
         </div>
-
-        <div class="card" style="margin-top:14px;">
-          <h3>
-            <span>Bridge Log Monitor</span>
-            <div class="row" style="gap:10px;font-size:0.82rem;font-weight:400;">
-              <label class="row" style="gap:5px;cursor:pointer;"><input type="checkbox" id="sysBridgeLogLive" checked /> Live</label>
-              <label class="row" style="gap:5px;cursor:pointer;"><input type="checkbox" id="sysBridgeLogAutoClear" /> Auto Clear</label>
-              <button id="btnBridgeLogClear" class="btn secondary" style="padding:4px 10px;font-size:0.78rem;">Clear</button>
-            </div>
-          </h3>
-          <pre id="bridgeLogBox" style="margin:0;padding:10px;height:240px;overflow-y:auto;background:var(--surface-deep);border:1px solid var(--border);border-radius:8px;font-family:Consolas,ui-monospace,monospace;font-size:0.8rem;color:#d0d0d0;white-space:pre-wrap;word-break:break-word;">Waiting for Bridge log...</pre>
-        </div>
       </div>
+    </div>
+
+    <!-- POPUP MODAL: PROFILE & SHORTCUT EDITOR -->
+    <div id="profileEditorModal" class="modal-backdrop" aria-hidden="true">
+      <div class="modal-dialog" style="max-width:920px;" role="dialog" aria-modal="true" aria-label="Profile Editor">
+        <div class="modal-header">
+          <strong style="font-size:1.05rem;">Profile Editor</strong>
+          <button id="btnCloseProfileEditorModal" class="btn secondary" style="padding:6px 10px;" title="Close">✕</button>
+        </div>
+        <div class="modal-subnav" id="sysSubnav">
+          <button class="active" data-syspane="profiles">Profiles</button>
+          <button data-syspane="shortcut">Shortcut</button>
+        </div>
+        <div class="modal-body" id="tab-system">
 
       <!-- SYSTEM PANE 2: PROFILES -->
-      <div id="syspane-profiles" class="sys-pane">
+      <div id="syspane-profiles" class="sys-pane active">
         <div class="grid-2" style="grid-template-columns: minmax(240px, 1fr) minmax(320px, 1.6fr);">
           <div class="card">
             <h3>
@@ -1092,8 +1255,19 @@
         </div>
       </div>
 
-      <!-- SYSTEM PANE 4: WIRELESS -->
-      <div id="syspane-wireless" class="sys-pane">
+        </div>
+      </div>
+    </div>
+
+    <!-- POPUP MODAL: BRIDGE EDITOR (Wireless Pairing, Telemetry & Wi-Fi Optimizer) -->
+    <div id="bridgeEditorModal" class="modal-backdrop" aria-hidden="true">
+      <div class="modal-dialog" style="max-width:960px;" role="dialog" aria-modal="true" aria-label="Bridge Editor">
+        <div class="modal-header">
+          <strong style="font-size:1.05rem;">Wireless Paring Configuration</strong>
+          <button id="btnCloseBridgeEditorModal" class="btn secondary" style="padding:6px 10px;" title="Close">✕</button>
+        </div>
+        <div class="modal-body">
+          <div id="syspane-wireless" class="sys-pane active">
         <div class="card">
           <h3>
             <span>Wireless Management (Unicast)</span>
@@ -1184,12 +1358,46 @@
           </h3>
           <div id="wifiSpectrumBars" style="display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:6px;align-items:end;height:78px;padding:10px 8px 6px;background:var(--panel-2);border:1px solid var(--border);border-radius:8px;margin-bottom:8px;"></div>
           <div id="wifiScanStatus" style="font-size:0.82rem;color:var(--muted);">Ready. Click 'Scan Spectrum' to detect local Wi-Fi congestion and find the cleanest frequency.</div>
+          </div>
         </div>
       </div>
-    </section>
+    </div>
+    </div>
 
-    <!-- TAB 4: LICENSE -->
-    <section id="tab-license" class="tab">
+    <!-- POPUP MODAL: BRIDGE LOG MONITOR -->
+    <div id="bridgeLogModal" class="modal-backdrop" aria-hidden="true">
+      <div class="modal-dialog" style="max-width:780px;" role="dialog" aria-modal="true" aria-label="Bridge Log Monitor">
+        <div class="modal-header">
+          <strong style="font-size:1.05rem;">Bridge Log Monitor</strong>
+          <button id="btnCloseBridgeLogModal" class="btn secondary" style="padding:6px 10px;" title="Close">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="card" style="margin:0;">
+            <h3>
+              <span>Serial Output</span>
+              <div class="row" style="gap:10px;font-size:0.82rem;font-weight:400;">
+                <label class="row" style="gap:5px;cursor:pointer;"><input type="checkbox" id="sysBridgeLogLive" checked /> Live</label>
+                <label class="row" style="gap:5px;cursor:pointer;"><input type="checkbox" id="sysBridgeLogAutoClear" /> Auto Clear</label>
+                <button id="btnBridgeLogClear" class="btn secondary" style="padding:4px 10px;font-size:0.78rem;">Clear</button>
+                <button id="btnBridgeDebug" class="btn secondary" style="display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;font-size:0.75rem;line-height:1;" title="Bridge Debug Tool">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M20,8L17.19,8C16.74,7.2,16.12,6.5,15.37,6L17,4.41 15.59,3 13.42,5.17C12.96,5.06 12.5,5 12,5 11.5,5 11.05,5.06 10.59,5.17L8.41,3 7,4.41 8.62,6C7.87,6.5,7.26,7.21,6.81,8L4,8 4,10 6.09,10C6.03,10.33,6,10.66,6,11L6,12 4,12 4,14 6,14 6,15C6,15.34,6.03,15.67,6.09,16L4,16 4,18 6.81,18C8.47,20.87 12.14,21.84 15,20.18 15.91,19.66 16.67,18.9 17.19,18L20,18 20,16 17.91,16C17.97,15.67,18,15.34,18,15L18,14 20,14 20,12 18,12 18,11C18,10.66,17.97,10.33,17.91,10L20,10 20,8 M16,15A4,4,0,0,1,12,19A4,4,0,0,1,8,15L8,11A4,4,0,0,1,12,7A4,4,0,0,1,16,11L16,15 M14,10L14,12 10,12 10,10 14,10 M10,14L14,14 14,16 10,16 10,14z"/></svg><span>Bridge Debug</span>
+                </button>
+              </div>
+            </h3>
+            <pre id="bridgeLogBox" style="margin:0;padding:10px;height:320px;overflow-y:auto;background:var(--surface-deep);border:1px solid var(--border);border-radius:8px;font-family:Consolas,ui-monospace,monospace;font-size:0.8rem;color:#d0d0d0;white-space:pre-wrap;word-break:break-word;">Waiting for Bridge log...</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- POPUP MODAL: LICENSE -->
+    <div id="licenseModal" class="modal-backdrop" aria-hidden="true">
+      <div class="modal-dialog" style="max-width:760px;" role="dialog" aria-modal="true" aria-label="License">
+        <div class="modal-header">
+          <strong style="font-size:1.05rem;">License</strong>
+          <button id="btnCloseLicenseModal" class="btn secondary" style="padding:6px 10px;" title="Close">✕</button>
+        </div>
+        <div class="modal-body" id="tab-license">
       <div class="card license-text">
         <h3>License</h3>
         <p>
@@ -1239,7 +1447,9 @@
           <a href="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal#-support-the-team" target="_blank" rel="noopener noreferrer">☕ Support the team</a>
         </p>
       </div>
-    </section>
+        </div>
+      </div>
+    </div>
 
     <div style="margin-top:16px;padding-top:10px;border-top:1px solid var(--border);font-size:0.82rem;color:var(--muted);display:flex;gap:12px;justify-content:center;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;align-items:center;">
       <span>DIY FFB Pedal - Need help?</span>
@@ -1262,10 +1472,10 @@
       </div>
       <div class="modal-body">
         <div class="card" style="margin-bottom:10px;">
-          <h3 style="margin-bottom:8px;">1. Select Pedal</h3>
+          <h3 style="margin-bottom:8px;">1. Select Pedal or Bridge</h3>
           <select id="wizPedalSelect" style="width:100%;"></select>
         </div>
-        <div class="card" style="margin-bottom:10px;">
+        <div id="wizStep2Card" class="card" style="margin-bottom:10px;">
           <h3 style="margin-bottom:8px;">2. Connection Method</h3>
           <div style="display:flex;flex-direction:column;gap:10px;">
             <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:0.86rem;line-height:1.4;">
@@ -1280,13 +1490,13 @@
         </div>
         <div class="card">
           <div id="wizUsbPanel">
-            <div style="font-size:0.84rem;color:var(--muted);margin-bottom:10px;">For first-time connection, select the pedal's USB COM port.</div>
+            <div id="wizUsbDesc" style="font-size:0.84rem;color:var(--muted);margin-bottom:10px;">For first-time connection, select the pedal's USB COM port.</div>
             <div class="row" style="gap:8px;margin-bottom:10px;">
               <select id="wizComSelect" style="flex:1;min-width:0;"></select>
               <button id="btnWizRefreshPorts" class="btn secondary">↻ Refresh</button>
             </div>
             <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.86rem;">
-              <input type="checkbox" id="wizAutoConnect" checked /> Auto-connect this pedal on startup
+              <input type="checkbox" id="wizAutoConnect" checked /> <span id="wizAutoConnectLabel">Auto-connect this pedal on startup</span>
             </label>
           </div>
           <div id="wizWirelessPanel" style="display:none;">
@@ -1335,7 +1545,7 @@
                 </span>
               </h3>
               <div id="curveHint" style="font-size:0.78rem;color:var(--muted);margin:-6px 0 8px;">Drag inner points · Endpoints locked · Select + Add Point to add · Double-tap / right-click to delete (2–11 pts)</div>
-              <canvas id="curveCanvas" width="520" height="280"></canvas>
+              <canvas id="curveCanvas" width="450" height="450" style="width:100%;max-width:450px;aspect-ratio:1/1;height:auto;margin:0 auto;"></canvas>
               <div class="row" style="margin-top:10px;justify-content:center;gap:8px;">
                 <button type="button" class="btn secondary curve-preset-btn" data-preset="linear" style="flex:1;max-width:110px;padding:5px 10px;font-size:0.8rem;">Linear</button>
                 <button type="button" class="btn secondary curve-preset-btn" data-preset="scurve" style="flex:1;max-width:110px;padding:5px 10px;font-size:0.8rem;">S-Curve</button>
@@ -1354,7 +1564,7 @@
                 </span>
               </h3>
               <div style="font-size:0.78rem;color:var(--muted);margin:-6px 0 8px;">Drag points (endpoints slide on X) · Select + Add Point to add · Double-tap / right-click to delete (2–11 pts)</div>
-              <canvas id="joyCanvas" width="520" height="280"></canvas>
+              <canvas id="joyCanvas" width="450" height="450" style="width:100%;max-width:450px;aspect-ratio:1/1;height:auto;margin:0 auto;"></canvas>
               <div class="row" style="margin-top:10px;justify-content:center;gap:8px;">
                 <button type="button" class="btn secondary joy-preset-btn" data-preset="linear" style="flex:1;max-width:110px;padding:5px 10px;font-size:0.8rem;">Linear</button>
                 <button type="button" class="btn secondary joy-preset-btn" data-preset="scurve" style="flex:1;max-width:110px;padding:5px 10px;font-size:0.8rem;">S-Curve</button>
@@ -1967,23 +2177,82 @@
         el._t = setTimeout(() => el.classList.remove("show"), 2200);
       }
 
-      // Tabs
-      document.querySelectorAll("nav button").forEach(btn => {
-        btn.addEventListener("click", () => {
-          document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
-          document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-          btn.classList.add("active");
-          document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
-          if (btn.dataset.tab === "scripts") {
-            plotDirty = true;
-          } else if (btn.dataset.tab === "system") {
-            loadActiveSystemPane();
-          } else if (btn.dataset.tab === "rudder") {
-            if (rudderData) { drawRudderForceCurve(); drawRudderJoyCurves(); }
-            loadRudder();
-          }
-          updateBridgeLogPolling();
-        });
+      // Popup Modals & System/Bridge Tool Buttons
+      function openModal(id) {
+        const m = document.getElementById(id);
+        if (m) m.classList.add("open");
+      }
+      function closeModal(id) {
+        const m = document.getElementById(id);
+        if (m) m.classList.remove("open");
+      }
+
+      document.getElementById("btnSysLivePlot")?.addEventListener("click", () => {
+        openModal("livePlotModal");
+        plotDirty = true;
+      });
+      document.getElementById("btnCloseLivePlotModal")?.addEventListener("click", () => closeModal("livePlotModal"));
+
+      document.getElementById("btnSysRudder")?.addEventListener("click", () => {
+        openModal("rudderModal");
+        if (rudderData) { drawRudderForceCurve(); drawRudderJoyCurves(); }
+        loadRudder();
+      });
+      document.getElementById("btnCloseRudderModal")?.addEventListener("click", () => closeModal("rudderModal"));
+
+      document.getElementById("btnSysProfileEditor")?.addEventListener("click", () => {
+        openModal("profileEditorModal");
+        loadActiveSystemPane();
+      });
+      document.getElementById("btnCloseProfileEditorModal")?.addEventListener("click", () => closeModal("profileEditorModal"));
+
+      document.getElementById("btnSysLicense")?.addEventListener("click", () => openModal("licenseModal"));
+      document.getElementById("btnCloseLicenseModal")?.addEventListener("click", () => closeModal("licenseModal"));
+
+      document.getElementById("btnOpenBridgeEditor")?.addEventListener("click", () => {
+        openModal("bridgeEditorModal");
+        loadWireless();
+        updateBridgeLogPolling();
+      });
+      document.getElementById("btnCloseBridgeEditorModal")?.addEventListener("click", () => {
+        closeModal("bridgeEditorModal");
+        updateBridgeLogPolling();
+      });
+
+      document.getElementById("btnOpenBridgeLogs")?.addEventListener("click", () => {
+        openModal("bridgeLogModal");
+        updateBridgeLogPolling();
+      });
+      document.getElementById("btnCloseBridgeLogModal")?.addEventListener("click", () => {
+        closeModal("bridgeLogModal");
+        updateBridgeLogPolling();
+      });
+
+      document.getElementById("btnBridgeUsbFlash")?.addEventListener("click", () => {
+        if (typeof openFirmwareModal === "function") openFirmwareModal(-1);
+        else document.querySelector(".btn-usb-flash")?.click();
+      });
+
+      document.getElementById("btnRemoveBridge")?.addEventListener("click", async () => {
+        await postSystemSettings({ bridgeRegistered: false, isBridgeAutoConnect: false });
+        fetch("/api/state").then(r => r.json()).then(applyStateUpdate).catch(() => {});
+      });
+
+      document.getElementById("btnVjoyMinus")?.addEventListener("click", () => {
+        const el = document.getElementById("sysVjoyOrder");
+        const next = Math.max(1, (parseInt(el?.value, 10) || 1) - 1);
+        if (el) el.value = String(next);
+        const lbl = document.getElementById("sysVjoyOrderLbl");
+        if (lbl) lbl.textContent = String(next);
+        postSystemSettings({ vjoyOrder: next });
+      });
+      document.getElementById("btnVjoyPlus")?.addEventListener("click", () => {
+        const el = document.getElementById("sysVjoyOrder");
+        const next = Math.min(16, (parseInt(el?.value, 10) || 1) + 1);
+        if (el) el.value = String(next);
+        const lbl = document.getElementById("sysVjoyOrderLbl");
+        if (lbl) lbl.textContent = String(next);
+        postSystemSettings({ vjoyOrder: next });
       });
 
       document.querySelectorAll(".subnav, .modal-subnav").forEach(el => {
@@ -2002,95 +2271,109 @@
         card.className = "card";
         card.id = `pedalCard-${i}`;
         card.innerHTML = `
-          <h3>
-            <span style="color:${PEDAL_COLORS[i]}">${PEDAL_NAMES[i]}</span>
-            <span class="row" style="gap:6px;">
-              <span class="badge" id="pConn-${i}">Disconnected</span>
-              <button class="btn secondary btn-remove-pedal" data-pedal="${i}" style="padding:2px 7px;font-size:0.75rem;" title="Remove this pedal">✕</button>
-            </span>
-          </h3>
-          <div class="kv"><span>Travel</span><strong id="pTravel-${i}">0.0 %</strong></div>
-          <div class="bar-wrap"><div id="pTravelBar-${i}" class="bar-fill" style="background:${PEDAL_COLORS[i]}"></div></div>
-          <div class="kv"><span>Force</span><strong id="pForce-${i}">0.0 kg (0.0 %)</strong></div>
-          <div class="bar-wrap"><div id="pForceBar-${i}" class="bar-fill" style="background:${PEDAL_COLORS[i]};opacity:0.75"></div></div>
-          <div class="kv"><span>Joystick</span><strong id="pJoystick-${i}">0.0 %</strong></div>
-          <div class="bar-wrap"><div id="pJoystickBar-${i}" class="bar-fill" style="background:${PEDAL_COLORS[i]};opacity:0.55"></div></div>
-          <div class="kv"><span>Angle</span><strong id="pAngle-${i}">0.0°</strong></div>
-          <div class="kv"><span>Servo State</span><strong id="pServo-${i}">-</strong></div>
-          <div class="kv"><span>DAP Protocol</span><strong id="pDap-${i}">-</strong></div>
-          <div class="kv"><span>Pedal Version</span><strong id="pVer-${i}">-</strong></div>
-          <div class="kv"><span>Plugin Version</span><strong id="pPluginVer-${i}">-</strong></div>
-          <div style="display:flex;align-items:center;gap:6px;margin:6px 0 4px;">
-            <select id="pComSel-${i}" class="pedal-com-select" data-pedal="${i}" style="flex:1;min-width:0;font-size:0.82rem;"></select>
-            <button class="btn secondary btn-com-refresh" data-pedal="${i}" style="padding:6px 8px;font-size:0.8rem;" title="Refresh COM Ports">↻</button>
-            <button id="pComBtn-${i}" class="btn btn-com-connect" data-pedal="${i}" style="padding:6px 10px;font-size:0.8rem;white-space:nowrap;">Connect</button>
-          </div>
-          <div class="kv"><span>Config</span><strong id="pCfg-${i}">-</strong></div>
-          <div style="display:flex;align-items:center;gap:6px;margin:4px 0 8px;">
-            <select id="pCfgSel-${i}" class="pedal-cfg-select" data-pedal="${i}" style="flex:1;min-width:0;"></select>
-            <button class="btn btn-edit" data-pedal="${i}" style="padding:7px 12px;font-size:0.82rem;white-space:nowrap;">✎ Edit</button>
-          </div>
-          <div class="toggle-row">
-            <span>${i === 2 ? "TC Effect" : "ABS Effect"}</span>
-            <input type="checkbox" id="pAbs-${i}" data-pedal="${i}" class="quick-abs" />
-          </div>
-          <div class="toggle-row">
-            <span>Bite Point</span>
-            <input type="checkbox" id="pBp-${i}" data-pedal="${i}" class="quick-bp" />
-          </div>
-          <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
-            <div style="font-size:0.82rem;font-weight:600;color:var(--muted);margin-bottom:6px;">Pedal Settings</div>
-            <div class="toggle-row">
-              <span>Effect update rate</span>
-              <select id="pRate-${i}" data-pedal="${i}" class="pedal-rate" style="padding:3px 8px;font-size:0.82rem;">
-                <option value="15">15 Hz</option>
-                <option value="20">20 Hz</option>
-                <option value="30">30 Hz</option>
-                <option value="60">60 Hz</option>
-              </select>
+          <div class="card-cols">
+            <!-- Col 1: Telemetry, Info & COM -->
+            <div class="card-col-sep" style="display:flex;flex-direction:column;justify-content:space-between;">
+              <div>
+                <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+                  <strong style="font-size:1.05rem;color:${PEDAL_COLORS[i]}">${PEDAL_NAMES[i]}</strong>
+                  <span class="badge" id="pConn-${i}">Disconnected</span>
+                </div>
+                <div class="kv"><span>Travel</span><strong id="pTravel-${i}">0.0 %</strong></div>
+                <div class="bar-wrap"><div id="pTravelBar-${i}" class="bar-fill" style="background:${PEDAL_COLORS[i]}"></div></div>
+                <div class="kv"><span>Force</span><strong id="pForce-${i}">0.0 kg (0.0 %)</strong></div>
+                <div class="bar-wrap"><div id="pForceBar-${i}" class="bar-fill" style="background:${PEDAL_COLORS[i]};opacity:0.75"></div></div>
+                <div class="kv"><span>Joystick</span><strong id="pJoystick-${i}">0.0 %</strong></div>
+                <div class="bar-wrap"><div id="pJoystickBar-${i}" class="bar-fill" style="background:${PEDAL_COLORS[i]};opacity:0.55"></div></div>
+                <div class="kv"><span>Angle</span><strong id="pAngle-${i}">0.0°</strong></div>
+                <div class="kv"><span>Servo State</span><strong id="pServo-${i}">-</strong></div>
+                <div class="kv"><span>DAP Protocol</span><strong id="pDap-${i}">-</strong></div>
+                <div class="kv"><span>Pedal Version</span><strong id="pVer-${i}">-</strong></div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;margin-top:6px;">
+                <select id="pComSel-${i}" class="pedal-com-select" data-pedal="${i}" style="flex:1;min-width:0;font-size:0.82rem;"></select>
+                <button class="btn secondary btn-com-refresh" data-pedal="${i}" style="padding:6px 8px;font-size:0.8rem;" title="Refresh COM Ports">↻</button>
+                <button id="pComBtn-${i}" class="btn btn-com-connect" data-pedal="${i}" style="padding:6px 10px;font-size:0.8rem;white-space:nowrap;">Connect</button>
+              </div>
             </div>
-            <div class="toggle-row">
-              <span>Debug flags</span>
-              <input type="number" id="pDbg-${i}" data-pedal="${i}" class="pedal-dbg" min="0" max="255" value="0" style="width:72px;padding:3px 8px;font-size:0.82rem;text-align:right;" />
+
+            <!-- Col 2: Config & Pedal Settings -->
+            <div class="card-col-sep" style="display:flex;flex-direction:column;justify-content:space-between;">
+              <div>
+                <div class="kv"><span>Config</span><strong id="pCfg-${i}">-</strong></div>
+                <div style="display:flex;align-items:center;gap:6px;margin:4px 0 8px;">
+                  <select id="pCfgSel-${i}" class="pedal-cfg-select" data-pedal="${i}" style="flex:1;min-width:0;"></select>
+                  <button class="btn btn-edit" data-pedal="${i}" style="padding:7px 12px;font-size:0.82rem;white-space:nowrap;">✎ Edit</button>
+                </div>
+                <div class="toggle-row">
+                  <span>${i === 2 ? "TC Effect" : "ABS Effect"}</span>
+                  <input type="checkbox" id="pAbs-${i}" data-pedal="${i}" class="quick-abs" />
+                </div>
+                <div class="toggle-row">
+                  <span>Bite Point</span>
+                  <input type="checkbox" id="pBp-${i}" data-pedal="${i}" class="quick-bp" />
+                </div>
+              </div>
+              <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">
+                <div style="font-size:0.82rem;font-weight:600;color:var(--muted);margin-bottom:4px;">Pedal Settings</div>
+                <div class="toggle-row">
+                  <span>Effect update rate</span>
+                  <select id="pRate-${i}" data-pedal="${i}" class="pedal-rate" style="padding:3px 8px;font-size:0.82rem;">
+                    <option value="15">15 Hz</option>
+                    <option value="20">20 Hz</option>
+                    <option value="30">30 Hz</option>
+                    <option value="60">60 Hz</option>
+                  </select>
+                </div>
+                <div class="toggle-row">
+                  <span>Debug flags</span>
+                  <input type="number" id="pDbg-${i}" data-pedal="${i}" class="pedal-dbg" min="0" max="255" value="0" style="width:72px;padding:3px 8px;font-size:0.82rem;text-align:right;" />
+                </div>
+                <div class="toggle-row">
+                  <span>Auto-connect pedal</span>
+                  <input type="checkbox" id="pAuto-${i}" data-pedal="${i}" class="pedal-auto" />
+                </div>
+                <div class="toggle-row">
+                  <span>Wireless Communication</span>
+                  <input type="checkbox" id="pWl-${i}" data-pedal="${i}" class="pedal-wl" />
+                </div>
+                <div class="toggle-row">
+                  <span>Lock pedal hardware</span>
+                  <input type="checkbox" id="pHwLock-${i}" data-pedal="${i}" class="pedal-hwlock" />
+                </div>
+                <div class="toggle-row">
+                  <span>Record pedal trace <a href="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/blob/develop/Validation/README_visualizePedalLogs.md" target="_blank" rel="noopener noreferrer" style="color:var(--accent);font-size:0.78rem;text-decoration:none;">(docs)</a></span>
+                  <input type="checkbox" id="pTrace-${i}" data-pedal="${i}" class="pedal-trace" />
+                </div>
+              </div>
             </div>
-            <div class="toggle-row">
-              <span>Auto-connect pedal</span>
-              <input type="checkbox" id="pAuto-${i}" data-pedal="${i}" class="pedal-auto" />
-            </div>
-            <div class="toggle-row">
-              <span>Wireless Communication</span>
-              <input type="checkbox" id="pWl-${i}" data-pedal="${i}" class="pedal-wl" />
-            </div>
-            <div class="toggle-row">
-              <span>Lock pedal hardware</span>
-              <input type="checkbox" id="pHwLock-${i}" data-pedal="${i}" class="pedal-hwlock" />
-            </div>
-            <div class="toggle-row">
-              <span>Record pedal trace <a href="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/blob/develop/Validation/README_visualizePedalLogs.md" target="_blank" rel="noopener noreferrer" style="color:var(--accent);font-size:0.78rem;text-decoration:none;">(docs)</a></span>
-              <input type="checkbox" id="pTrace-${i}" data-pedal="${i}" class="pedal-trace" />
-            </div>
-          </div>
-          <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
-            <div style="font-size:0.82rem;font-weight:600;color:var(--muted);margin-bottom:8px;">Pedal Tools</div>
-            <div class="pedal-tools-grid">
-              <button class="btn secondary pedal-tool-btn btn-restart" data-pedal="${i}" title="Restart Pedal">
-                <span class="tool-ico">${WPF_TOOL_ICONS.restart}</span><span>Restart</span>
-              </button>
-              <button class="btn secondary pedal-tool-btn btn-pedal-info" data-pedal="${i}" title="Get Pedal Sensor Info">
-                <span class="tool-ico">${WPF_TOOL_ICONS.pedalInfo}</span><span>Pedal Info</span>
-              </button>
-              <button class="btn secondary pedal-tool-btn btn-serial-logs" data-pedal="${i}" title="Serial Monitor">
-                <span class="tool-ico">${WPF_TOOL_ICONS.monitor}</span><span>Serial Logs</span>
-              </button>
-              <button class="btn secondary pedal-tool-btn btn-bootloader" data-pedal="${i}" title="Restart into USB download mode (V4/V5/V6/pcba V2.x)">
-                <span class="tool-ico">${WPF_TOOL_ICONS.firmwareDownload}</span><span>Bootloader</span>
-              </button>
-              <button class="btn secondary pedal-tool-btn btn-ota" data-pedal="${i}" title="Wi-Fi OTA Update">
-                <span class="tool-ico">${WPF_TOOL_ICONS.ota}</span><span>Wi-Fi Update</span>
-              </button>
-              <button class="btn secondary pedal-tool-btn btn-usb-flash" data-pedal="${i}" title="Flash firmware over USB">
-                <span class="tool-ico">${WPF_TOOL_ICONS.firmwareDownload}</span><span>USB Flash</span>
-              </button>
+
+            <!-- Col 3: Pedal Tools -->
+            <div style="display:flex;flex-direction:column;">
+              <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+                <span style="font-size:0.82rem;font-weight:600;color:var(--muted);">Pedal Tools</span>
+                <button class="btn secondary btn-remove-pedal" data-pedal="${i}" style="padding:2px 7px;font-size:0.75rem;" title="Remove this pedal">✕</button>
+              </div>
+              <div class="pedal-tools-grid" style="margin:auto 0;">
+                <button class="btn secondary pedal-tool-btn btn-restart" data-pedal="${i}" title="Restart Pedal">
+                  <span class="tool-ico">${WPF_TOOL_ICONS.restart}</span><span>Restart</span>
+                </button>
+                <button class="btn secondary pedal-tool-btn btn-pedal-info" data-pedal="${i}" title="Get Pedal Sensor Info">
+                  <span class="tool-ico">${WPF_TOOL_ICONS.pedalInfo}</span><span>Pedal Info</span>
+                </button>
+                <button class="btn secondary pedal-tool-btn btn-serial-logs" data-pedal="${i}" title="Serial Monitor">
+                  <span class="tool-ico">${WPF_TOOL_ICONS.monitor}</span><span>Serial Logs</span>
+                </button>
+                <button class="btn secondary pedal-tool-btn btn-bootloader" data-pedal="${i}" title="Restart into USB download mode (V4/V5/V6/pcba V2.x)">
+                  <span class="tool-ico">${WPF_TOOL_ICONS.firmwareDownload}</span><span>Bootloader</span>
+                </button>
+                <button class="btn secondary pedal-tool-btn btn-ota" data-pedal="${i}" title="Wi-Fi OTA Update">
+                  <span class="tool-ico">${WPF_TOOL_ICONS.ota}</span><span>Wi-Fi Update</span>
+                </button>
+                <button class="btn secondary pedal-tool-btn btn-usb-flash" data-pedal="${i}" title="Flash firmware over USB">
+                  <span class="tool-ico">${WPF_TOOL_ICONS.firmwareDownload}</span><span>USB Flash</span>
+                </button>
+              </div>
             </div>
           </div>
         `;
@@ -2104,9 +2387,9 @@
       addCardEl.innerHTML = `
         <div style="margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;">
           <div style="width:44px;height:44px;border-radius:50%;background:rgba(109,138,103,0.18);border:1.5px solid rgba(109,138,103,0.65);display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:700;color:#9cc094;line-height:1;">+</div>
-          <strong style="font-size:1.12rem;">Add Pedal</strong>
-          <div style="font-size:0.86rem;color:var(--muted);max-width:230px;">Register and connect a pedal via USB COM Port or Wireless.</div>
-          <button id="btnAddPedal" class="btn" style="margin-top:6px;padding:10px 22px;font-size:0.95rem;font-weight:700;">+ Add Pedal</button>
+          <strong style="font-size:1.12rem;">Add Pedal or Bridge</strong>
+          <div style="font-size:0.86rem;color:var(--muted);max-width:230px;">Register a pedal (USB COM Port or Wireless) or the ESP-NOW bridge for wireless pedals.</div>
+          <button id="btnAddPedal" class="btn" style="margin-top:6px;padding:10px 22px;font-size:0.95rem;font-weight:700;">+ Add Pedal or Bridge</button>
         </div>
       `;
       cardsWrap.appendChild(addCardEl);
@@ -2248,7 +2531,24 @@
       const wizWirelessPanel = document.getElementById("wizWirelessPanel");
       const btnWizConfirm = document.getElementById("btnWizConfirm");
 
+      const wizStep2Card = document.getElementById("wizStep2Card");
+      const wizUsbDesc = document.getElementById("wizUsbDesc");
+      const wizAutoConnectLabel = document.getElementById("wizAutoConnectLabel");
+
       function updateWizModeUi() {
+        const isBridge = parseInt(wizPedalSelect.value, 10) === -1;
+        if (wizStep2Card) wizStep2Card.style.display = isBridge ? "none" : "block";
+        if (isBridge) {
+          document.getElementById("wizModeUsb").checked = true;
+          wizUsbPanel.style.display = "block";
+          wizWirelessPanel.style.display = "none";
+          if (wizUsbDesc) wizUsbDesc.textContent = "Select the ESP-NOW bridge's USB COM port (optional if using HID or connecting later).";
+          if (wizAutoConnectLabel) wizAutoConnectLabel.textContent = "Auto-connect bridge on startup";
+          btnWizConfirm.textContent = "Add Bridge";
+          return;
+        }
+        if (wizUsbDesc) wizUsbDesc.textContent = "For first-time connection, select the pedal's USB COM port.";
+        if (wizAutoConnectLabel) wizAutoConnectLabel.textContent = "Auto-connect this pedal on startup";
         const isUsb = document.getElementById("wizModeUsb").checked;
         wizUsbPanel.style.display = isUsb ? "block" : "none";
         wizWirelessPanel.style.display = isUsb ? "none" : "block";
@@ -2268,13 +2568,21 @@
           wizPedalSelect.appendChild(opt);
           if (!reg && firstUnreg < 0) firstUnreg = idx;
         });
+        const bridgeReg = !!(latestState && latestState.bridge && latestState.bridge.registered);
+        const bOpt = document.createElement("option");
+        bOpt.value = "-1";
+        bOpt.textContent = bridgeReg ? "Bridge (Already registered)" : "Bridge (ESP-NOW)";
+        bOpt.disabled = bridgeReg;
+        wizPedalSelect.appendChild(bOpt);
+        if (!bridgeReg && firstUnreg < 0) firstUnreg = 3;
+
         wizPedalSelect.selectedIndex = firstUnreg >= 0 ? firstUnreg : 0;
         document.getElementById("wizModeUsb").checked = true;
         updateWizModeUi();
 
         const bConn = latestState && latestState.bridge && latestState.bridge.connected;
         const bStatusEl = document.getElementById("wizBridgeStatus");
-        bStatusEl.textContent = bConn ? "Bridge status: Connected" : "Bridge status: Disconnected (connect bridge in SYSTEM)";
+        bStatusEl.textContent = bConn ? "Bridge status: Connected" : "Bridge status: Disconnected";
         bStatusEl.style.color = bConn ? "var(--accent-2)" : "#fbbf24";
 
         const ports = await fetchPresentPorts();
@@ -2285,6 +2593,7 @@
       document.getElementById("btnAddPedal")?.addEventListener("click", openAddPedalWizard);
       document.getElementById("btnCloseAddPedalTop")?.addEventListener("click", () => addPedalModal.classList.remove("open"));
       document.getElementById("btnCloseAddPedal")?.addEventListener("click", () => addPedalModal.classList.remove("open"));
+      wizPedalSelect?.addEventListener("change", updateWizModeUi);
       document.getElementById("wizModeUsb")?.addEventListener("change", updateWizModeUi);
       document.getElementById("wizModeWireless")?.addEventListener("change", updateWizModeUi);
       document.getElementById("btnWizRefreshPorts")?.addEventListener("click", async () => {
@@ -2293,11 +2602,34 @@
       });
       document.getElementById("btnWizOpenWireless")?.addEventListener("click", () => {
         addPedalModal.classList.remove("open");
-        document.querySelector('nav button[data-tab="system"]')?.click();
-        document.querySelector('#systemSubnav button[data-syspane="wireless"]')?.click();
+        openModal("bridgeEditorModal");
+        loadWireless();
+        updateBridgeLogPolling();
       });
       btnWizConfirm?.addEventListener("click", async () => {
         const pid = parseInt(wizPedalSelect.value, 10);
+        if (pid === -1) {
+          if (latestState && latestState.bridge && latestState.bridge.registered) {
+            showToast("Bridge is already registered");
+            return;
+          }
+          const port = wizComSelect.value || "";
+          const autoConn = document.getElementById("wizAutoConnect").checked;
+          await postSystemSettings({ bridgeRegistered: true, isBridgeAutoConnect: autoConn, bridgePort: port });
+          if (port) {
+            try {
+              await fetch("/api/bridge/connect", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ port, connect: true })
+              });
+            } catch { }
+          }
+          addPedalModal.classList.remove("open");
+          showToast("Bridge added");
+          fetch("/api/state").then(r => r.json()).then(applyStateUpdate).catch(() => {});
+          return;
+        }
         const isUsb = document.getElementById("wizModeUsb").checked;
         const port = wizComSelect.value || "";
         if (isUsb && !port) {
@@ -2816,26 +3148,79 @@
 
       // Profiles
       let availableProfiles = [];
+      let selectedDashProfilePath = "";
+      let selectedDashProfileName = "";
+
+      async function applyProfileByPath(fullPath) {
+        if (!fullPath) return;
+        const res = await fetch("/api/profiles/apply", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fullPath })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          showToast("Applied profile: " + data.applied);
+          const fb = document.getElementById("dashProfileFeedback");
+          if (fb) {
+            fb.textContent = (data.applied || "Profile") + " applied · settings and effects updated";
+            fb.style.display = "block";
+          }
+          loadConfig(activeTunePedal);
+          loadProfiles();
+        } else {
+          showToast("Error: " + (data.error || "Failed"));
+        }
+      }
+
       async function loadProfiles() {
         try {
           const res = await fetch("/api/profiles");
           const data = await res.json();
           availableProfiles = data.profiles || [];
-          const sel = document.getElementById("profileSelect");
-          sel.innerHTML = "";
-          if (availableProfiles.length === 0) {
-            const opt = document.createElement("option");
-            opt.value = "";
-            opt.textContent = "None";
-            sel.appendChild(opt);
-          } else {
-            availableProfiles.forEach(p => {
-              const opt = document.createElement("option");
-              opt.value = p.fullPath || p.name;
-              opt.textContent = p.listName || p.name;
-              if (p.name === data.currentProfile || p.isCurrent) opt.selected = true;
-              sel.appendChild(opt);
-            });
+          const listEl = document.getElementById("dashProfileList");
+          if (listEl) {
+            listEl.innerHTML = "";
+            if (availableProfiles.length === 0) {
+              listEl.innerHTML = '<div style="padding:10px;color:var(--muted);font-size:0.84rem;">No profiles found</div>';
+            } else {
+              availableProfiles.forEach(p => {
+                const row = document.createElement("div");
+                const isCur = (p.name === data.currentProfile || p.isCurrent);
+                row.className = "profile-item" + (isCur ? " active" : "");
+                row.textContent = p.listName || p.name;
+                row.dataset.fullPath = p.fullPath || p.name;
+                row.dataset.name = p.name;
+                if (isCur) {
+                  selectedDashProfilePath = row.dataset.fullPath;
+                  selectedDashProfileName = row.dataset.name;
+                }
+                row.addEventListener("click", () => {
+                  listEl.querySelectorAll(".profile-item").forEach(el => el.classList.remove("active"));
+                  row.classList.add("active");
+                  selectedDashProfilePath = row.dataset.fullPath;
+                  selectedDashProfileName = row.dataset.name;
+                });
+                row.addEventListener("dblclick", () => {
+                  selectedDashProfilePath = row.dataset.fullPath;
+                  applyProfileByPath(selectedDashProfilePath);
+                });
+                row.addEventListener("contextmenu", (e) => {
+                  e.preventDefault();
+                  listEl.querySelectorAll(".profile-item").forEach(el => el.classList.remove("active"));
+                  row.classList.add("active");
+                  selectedDashProfilePath = row.dataset.fullPath;
+                  selectedDashProfileName = row.dataset.name;
+                  const menu = document.getElementById("dashProfileCtxMenu");
+                  if (menu) {
+                    menu.style.left = Math.min(e.clientX, window.innerWidth - 150) + "px";
+                    menu.style.top = Math.min(e.clientY, window.innerHeight - 120) + "px";
+                    menu.classList.add("open");
+                  }
+                });
+                listEl.appendChild(row);
+              });
+            }
           }
           renderSysProfileList();
         } catch (err) {
@@ -2843,22 +3228,22 @@
         }
       }
 
-      document.getElementById("btnReloadProfiles").addEventListener("click", loadProfiles);
-      document.getElementById("btnApplyProfile").addEventListener("click", async () => {
-        const val = document.getElementById("profileSelect").value;
-        if (!val) return;
-        const res = await fetch("/api/profiles/apply", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ fullPath: val })
-        });
-        const data = await res.json();
-        if (data.ok) {
-          showToast("Applied profile: " + data.applied);
-          loadConfig(activeTunePedal);
-        } else {
-          showToast("Error: " + (data.error || "Failed"));
-        }
+      document.addEventListener("click", () => {
+        document.getElementById("dashProfileCtxMenu")?.classList.remove("open");
+      });
+      document.getElementById("ctxProfApply")?.addEventListener("click", () => {
+        document.getElementById("dashProfileCtxMenu")?.classList.remove("open");
+        applyProfileByPath(selectedDashProfilePath);
+      });
+      document.getElementById("ctxProfEditor")?.addEventListener("click", () => {
+        document.getElementById("dashProfileCtxMenu")?.classList.remove("open");
+        if (selectedDashProfileName) selectedProfileName = selectedDashProfileName;
+        openModal("profileEditorModal");
+        loadActiveSystemPane();
+      });
+      document.getElementById("ctxProfRefresh")?.addEventListener("click", () => {
+        document.getElementById("dashProfileCtxMenu")?.classList.remove("open");
+        loadProfiles();
       });
 
       // Edit Modal & Sub-tabs
@@ -4301,8 +4686,8 @@
       }
 
       function drawPlot() {
-        const tab = document.getElementById("tab-scripts");
-        if (!tab || !tab.classList.contains("active")) return;
+        const modal = document.getElementById("livePlotModal");
+        if (!modal || !modal.classList.contains("open")) return;
 
         const ctx = plotCtx;
         const W = plotCanvas.width;
@@ -4347,7 +4732,10 @@
           document.documentElement.style.setProperty("--accent", state.accentColor);
         }
         const curProf = (state.currentProfile || "").trim();
-        document.getElementById("hdrProfile").textContent = (curProf && curProf !== "-") ? curProf : "None";
+        const profText = (curProf && curProf !== "-") ? curProf : "None";
+        document.getElementById("hdrProfile").textContent = profText;
+        const sysProfEl = document.getElementById("sysActiveProfile");
+        if (sysProfEl) sysProfEl.textContent = profText;
         document.getElementById("hdrRudder").style.display = state.rudderMode ? "inline-flex" : "none";
         const rBadge = document.getElementById("rudderStatusBadge");
         const rBtn = document.getElementById("btnRudderToggle");
@@ -4360,6 +4748,40 @@
 
         if (state.bridge) {
           document.getElementById("hdrPlugin").textContent = state.bridge.pluginVersion || "-";
+          const sysPv = document.getElementById("sysPluginVer");
+          if (sysPv) sysPv.textContent = state.bridge.pluginVersion || "-";
+          const sysNewPv = document.getElementById("sysNewPluginVer");
+          if (sysNewPv) {
+            if (state.newPluginVersion) {
+              sysNewPv.textContent = "(" + state.newPluginVersion + ")";
+              sysNewPv.style.display = "inline";
+            } else {
+              sysNewPv.style.display = "none";
+            }
+          }
+          const bridgeCardEl = document.getElementById("bridgeCard");
+          if (bridgeCardEl) bridgeCardEl.style.display = state.bridge.registered ? "" : "none";
+          const bBadge = document.getElementById("sysBridgeConnBadge");
+          if (bBadge) {
+            bBadge.textContent = state.bridge.connectionStatus || (state.bridge.connected ? "Connected" : "Disconnected");
+            bBadge.style.color = state.bridge.connected ? "var(--accent-2)" : "var(--muted)";
+          }
+          const bProto = document.getElementById("sysDapProto");
+          if (bProto) bProto.textContent = state.bridge.dapProtocol != null ? state.bridge.dapProtocol : "-";
+          const bVer = document.getElementById("sysBridgeVer");
+          if (bVer) bVer.textContent = state.bridge.bridgeVersion || "No data";
+          const bRate = document.getElementById("sysHidRate");
+          if (bRate) bRate.textContent = (state.bridge.hidRxRateHz || 0) + " / " + (state.bridge.hidTxRateHz || 0) + " Hz";
+          const bConnType = document.getElementById("bridgeConnType");
+          if (bConnType) bConnType.textContent = state.bridge.isFanatecAndPicoSupport ? (state.bridge.serialOpen ? "Serial " + (state.bridge.port || "") : "Serial (COM)") : "USB (automatic)";
+          const bWifiCh = document.getElementById("bridgeWifiChCard");
+          if (bWifiCh) bWifiCh.textContent = "Ch " + (state.bridge.activeWifiChannel || 11);
+          syncBridgeComControls(!!state.bridge.isFanatecAndPicoSupport, !!state.bridge.serialOpen);
+        }
+
+        const btnSysRudder = document.getElementById("btnSysRudder");
+        if (btnSysRudder) {
+          btnSysRudder.disabled = !state.rudderAvailable;
         }
 
         if (state.pedals) {
@@ -4442,14 +4864,8 @@
           plotDirty = true;
 
           const addCard = document.getElementById("addPedalCard");
-          if (addCard) addCard.style.display = regCount < 3 ? "flex" : "none";
-
-          const showRudder = regCount >= 2 && hasThrottleReg;
-          const rudderBtn = document.querySelector('nav button[data-tab="rudder"]');
-          if (rudderBtn) rudderBtn.style.display = showRudder ? "" : "none";
-          if (!showRudder && document.getElementById("tab-rudder")?.classList.contains("active")) {
-            document.querySelector('nav button[data-tab="dashboard"]')?.click();
-          }
+          const bridgeReg = !!(state.bridge && state.bridge.registered);
+          if (addCard) addCard.style.display = (regCount < 3 || !bridgeReg) ? "flex" : "none";
         }
 
         if (state.scripts) {
@@ -5328,9 +5744,9 @@
       let wirelessTelemetryTimer = null;
       const wlHistory = [];
       function updateBridgeLogPolling() {
-        const isSysTab = document.getElementById("tab-system")?.classList.contains("active");
+        const isLogOpen = document.getElementById("bridgeLogModal")?.classList.contains("open");
         const isLive = document.getElementById("sysBridgeLogLive")?.checked;
-        if (isSysTab && activeSysPane === "settings" && isLive) {
+        if (isLogOpen && isLive) {
           if (!bridgeLogTimer) {
             loadBridgeLog();
             bridgeLogTimer = setInterval(loadBridgeLog, 500);
@@ -5339,7 +5755,8 @@
           clearInterval(bridgeLogTimer);
           bridgeLogTimer = null;
         }
-        if (isSysTab && activeSysPane === "wireless") {
+        const isBridgeEditOpen = document.getElementById("bridgeEditorModal")?.classList.contains("open");
+        if (isBridgeEditOpen) {
           if (!wirelessTelemetryTimer) {
             pollWirelessTelemetry();
             wirelessTelemetryTimer = setInterval(pollWirelessTelemetry, 250);
@@ -5357,6 +5774,26 @@
         const box = document.getElementById("bridgeLogBox");
         if (box) box.textContent = "(empty)";
       });
+      document.getElementById("btnBridgeDebug")?.addEventListener("click", async () => {
+        await fetch("/api/bridge/debug", { method: "POST" });
+        showToast("Bridge Debug toggled");
+      });
+
+      function syncBridgeComControls(serialBridge, serialOpen) {
+        const bComSel = document.getElementById("sysBridgeComSelect");
+        const bComRefresh = document.getElementById("btnSysBridgeComRefresh");
+        const bComBtn = document.getElementById("btnSysBridgeConnect");
+        const bridgeAutoEl = document.getElementById("sysBridgeAuto");
+        if (bridgeAutoEl) bridgeAutoEl.disabled = !serialBridge;
+        if (bComSel) bComSel.disabled = !serialBridge || !!serialOpen;
+        if (bComRefresh) bComRefresh.disabled = !serialBridge;
+        if (bComBtn) {
+          bComBtn.dataset.open = serialOpen ? "1" : "0";
+          bComBtn.textContent = serialOpen ? "Disconnect" : "Connect";
+          bComBtn.classList.toggle("secondary", !!serialOpen);
+          bComBtn.disabled = !serialBridge && !serialOpen;
+        }
+      }
 
       async function loadSystemData() {
         updateBridgeLogPolling();
@@ -5375,7 +5812,10 @@
           document.getElementById("sysAutoProfile").checked = !!st.profileAutoChange;
           document.getElementById("sysAdvancedMode").checked = !!st.advancedMode;
           document.getElementById("sysVjoyOut").checked = !!st.vjoyOutput;
-          document.getElementById("sysVjoyOrder").value = st.vjoyOrder || 1;
+          const vjoyOrderVal = st.vjoyOrder || 1;
+          document.getElementById("sysVjoyOrder").value = vjoyOrderVal;
+          const vjoyLbl = document.getElementById("sysVjoyOrderLbl");
+          if (vjoyLbl) vjoyLbl.textContent = String(vjoyOrderVal);
 
           document.getElementById("sysPluginVer").textContent = inf.pluginVersion || "-";
           document.getElementById("sysDapProto").textContent = inf.dapProtocol != null ? inf.dapProtocol : "-";
@@ -5387,17 +5827,11 @@
           bBadge.textContent = inf.bridgeConnectionStatus || "Disconnected";
           bBadge.style.color = inf.bridgeConnected ? "var(--accent-2)" : "var(--muted)";
           const bComSel = document.getElementById("sysBridgeComSelect");
-          const bComBtn = document.getElementById("btnSysBridgeConnect");
           if (bComSel) {
             const ports = await fetchPresentPorts();
             fillComPortSelect(bComSel, ports, inf.bridgePort || "");
-            bComSel.disabled = !!inf.bridgeSerialOpen;
           }
-          if (bComBtn) {
-            bComBtn.dataset.open = inf.bridgeSerialOpen ? "1" : "0";
-            bComBtn.textContent = inf.bridgeSerialOpen ? "Disconnect" : "Connect";
-            bComBtn.classList.toggle("secondary", !!inf.bridgeSerialOpen);
-          }
+          syncBridgeComControls(!!st.isFanatecAndPicoSupport, !!inf.bridgeSerialOpen);
         } catch (err) {
           console.error(err);
         }
@@ -5428,7 +5862,7 @@
       document.getElementById("sysAdvancedMode").addEventListener("change", e => postSystemSettings({ advancedMode: e.target.checked }));
       document.getElementById("sysVjoyOut").addEventListener("change", e => postSystemSettings({ vjoyOutput: e.target.checked }));
       document.getElementById("sysVjoyOrder").addEventListener("change", e => postSystemSettings({ vjoyOrder: parseInt(e.target.value, 10) || 1 }));
-      document.getElementById("btnSysRefresh").addEventListener("click", loadSystemData);
+      document.getElementById("btnSysRefresh")?.addEventListener("click", loadSystemData);
       document.getElementById("btnSysBridgeComRefresh").addEventListener("click", async () => {
         const bComSel = document.getElementById("sysBridgeComSelect");
         const ports = await fetchPresentPorts();
@@ -6061,6 +6495,7 @@
       loadConfigs();
       loadScriptLibrary();
       fetch("/api/state").then(r => r.json()).then(applyStateUpdate).catch(() => { });
+      loadSystemData();
       connectWs();
     })();
   </script>

@@ -5,7 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:styles="clr-namespace:SimHub.Plugins.Styles;assembly=SimHub.Plugins"
              mc:Ignorable="d"
-             d:DesignWidth="895" d:DesignHeight="150">
+             d:DesignWidth="895" d:DesignHeight="220">
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -37,7 +37,7 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="Bridge" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="15" Foreground="{DynamicResource AccentColorBrush}" VerticalAlignment="Center"/>
+                        <TextBlock Text="Bridge" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="15" Foreground="{StaticResource BridgeBrush}" VerticalAlignment="Center"/>
                         <Border x:Name="BadgeConn" Grid.Column="1" Style="{StaticResource WebBadge}">
                             <TextBlock x:Name="TxtConnStatus" Text="Disconnected" FontFamily="Segoe UI, Arial" FontSize="10" FontWeight="SemiBold" Foreground="#94A3B8"/>
                         </Border>
@@ -45,21 +45,20 @@
 
                     <StackPanel Grid.Row="1" VerticalAlignment="Center">
                         <Grid Margin="0,1">
+                            <TextBlock Text="Protocol Version" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
+                            <TextBlock x:Name="TxtProtocolVersion" Text="-" FontSize="10.5" FontWeight="SemiBold" Foreground="#E2E8F0" HorizontalAlignment="Right" FontFamily="Segoe UI, Arial"/>
+                        </Grid>
+                        <Grid Margin="0,1">
                             <TextBlock Text="Bridge Version" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
                             <TextBlock x:Name="TxtBridgeVersion" Text="-" FontSize="10.5" FontWeight="SemiBold" Foreground="#E2E8F0" HorizontalAlignment="Right" FontFamily="Segoe UI, Arial"/>
                         </Grid>
                         <Grid Margin="0,1">
-                            <TextBlock Text="Plugin Version" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
-                            <TextBlock x:Name="TxtPluginVersion" Text="-" FontSize="10.5" FontWeight="SemiBold" Foreground="#E2E8F0" HorizontalAlignment="Right" FontFamily="Segoe UI, Arial"/>
+                            <TextBlock Text="HID In/Out" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
+                            <TextBlock x:Name="TxtHidRate" Text="0 / 0 Hz" FontSize="10.5" FontWeight="SemiBold" Foreground="#E2E8F0" HorizontalAlignment="Right" FontFamily="Segoe UI, Arial"/>
                         </Grid>
                         <Grid Margin="0,1">
                             <TextBlock Text="Connection" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
                             <TextBlock x:Name="TxtConnectionType" Text="USB (automatic)" FontSize="10.5" FontWeight="SemiBold" Foreground="#E2E8F0" HorizontalAlignment="Right" FontFamily="Segoe UI, Arial"/>
-                        </Grid>
-                        <Grid x:Name="RowAutoConnect" Margin="0,1">
-                            <TextBlock Text="Auto-connect bridge" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
-                            <styles:SHToggleButton x:Name="TglAutoConnect" HorizontalAlignment="Right" Width="34" Height="14"
-                                                   Checked="TglAutoConnect_Changed" Unchecked="TglAutoConnect_Changed"/>
                         </Grid>
                     </StackPanel>
 
@@ -113,6 +112,20 @@
                         <TextBlock Text="Throttle" FontSize="10.5" Foreground="#CBD5E1" FontFamily="Segoe UI, Arial"/>
                         <TextBlock x:Name="TxtWirelessThrottle" Text="-" FontSize="10.5" FontWeight="SemiBold" Foreground="#E2E8F0" HorizontalAlignment="Right" FontFamily="Segoe UI, Arial"/>
                     </Grid>
+                    <Border BorderBrush="#2D3545" BorderThickness="0,1,0,0" Margin="0,6,0,4" Padding="0,6,0,0">
+                        <StackPanel>
+                            <Grid Margin="0,1">
+                                <TextBlock Text="Fanatec / Pico support" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
+                                <styles:SHToggleButton x:Name="TglFanatecOrPico" HorizontalAlignment="Right" Width="34" Height="14"
+                                                       Checked="TglFanatecOrPico_Changed" Unchecked="TglFanatecOrPico_Changed"/>
+                            </Grid>
+                            <Grid Margin="0,1">
+                                <TextBlock Text="Auto-connect COM ports" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
+                                <styles:SHToggleButton x:Name="TglAutoConnect" HorizontalAlignment="Right" Width="34" Height="14"
+                                                       Checked="TglAutoConnect_Changed" Unchecked="TglAutoConnect_Changed"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </Border>
 
@@ -128,23 +141,23 @@
                             Content="✕" Width="20" Height="20" Padding="0" FontSize="10" HorizontalAlignment="Right"
                             Click="BtnRemove_Click" ToolTip="Remove the bridge from the dashboard"/>
                 </Grid>
-                <UniformGrid Grid.Row="1" Columns="3" Rows="1" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <UniformGrid Grid.Row="1" Columns="3" Rows="2" VerticalAlignment="Center" HorizontalAlignment="Center">
                     <Button Style="{StaticResource WebToolButton}" Click="BtnRestart_Click" ToolTip="Restart Bridge">
                         <StackPanel>
                             <Image Width="30" Height="30" Source="{StaticResource Restart}" />
                             <Label Content="Restart" Height="15" FontSize="8" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
-                    <Button Style="{StaticResource WebToolButton}" Click="BtnDebug_Click" ToolTip="Print bridge debug info to the serial log">
-                        <StackPanel>
-                            <Image Width="30" Height="30" Source="{StaticResource PedalInfo}" />
-                            <Label Content="Bridge Info" Height="15" FontSize="8" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
                     <Button Style="{StaticResource WebToolButton}" Click="BtnUsbFlash_Click" ToolTip="Flash firmware over USB">
                         <StackPanel>
                             <Image Width="30" Height="30" Source="{StaticResource FirmwareDownload}" />
                             <Label Content="USB Flash" Height="15" FontSize="8" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource WebToolButton}" Click="BtnLogs_Click" ToolTip="Open Bridge Log Monitor">
+                        <StackPanel>
+                            <Image Width="30" Height="30" Source="{StaticResource Monitor}" />
+                            <Label Content="Bridge Logs" Height="15" FontSize="8" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
                 </UniformGrid>

@@ -54,7 +54,7 @@ namespace DiyFfbPedal
             if (_pendingRudderDeflection)
             {
                 _pendingRudderDeflection = false;
-                if (Tab_Rudder != null && Tab_Rudder.IsSelected)
+                if (_rudderEditorWindow != null && _rudderEditorWindow.IsVisible)
                 {
                     CurveRudderForce_Tab?.UpdateLiveDeflection(_rudderDeflectionRatio, _rudderDeflectionLeftRatio);
                 }
@@ -62,7 +62,7 @@ namespace DiyFfbPedal
             if (_pendingRudderJoystick)
             {
                 _pendingRudderJoystick = false;
-                if (Tab_Rudder != null && Tab_Rudder.IsSelected)
+                if (_rudderEditorWindow != null && _rudderEditorWindow.IsVisible)
                 {
                     RudderJoystick_Tab?.UpdateYawState(_rudderYaw);
                     RudderJoystick_Tab?.UpdateToeBrakeState(_rudderToeBrake);
@@ -657,6 +657,33 @@ namespace DiyFfbPedal
                 }
             }
 
+            unsafe
+            {
+                if (length == sizeof(Dap_hidmessage_st))
+                {
+                    Dap_hidmessage_st pedalMessage_read_st = getHidMessageFromBytes(data);
+                    bool structChecker = pedalMessage_read_st.payloadType == Constants.pedalHidMessage_type
+                        && pedalMessage_read_st.magicKey1 == Constants.ESPNOW_LOG_MAGIC_KEY
+                        && pedalMessage_read_st.magicKey2 == Constants.ESPNOW_LOG_MAGIC_KEY_2;
+                    if (structChecker)
+                    {
+                        int safeLen = Math.Min((int)pedalMessage_read_st.length, 235);
+                        if (safeLen > 0)
+                        {
+                            string textContent_orig = System.Text.Encoding.UTF8.GetString(pedalMessage_read_st.text, safeLen);
+                            string timestamp = DateTime.Now.ToString("HH:mm:ss");
+                            string textContent = $"[{timestamp}] {textContent_orig}\n";
+                            QueueBridgeLog(textContent, mirrorToPedalSerialMonitor: true);
+                            if (Plugin._calculations != null && Plugin._calculations.WebSerialLogEnabled)
+                            {
+                                Plugin._calculations.AppendPedalSerialLog(textContent, Plugin.Settings != null && Plugin.Settings.Serial_auto_clean);
+                            }
+                        }
+                    }
+                    return;
+                }
+            }
+
             // Low-frequency UI/control packets: copy out of _rxBuffer and dispatch to UI thread.
             byte[] uiPacket = new byte[length];
             Buffer.BlockCopy(data, 0, uiPacket, 0, length);
@@ -762,36 +789,6 @@ namespace DiyFfbPedal
                             if (SystemWireless_Tab != null)
                             {
                                 SystemWireless_Tab.UpdateLiveStatus();
-                            }
-                        }
-                    }
-                    else if (length == sizeof(Dap_hidmessage_st))
-                    {
-                        Dap_hidmessage_st pedalMessage_read_st = getHidMessageFromBytes(uiPacket);
-                        bool structChecker = pedalMessage_read_st.payloadType == Constants.pedalHidMessage_type
-                            && pedalMessage_read_st.magicKey1 == Constants.ESPNOW_LOG_MAGIC_KEY
-                            && pedalMessage_read_st.magicKey2 == Constants.ESPNOW_LOG_MAGIC_KEY_2;
-                        if (structChecker)
-                        {
-                            int safeLen = Math.Min((int)pedalMessage_read_st.length, 235);
-                            if (safeLen > 0)
-                            {
-                                string textContent_orig = System.Text.Encoding.UTF8.GetString(pedalMessage_read_st.text, safeLen);
-                                string timestamp = DateTime.Now.ToString("HH:mm:ss");
-                                string textContent = $"[{timestamp}] {textContent_orig}";
-                                TextBox_serialMonitor_bridge.Text += textContent + "\n";
-                                if (_serial_monitor_window != null && _serial_monitor_window.IsLoaded)
-                                {
-                                    try
-                                    {
-                                        _serial_monitor_window.TextBox_SerialMonitor.Text += textContent + "\n";
-                                    }
-                                    catch { }
-                                }
-                                if (Plugin._calculations != null && Plugin._calculations.WebSerialLogEnabled)
-                                {
-                                    Plugin._calculations.AppendPedalSerialLog(textContent + "\n", Plugin.Settings != null && Plugin.Settings.Serial_auto_clean);
-                                }
                             }
                         }
                     }

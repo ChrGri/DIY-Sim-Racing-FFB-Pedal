@@ -3,8 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:lay="clr-namespace:DiyFfbPedal.UIStyles"
         xmlns:localFunction="clr-namespace:DiyFfbPedal.UIFunction"
         xmlns:styles="clr-namespace:SimHub.Plugins.Styles;assembly=SimHub.Plugins"
-        Title="Bridge Editor"
-        Width="1000" Height="640" MinWidth="900" MinHeight="420"
+        Title="Wireless Paring Configuration"
+        Width="750" Height="640" MinWidth="700" MinHeight="420"
         Background="#202020" Foreground="White" WindowStartupLocation="CenterScreen"
         Closing="Window_Closing">
 
@@ -19,13 +19,13 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <Grid Margin="10">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="{StaticResource LayoutSidebarColumn}"/>
-                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="0"/>
+                <ColumnDefinition Width="0"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <!-- Left: bridge connection, system settings, tools -->
-            <StackPanel Grid.Column="0" VerticalAlignment="Top">
+            <!-- Hidden compatibility host for legacy SystemInfo / SystemSetting_Section / COM references -->
+            <StackPanel Grid.Column="0" VerticalAlignment="Top" Visibility="Collapsed">
                 <!-- Connection -->
                 <Border Style="{StaticResource Card}" Padding="0,0,0,0" Margin="{StaticResource LayoutTileGapBelow}" Width="{StaticResource LayoutSidebarWidth}" HorizontalAlignment="Center">
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Top" Width="{StaticResource LayoutSidebarInnerWidth}" Margin="0,0,0,5">
@@ -44,7 +44,7 @@
                 
                 <!-- Actions -->
                 <Border Style="{StaticResource Card}" Padding="0,0,0,0" Margin="0" Width="{StaticResource LayoutSidebarWidth}" HorizontalAlignment="Center">
-                    <StackPanel HorizontalAlignment="Center" Margin="0,5,0,0">
+                    <StackPanel HorizontalAlignment="Center" Margin="0,5,0,5">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Width="160">
                             <Button Style="{StaticResource IconGridButtonStyle}" Click="btn_Bridge_restart_Click" ToolTip="Restart Bridge">
                                 <StackPanel>
@@ -58,50 +58,209 @@
                                     <Label Content="{SLoc DIYFFBPedalPlugin_TextBtnUsbFlash, 'USB Flash'}" Height="15" FontSize="8" FontFamily="Arial" Padding="0,0,0,0" VerticalContentAlignment="Center"/>
                                 </StackPanel>
                             </Button>
-                            <Button Style="{StaticResource IconGridButtonStyle}" Click="btn_Plugin_OTA_Click" MouseRightButtonUp="btn_PluginUpdate_Click" ToolTip="Left-click: update to latest. Right-click: open rollback window">
-                                <StackPanel>
-                                    <Image Width="30" Height="30" Source="{StaticResource PluginUpdate}" />
-                                    <Label Content="{SLoc DIYFFBPedalPlugin_TextBtnPluginUpdate, 'Plugin Update'}" Height="15" FontSize="8" FontFamily="Arial" Padding="0,0,0,0" VerticalContentAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                        </StackPanel>
-                        <StackPanel Margin="0,5,0,5" HorizontalAlignment="Center" Orientation="Horizontal" Width="160">
-                            <Button Style="{StaticResource IconGridButtonStyle}" Click="btn_Bridge_print_debug_Click" ToolTip="Bridge Debug Tool" HorizontalAlignment="Center">
-                                <StackPanel>
-                                    <Image Width="30" Height="30" Source="{StaticResource BridgeDebug}" />
-                                    <Label Content="{SLoc DIYFFBPedalPlugin_TextBtnBridgeDebug, 'Bridge Debug'}" Height="15" FontSize="8" FontFamily="Arial" Padding="0,0,0,0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                
-                            <Button Style="{StaticResource IconGridButtonStyle}" Click="Btn_OpenLanguageDownload_Click" ToolTip="Localization" Margin="5,0,5,0" HorizontalAlignment="Center">
-                                <StackPanel HorizontalAlignment="Center">
-                                    <Image Width="30" Height="30" Source="{StaticResource Localization}" />
-                                    <Label Content="{SLoc DIYFFBPedalPlugin_TextBtnLocalization, 'Localization'}" Height="15" FontSize="8" FontFamily="Arial" Padding="0,0,0,0" VerticalContentAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
                         </StackPanel>
                     </StackPanel>
                 </Border>
             </StackPanel>
 
-            <!-- Right: wireless pairing + bridge log; tiles follow this column (see EditorBody_SizeChanged) -->
+            <!-- Right: wireless pairing, telemetry, Wi-Fi optimizer, bridge log; tiles follow this column (see EditorBody_SizeChanged) -->
             <StackPanel x:Name="EditorBody" Grid.Column="2" VerticalAlignment="Top" SizeChanged="EditorBody_SizeChanged">
                 <localFunction:SystemSetting_Wireless x:Name="SystemWireless_Tab" HorizontalAlignment="Left" VerticalAlignment="Top"/>
-                <StackPanel Width="{lay:Layout TileWidth}" Height="281" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,8,0,0">
-                    <Border  HorizontalAlignment="Left" Height="281" VerticalAlignment="Top" Width="{lay:Layout TileWidth}" Style="{StaticResource Card}" Margin="0" Padding="0">
-                        <StackPanel HorizontalAlignment="Left" Height="281" VerticalAlignment="Top" Width="{lay:Layout TileWidth}" Grid.RowSpan="2" Grid.ColumnSpan="3" Grid.Row="6" Grid.Column="1">
-                            <StackPanel HorizontalAlignment="Center" Height="25" VerticalAlignment="Top" Width="{lay:Layout TileWidth}" Orientation="Horizontal">
-                                <Label x:Name="text_serial_bridge" Content="Bridge Log Monitor"  FontFamily="Arial Black" FontSize="12" Height="25" Width="130" Padding="0,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left" VerticalContentAlignment="Center" Margin="5,0,0,0"  />
-                                <Button x:Name="btn_serial_clear_bridge" Style="{StaticResource ModernPillButton}" Click="btn_serial_clear_bridge_Click" Width="30" Content="{SLoc DIYFFBPedalPlugin_TextBtnClear, 'Clear'}" Height="20" Margin="0,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="0,0,0,0" VerticalContentAlignment="Center" FontFamily="Arial" FontSize="10" MinHeight="20" />
-                                <StackPanel Height="20" Width="160" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0,0,0">
-                                    <styles:SHToggleButton x:Name="Checkbox_auto_remove_serial_line_bridge" Content="" Checked="Checkbox_auto_remove_serial_line_bridge_Checked" Unchecked="Checkbox_auto_remove_serial_line_bridge_Unchecked" IsChecked="False" FontSize="10" Width="35" Height="15" HorizontalAlignment="Left" FontFamily="Arial" ToolTip="Dump pedal realtime status to file" RenderTransformOrigin="0.5,0.5" Margin="-10,0,0,0" />
-                                    <Label Content="{SLoc DIYFFBPedalPlugin_TextAutoClear, 'Auto Clear'}" Height="20" Width="130" Padding="0,0,0,0" VerticalContentAlignment="Center" FontFamily="Arial" HorizontalAlignment="Left" FontSize="10" Margin="4,0,0,0"/>
-                                </StackPanel>
+
+                <!-- Wireless Sync Latency & Stability Monitor with RSSI Subplot -->
+                <Border Style="{StaticResource Card}" Padding="0" Height="258" Width="{lay:Layout TileWidth}" Margin="{StaticResource LayoutTileGapAbove}" HorizontalAlignment="Left" VerticalAlignment="Top">
+                    <Grid Margin="8,4,8,4">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Header & Live Badges -->
+                        <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,3">
+                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                                <Canvas Width="14" Height="12" Margin="0,0,6,0" VerticalAlignment="Center">
+                                    <Path Data="M1,2.5 A9,9 0 0,1 13,2.5 M3,5.5 A6,6 0 0,1 11,5.5 M5.5,8.5 A3,3 0 0,1 8.5,8.5" Stroke="White" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent"/>
+                                    <Ellipse Width="2" Height="2" Fill="White" Canvas.Left="6" Canvas.Top="9"/>
+                                </Canvas>
+                                <TextBlock Text="ESP-NOW WIRELESS TELEMETRY &amp; SYNC" FontFamily="Arial Black" FontSize="10" VerticalAlignment="Center"/>
                             </StackPanel>
-                            <TextBox x:Name="TextBox_serialMonitor_bridge" FontFamily="Consolas" ScrollViewer.VerticalScrollBarVisibility="Visible" ScrollViewer.HorizontalScrollBarVisibility="Visible" HorizontalAlignment="Left" Grid.Column="2" Grid.Row="2" Grid.RowSpan="4" TextWrapping="Wrap" Text="" VerticalAlignment="Top" Width="{lay:Layout TileWidth}" Height="256" AutomationProperties.Name="TextBox3" Background="#00252525" BorderBrush="#00CCCCCC" BorderThickness="0,0,0,0" />
+
+                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                                <Border Background="{DynamicResource SoftGreenBrushTrans}" BorderBrush="{DynamicResource SoftGreenBrushTrans}" BorderThickness="1" CornerRadius="3" Padding="5,1" Margin="2,0">
+                                    <TextBlock x:Name="tb_rudder_sync_delay" Text="Delay: -- ms" FontFamily="Consolas" FontSize="9" Foreground="{DynamicResource SoftGreenBrush}" FontWeight="Bold"/>
+                                </Border>
+                                <Border Background="#22FFFFFF" BorderBrush="#44FFFFFF" BorderThickness="1" CornerRadius="3" Padding="5,1" Margin="2,0">
+                                    <TextBlock x:Name="tb_rudder_sync_rate" Text="Rate: -- Hz" FontFamily="Consolas" FontSize="9" Foreground="#E0E0E0"/>
+                                </Border>
+                                <Border Background="#22FFFFFF" BorderBrush="#44FFFFFF" BorderThickness="1" CornerRadius="3" Padding="5,1" Margin="2,0">
+                                    <TextBlock x:Name="tb_rudder_sync_jitter" Text="Jitter: ±-- ms" FontFamily="Consolas" FontSize="9" Foreground="#AAAAAA"/>
+                                </Border>
+                            </StackPanel>
+                        </DockPanel>
+
+                        <!-- Two separate graphs: latency and RSSI, each with its own time axis -->
+                        <StackPanel Grid.Row="1" Orientation="Vertical">
+                            <Border Background="#EE141720" BorderBrush="#3300E5FF" BorderThickness="1" CornerRadius="4" ClipToBounds="True">
+                                <StackPanel Orientation="Vertical">
+                                    <!-- Subplot 1: Latency -->
+                                    <Canvas x:Name="canvas_rudder_latency_graph" Height="87" SizeChanged="RudderTelemetryCanvas_SizeChanged" Margin="0" ClipToBounds="True">
+                                        <TextBlock Text="LATENCY" Foreground="#5500E5FF" FontSize="8" FontFamily="Arial" FontWeight="Bold" Canvas.Left="5" Canvas.Top="2"/>
+
+                                        <Line X1="0" Y1="32" X2="624" Y2="32" Stroke="#18FFFFFF" StrokeDashArray="2 2"/>
+                                        <TextBlock Text="20ms" Foreground="#44FFFFFF" FontSize="7" FontFamily="Consolas" Canvas.Left="4" Canvas.Top="26"/>
+
+                                        <Line X1="0" Y1="57" X2="624" Y2="57" Stroke="#18FFFFFF" StrokeDashArray="2 2"/>
+                                        <TextBlock Text="10ms" Foreground="#44FFFFFF" FontSize="7" FontFamily="Consolas" Canvas.Left="4" Canvas.Top="51"/>
+
+                                        <Line X1="0" Y1="69.5" X2="624" Y2="69.5" Stroke="#18FFFFFF" StrokeDashArray="2 2"/>
+                                        <TextBlock Text="5ms" Foreground="#44FFFFFF" FontSize="7" FontFamily="Consolas" Canvas.Left="4" Canvas.Top="63.5"/>
+
+                                        <Line X1="125" Y1="0" X2="125" Y2="90" Stroke="#0DFFFFFF" StrokeDashArray="2 2"/>
+                                        <Line X1="250" Y1="0" X2="250" Y2="90" Stroke="#0DFFFFFF" StrokeDashArray="2 2"/>
+                                        <Line X1="374" Y1="0" X2="374" Y2="90" Stroke="#0DFFFFFF" StrokeDashArray="2 2"/>
+                                        <Line X1="499" Y1="0" X2="499" Y2="90" Stroke="#0DFFFFFF" StrokeDashArray="2 2"/>
+
+                                        <Polygon x:Name="poly_rudder_latency_fill" Fill="#1200FFCC"/>
+                                        <Polyline x:Name="poly_rudder_latency_trace" Stroke="{DynamicResource SoftBlueBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"/>
+                                    </Canvas>
+
+                                    <Border Height="1" Background="#22FFFFFF"/>
+
+                                    <Canvas Height="20" SizeChanged="RudderTelemetryCanvas_SizeChanged" Margin="0" ClipToBounds="True">
+                                        <Line X1="0" Y1="0" X2="0" Y2="3" Stroke="#55FFFFFF"/>
+                                        <Line X1="125" Y1="0" X2="125" Y2="3" Stroke="#55FFFFFF"/>
+                                        <Line X1="250" Y1="0" X2="250" Y2="3" Stroke="#55FFFFFF"/>
+                                        <Line X1="374" Y1="0" X2="374" Y2="3" Stroke="#55FFFFFF"/>
+                                        <Line X1="499" Y1="0" X2="499" Y2="3" Stroke="#55FFFFFF"/>
+                                        <Line X1="623" Y1="0" X2="623" Y2="3" Stroke="#55FFFFFF"/>
+
+                                        <TextBlock Text="-5s" Foreground="#77FFFFFF" FontSize="7" FontFamily="Consolas" Canvas.Left="2" Canvas.Top="2"/>
+                                        <TextBlock Text="-4s" Foreground="#77FFFFFF" FontSize="7.5" FontFamily="Consolas" Canvas.Left="115" Canvas.Top="2"/>
+                                        <TextBlock Text="-3s" Foreground="#77FFFFFF" FontSize="7.5" FontFamily="Consolas" Canvas.Left="240" Canvas.Top="2"/>
+                                        <TextBlock Text="-2s" Foreground="#77FFFFFF" FontSize="7.5" FontFamily="Consolas" Canvas.Left="365" Canvas.Top="2"/>
+                                        <TextBlock Text="-1s" Foreground="#77FFFFFF" FontSize="7.5" FontFamily="Consolas" Canvas.Left="490" Canvas.Top="2"/>
+                                        <TextBlock Text="0s (now)" Foreground="#77FFFFFF" FontSize="7.5" FontFamily="Consolas" Canvas.Left="571" Canvas.Top="2"/>
+
+                                        <TextBlock Text="plot age cycle" Foreground="#55FFFFFF" FontSize="7" FontFamily="Arial" FontStyle="Italic" Canvas.Left="269" Canvas.Top="9"/>
+                                    </Canvas>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Margin="0,6,0,0" Background="#EE141720" BorderBrush="#3300E5FF" BorderThickness="1" CornerRadius="4" ClipToBounds="True">
+                                <StackPanel Orientation="Vertical">
+                                    <!-- Subplot 2: Pedals RSSI -->
+                                    <Canvas x:Name="canvas_rudder_rssi_graph" Height="87" SizeChanged="RudderTelemetryCanvas_SizeChanged" Margin="0" ClipToBounds="True">
+                                        <StackPanel Orientation="Horizontal" Canvas.Left="5" Canvas.Top="2">
+                                            <TextBlock Text="PEDAL RSSI" Foreground="#55FFFFFF" FontSize="8" FontFamily="Arial" FontWeight="Bold" Margin="0,0,8,0"/>
+                                            <TextBlock Text="&#x25A0; Clutch: " Foreground="{StaticResource ClutchBrush}" FontSize="8" FontFamily="Arial" FontWeight="Bold"/>
+                                            <TextBlock x:Name="tb_rssi_clutch_val" Text="--" Foreground="{StaticResource ClutchBrush}" FontSize="8" FontFamily="Consolas" Margin="0,0,8,0"/>
+                                            <TextBlock Text="&#x25A0; Brake: " Foreground="{StaticResource BrakeBrush}" FontSize="8" FontFamily="Arial" FontWeight="Bold"/>
+                                            <TextBlock x:Name="tb_rssi_brake_val" Text="--" Foreground="{StaticResource BrakeBrush}" FontSize="8" FontFamily="Consolas" Margin="0,0,8,0"/>
+                                            <TextBlock Text="&#x25A0; Throttle: " Foreground="{StaticResource ThrottleBrush}" FontSize="8" FontFamily="Arial" FontWeight="Bold"/>
+                                            <TextBlock x:Name="tb_rssi_throttle_val" Text="--" Foreground="{StaticResource ThrottleBrush}" FontSize="8" FontFamily="Consolas"/>
+                                        </StackPanel>
+
+                                        <Line X1="0" Y1="17.7" X2="624" Y2="17.7" Stroke="#18FFFFFF" StrokeDashArray="2 2"/>
+                                        <TextBlock Text="-40dBm" Foreground="#44FFFFFF" FontSize="7" FontFamily="Consolas" Canvas.Left="4" Canvas.Top="11.7"/>
+
+                                        <Line X1="0" Y1="44.5" X2="624" Y2="44.5" Stroke="#18FFFFFF" StrokeDashArray="2 2"/>
+                                        <TextBlock Text="-65dBm" Foreground="#44FFFFFF" FontSize="7" FontFamily="Consolas" Canvas.Left="4" Canvas.Top="38.5"/>
+
+                                        <Line X1="0" Y1="65.9" X2="624" Y2="65.9" Stroke="#18FFFFFF" StrokeDashArray="2 2"/>
+                                        <TextBlock Text="-85dBm" Foreground="#44FFFFFF" FontSize="7" FontFamily="Consolas" Canvas.Left="4" Canvas.Top="59.9"/>
+
+                                        <Line X1="125" Y1="0" X2="125" Y2="90" Stroke="#0DFFFFFF" StrokeDashArray="2 2"/>
+                                        <Line X1="250" Y1="0" X2="250" Y2="90" Stroke="#0DFFFFFF" StrokeDashArray="2 2"/>
+                                        <Line X1="374" Y1="0" X2="374" Y2="90" Stroke="#0DFFFFFF" StrokeDashArray="2 2"/>
+                                        <Line X1="499" Y1="0" X2="499" Y2="90" Stroke="#0DFFFFFF" StrokeDashArray="2 2"/>
+
+                                        <Polyline x:Name="poly_rssi_clutch" Stroke="{StaticResource ClutchBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"/>
+                                        <Polyline x:Name="poly_rssi_brake" Stroke="{StaticResource BrakeBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"/>
+                                        <Polyline x:Name="poly_rssi_throttle" Stroke="{StaticResource ThrottleBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"/>
+                                    </Canvas>
+
+                                    <Border Height="1" Background="#22FFFFFF"/>
+
+                                    <Canvas x:Name="canvas_rudder_xaxis" Height="20" SizeChanged="RudderTelemetryCanvas_SizeChanged" Margin="0" ClipToBounds="True">
+                                        <Line X1="0" Y1="0" X2="0" Y2="3" Stroke="#55FFFFFF"/>
+                                        <Line X1="125" Y1="0" X2="125" Y2="3" Stroke="#55FFFFFF"/>
+                                        <Line X1="250" Y1="0" X2="250" Y2="3" Stroke="#55FFFFFF"/>
+                                        <Line X1="374" Y1="0" X2="374" Y2="3" Stroke="#55FFFFFF"/>
+                                        <Line X1="499" Y1="0" X2="499" Y2="3" Stroke="#55FFFFFF"/>
+                                        <Line X1="623" Y1="0" X2="623" Y2="3" Stroke="#55FFFFFF"/>
+
+                                        <TextBlock Text="-5s" Foreground="#77FFFFFF" FontSize="7" FontFamily="Consolas" Canvas.Left="2" Canvas.Top="2"/>
+                                        <TextBlock Text="-4s" Foreground="#77FFFFFF" FontSize="7.5" FontFamily="Consolas" Canvas.Left="115" Canvas.Top="2"/>
+                                        <TextBlock Text="-3s" Foreground="#77FFFFFF" FontSize="7.5" FontFamily="Consolas" Canvas.Left="240" Canvas.Top="2"/>
+                                        <TextBlock Text="-2s" Foreground="#77FFFFFF" FontSize="7.5" FontFamily="Consolas" Canvas.Left="365" Canvas.Top="2"/>
+                                        <TextBlock Text="-1s" Foreground="#77FFFFFF" FontSize="7.5" FontFamily="Consolas" Canvas.Left="490" Canvas.Top="2"/>
+                                        <TextBlock Text="0s (now)" Foreground="#77FFFFFF" FontSize="7.5" FontFamily="Consolas" Canvas.Left="571" Canvas.Top="2"/>
+
+                                        <TextBlock Text="plot age cycle" Foreground="#55FFFFFF" FontSize="7" FontFamily="Arial" FontStyle="Italic" Canvas.Left="269" Canvas.Top="9"/>
+                                    </Canvas>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
-                    </Border>
-                </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- 2.4 GHz Wi-Fi Frequency & Channel Optimizer Card -->
+                <Border Style="{StaticResource Card}" Padding="0" Height="117" Width="{lay:Layout TileWidth}" Margin="{StaticResource LayoutTileGapAbove}" HorizontalAlignment="Left" VerticalAlignment="Top">
+                    <Grid Margin="8,5,8,5">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,3">
+                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                                <Canvas Width="14" Height="12" Margin="0,0,6,0" VerticalAlignment="Center">
+                                    <Path Data="M1,2.5 A9,9 0 0,1 13,2.5 M3,5.5 A6,6 0 0,1 11,5.5 M5.5,8.5 A3,3 0 0,1 8.5,8.5" Stroke="White" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent"/>
+                                    <Ellipse Width="2" Height="2" Fill="White" Canvas.Left="6" Canvas.Top="9.5"/>
+                                </Canvas>
+                                <TextBlock Text="WI-FI SPECTRUM &amp; CHANNEL OPTIMIZER" FontFamily="Arial Black" FontSize="9.5" VerticalAlignment="Center"/>
+                            </StackPanel>
+
+                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                                <Button x:Name="btn_scan_wifi_channels" Click="btn_scan_wifi_channels_Click" Content="🔍 Scan Spectrum" Width="108" Height="18" Margin="0,0,4,0" Background="{DynamicResource SoftBlueBrushTrans}" Foreground="{DynamicResource SoftBlueBrush}" BorderBrush="{DynamicResource SoftBlueBrushTrans}" BorderThickness="1" FontSize="8.5" FontFamily="Arial" FontWeight="SemiBold" Cursor="Hand" VerticalAlignment="Center" ToolTip="Scan all 2.4 GHz channels (1-13) for RF interference"/>
+                                <Border Background="#22FFFFFF" BorderBrush="#44FFFFFF" BorderThickness="1" CornerRadius="3" Padding="5,1" Margin="2,0" VerticalAlignment="Center">
+                                    <TextBlock x:Name="tb_wifi_ch_active" Text="Active: Ch 11" FontFamily="Consolas" FontSize="8.5" Foreground="{DynamicResource SoftGreenBrush}" FontWeight="Bold"/>
+                                </Border>
+                                <Border Background="#22FFFFFF" BorderBrush="#44FFFFFF" BorderThickness="1" CornerRadius="3" Padding="5,1" Margin="2,0" VerticalAlignment="Center">
+                                    <TextBlock x:Name="tb_wifi_ch_rec" Text="Rec: --" FontFamily="Consolas" FontSize="8.5" Foreground="#E0E0E0"/>
+                                </Border>
+                            </StackPanel>
+                        </DockPanel>
+
+                        <Border Grid.Row="1" Background="#EE141720" BorderBrush="#22FFFFFF" BorderThickness="1" CornerRadius="4" Padding="4,3" Margin="0,1,0,3" Height="62">
+                            <ItemsControl x:Name="ic_wifi_channel_bars">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Rows="1" Columns="13"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="1,0" ToolTip="{Binding Tooltip}" Cursor="Hand" MouseLeftButtonUp="WifiChannelBar_Click" Tag="{Binding}">
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="*"/>
+                                                <RowDefinition Height="11"/>
+                                            </Grid.RowDefinitions>
+                                            <Border Grid.Row="0" VerticalAlignment="Bottom" Height="{Binding BarHeight}" Background="{Binding BarColor}" BorderBrush="#00E5FF" BorderThickness="{Binding HighlightThickness}" CornerRadius="1,1,0,0"/>
+                                            <TextBlock Grid.Row="1" Text="{Binding ChannelLabel}" FontFamily="Consolas" FontSize="6.5" FontWeight="{Binding LabelWeight}" Foreground="{Binding LabelColor}" HorizontalAlignment="Center" VerticalAlignment="Top"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Border>
+
+                        <Border Grid.Row="3" Background="#1100E5FF" BorderBrush="#2200E5FF" BorderThickness="1" CornerRadius="3" Padding="6,2">
+                            <TextBlock x:Name="tb_wifi_scan_status" Text="Ready. Click 'Scan Spectrum' to detect local Wi-Fi congestion and find the cleanest frequency." FontFamily="Consolas" FontSize="7.5" Foreground="#AAAAAA" TextTrimming="CharacterEllipsis"/>
+                        </Border>
+                    </Grid>
+                </Border>
             </StackPanel>
         </Grid>
     </ScrollViewer>

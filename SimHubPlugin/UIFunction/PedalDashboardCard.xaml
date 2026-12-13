@@ -90,10 +90,6 @@
                             <TextBlock Text="Pedal Version" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
                             <TextBlock x:Name="TxtPedalVersion" Text="-" FontSize="10.5" FontWeight="SemiBold" Foreground="#E2E8F0" HorizontalAlignment="Right" FontFamily="Segoe UI, Arial"/>
                         </Grid>
-                        <Grid Margin="0,1">
-                            <TextBlock Text="Plugin Version" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
-                            <TextBlock x:Name="TxtPluginVersion" Text="-" FontSize="10.5" FontWeight="SemiBold" Foreground="#E2E8F0" HorizontalAlignment="Right" FontFamily="Segoe UI, Arial"/>
-                        </Grid>
                     </StackPanel>
 
                     <!-- COM Port Connection -->

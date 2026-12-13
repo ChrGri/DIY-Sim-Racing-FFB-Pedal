@@ -41,6 +41,7 @@ namespace DiyFfbPedal.UIFunction
             WireCardEvents(CardThrottle);
             WireCardEvents(CardClutch);
 
+            CardSystem.Initialize(plugin, parent);
             CardBridge.Initialize(plugin, parent);
             CardBridge.EditRequested -= Bridge_EditRequested;
             CardBridge.EditRequested += Bridge_EditRequested;
@@ -104,15 +105,13 @@ namespace DiyFfbPedal.UIFunction
             bool bridge = plugin?.Settings != null && plugin.Settings.BridgeRegistered;
             bool pedalMissing = !b || !t || !c;
             CardBridge.Visibility = bridge ? Visibility.Visible : Visibility.Collapsed;
-            BtnAddPedal.Visibility = pedalMissing ? Visibility.Visible : Visibility.Collapsed;
-            BtnAddBridge.Visibility = bridge ? Visibility.Collapsed : Visibility.Visible;
-            TxtAddPedalTitle.Text = pedalMissing && !bridge ? "Add Pedal or Bridge" : (pedalMissing ? "Add Pedal" : "Add Bridge");
+            BtnAddPedal.Visibility = (pedalMissing || !bridge) ? Visibility.Visible : Visibility.Collapsed;
+            TxtAddPedalTitle.Text = "Add Pedal or Bridge";
             TxtAddDescription.Text = pedalMissing && !bridge
                 ? "Register a pedal (USB COM Port or Wireless) or the ESP-NOW bridge for wireless pedals."
                 : (pedalMissing ? "Register and connect a pedal via USB COM Port or Wireless."
                                 : "Add the ESP-NOW bridge to manage wireless pairing.");
             EmptyPedalsCard.Visibility = (pedalMissing || !bridge) ? Visibility.Visible : Visibility.Collapsed;
-            parent?.UpdateRudderTabVisibility();
         }
 
         private void Card_RemoveRequested(int pedalIndex)
@@ -142,28 +141,6 @@ namespace DiyFfbPedal.UIFunction
             plugin.SavePluginSettings();
         }
 
-        // A bridge that connects shows up on HOME by itself
-        private void AutoRegisterConnectedBridge()
-        {
-            if (plugin?.Settings == null || plugin.Settings.BridgeRegistered) return;
-            if (plugin._calculations != null && plugin._calculations.bridgeConnectionStatus == BridgeConnectStateEnum.BRIDGE_IS_READY)
-            {
-                plugin.Settings.BridgeRegistered = true;
-                plugin.SavePluginSettings();
-                UpdateCardVisibility();
-            }
-        }
-
-        private void BtnAddBridge_Click(object sender, RoutedEventArgs e)
-        {
-            if (plugin?.Settings == null || parent == null) return;
-            plugin.Settings.BridgeRegistered = true;
-            plugin.SavePluginSettings();
-            UpdateCardVisibility();
-            CardBridge.RefreshSummary();
-            parent.OpenBridgeEditor();
-        }
-
         private void LnkUsbFlash_Click(object sender, RoutedEventArgs e)
         {
             parent?.ExecuteBridgeTool("usb");
@@ -183,6 +160,11 @@ namespace DiyFfbPedal.UIFunction
         private void Bridge_RemoveRequested()
         {
             if (plugin?.Settings == null) return;
+            if (plugin.ESPsync_serialPort != null && plugin.ESPsync_serialPort.IsOpen)
+            {
+                try { plugin.ESPsync_serialPort.Close(); } catch { }
+            }
+            plugin.Settings.IsBridgeAutoConnect = false;
             plugin.Settings.BridgeRegistered = false;
             plugin.SavePluginSettings();
             UpdateCardVisibility();
@@ -250,89 +232,16 @@ namespace DiyFfbPedal.UIFunction
 
             if (!refreshSummary) return;
 
-            string profile = plugin._calculations.ProfileEditing;
-            if (string.IsNullOrWhiteSpace(profile)) profile = plugin.ProfileServicePlugin.CurrentGameProfile;
-            ActiveProfile.Text = string.IsNullOrWhiteSpace(profile) ? "None" : profile;
-
+            CardSystem.RefreshSummary();
             CardBrake.RefreshSummary();
             CardThrottle.RefreshSummary();
             CardClutch.RefreshSummary();
-            AutoRegisterConnectedBridge();
             if (CardBridge.Visibility == Visibility.Visible) CardBridge.RefreshSummary();
         }
 
-        private void RefreshProfileList()
+        internal void RefreshProfileList()
         {
-            if (plugin?.ProfileServicePlugin == null) return;
-            plugin.ProfileServicePlugin.RefreshProfileList();
-            var list = plugin.ProfileServicePlugin.ProfileList;
-            if (list == null) return;
-
-            string current = plugin._calculations?.ProfileEditing;
-            CmbProfiles.ItemsSource = list;
-            if (!string.IsNullOrEmpty(current))
-            {
-                ProfileListItem matched = list.FirstOrDefault(p => string.Equals(p.FileName, current, StringComparison.OrdinalIgnoreCase));
-                if (matched != null) CmbProfiles.SelectedValue = matched.FullPath;
-            }
-            if (CmbProfiles.SelectedItem == null && list.Count > 0)
-            {
-                CmbProfiles.SelectedIndex = 0;
-            }
-        }
-
-        private void BtnApplyProfile_Click(object sender, RoutedEventArgs e)
-        {
-            if (plugin == null || parent == null) return;
-            if (!(CmbProfiles.SelectedItem is ProfileListItem item) || !File.Exists(item.FullPath)) return;
-
-            try
-            {
-                plugin.ProfileServicePlugin.ApplyProfile(item.FullPath);
-                plugin._calculations.ProfileEditing = item.FileName;
-                plugin._calculations.ProfileSelected = item.FileName;
-                parent.SystemProfile_TabNew.ApplyProfileOnUiWithPath(item.FullPath);
-                parent.updateTheGuiFromConfig();
-                string profileName = string.IsNullOrWhiteSpace(item.ListNameOrig) ? item.FileName : item.ListNameOrig;
-                ApplyFeedback.Text = string.Format("{0} applied · settings and effects updated", profileName);
-                ApplyFeedback.Visibility = Visibility.Visible;
-                parent.ToastNotification("Profile Applied", $"Profile:{profileName} applied.");
-                UpdateDashboard(true);
-            }
-            catch (Exception ex)
-            {
-                ApplyFeedback.Text = "Profile could not be applied: " + ex.Message;
-                ApplyFeedback.Visibility = Visibility.Visible;
-            }
-        }
-
-        private void BtnRefreshProfiles_Click(object sender, RoutedEventArgs e)
-        {
-            RefreshProfileList();
-        }
-
-        private void OpenWebUi_Click(object sender, RoutedEventArgs e)
-        {
-            int port = (plugin != null && plugin.WebServer != null && plugin.WebServer.Port > 0)
-                ? plugin.WebServer.Port
-                : 8085;
-            string mdnsHost = (plugin != null && plugin.Settings != null && !string.IsNullOrWhiteSpace(plugin.Settings.WebServerMdnsHost))
-                ? plugin.Settings.WebServerMdnsHost.Trim()
-                : "pedal.local";
-            string mdnsUrl = string.Format("http://{0}:{1}/", mdnsHost, port);
-            string localUrl = string.Format("http://localhost:{0}/", port);
-            try
-            {
-                var win = new WebUiQrWindow(mdnsUrl, localUrl)
-                {
-                    Owner = Window.GetWindow(this)
-                };
-                win.ShowDialog();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Could not open WebUI: " + ex.Message, "Open WebUI", MessageBoxButton.OK, MessageBoxImage.Warning);
-            }
+            CardSystem?.RefreshProfileList();
         }
     }
 }

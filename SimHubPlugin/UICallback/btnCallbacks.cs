@@ -1047,7 +1047,7 @@ namespace DiyFfbPedal
             Plugin.SendBridgeAction(tmp_2);
 
         }
-        private void btn_rudder_brake_Click(object sender, System.Windows.RoutedEventArgs e)
+        internal void btn_rudder_brake_Click(object sender, System.Windows.RoutedEventArgs e)
         {
             try
             {
@@ -1059,7 +1059,7 @@ namespace DiyFfbPedal
             catch { }
         }
 
-        private void RudderMode_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+        internal void RudderMode_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
         {
             try
             {
@@ -1134,7 +1134,7 @@ namespace DiyFfbPedal
         }
 
 
-        unsafe private void btn_rudder_initialize_Click(object sender, RoutedEventArgs e)
+        unsafe internal void btn_rudder_initialize_Click(object sender, RoutedEventArgs e)
         {
             
             RudderActions();

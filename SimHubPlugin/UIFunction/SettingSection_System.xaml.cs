@@ -224,7 +224,7 @@ namespace DiyFfbPedal.UIFunction
             SettingsChangedEvent(Settings);
         }
 
-        private void btn_vjoy_plus_Click(object sender, RoutedEventArgs e)
+        internal void btn_vjoy_plus_Click(object sender, RoutedEventArgs e)
         {
             if (_joystick != null)
             {
@@ -290,7 +290,7 @@ namespace DiyFfbPedal.UIFunction
             }
         }
 
-        private void btn_vjoy_minus_Click(object sender, RoutedEventArgs e)
+        internal void btn_vjoy_minus_Click(object sender, RoutedEventArgs e)
         {
             if (_joystick != null)
             {

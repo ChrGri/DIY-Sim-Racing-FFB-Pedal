@@ -269,6 +269,18 @@
     </Compile>
     <Compile Include="UIFunction\BridgeEditorWindow.xaml.cs">
       <DependentUpon>BridgeEditorWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="UIFunction\BridgeLogMonitorWindow.xaml.cs">
+      <DependentUpon>BridgeLogMonitorWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="UIFunction\ProfileEditorWindow.xaml.cs">
+      <DependentUpon>ProfileEditorWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="UIFunction\RudderEditorWindow.xaml.cs">
+      <DependentUpon>RudderEditorWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="UIFunction\SystemDashboardCard.xaml.cs">
+      <DependentUpon>SystemDashboardCard.xaml</DependentUpon>
     </Compile>
     <Compile Include="UIFunction\ConfigEditorWindow.xaml.cs">
       <DependentUpon>ConfigEditorWindow.xaml</DependentUpon>
@@ -469,6 +481,22 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
+    <Page Include="UIFunction\RudderEditorWindow.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="UIFunction\SystemDashboardCard.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="UIFunction\ProfileEditorWindow.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="UIFunction\BridgeLogMonitorWindow.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
     <Page Include="UIFunction\BridgeEditorWindow.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
