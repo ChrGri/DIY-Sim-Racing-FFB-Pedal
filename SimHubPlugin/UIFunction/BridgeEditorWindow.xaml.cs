@@ -151,8 +151,8 @@ namespace DiyFfbPedal.UIFunction
                 case 0:
                     GuideTitle.Text = "Connect the bridge and the pedals via USB";
                     GuideText.Text = "Plug the bridge and every pedal you want to pair into this PC with a USB cable. " +
-                                     "Connect each pedal on HOME (select its COM port, then Connect). " +
-                                     "The pairing is written over USB, so all devices must be connected during the next steps.";
+                                     "Connect each pedal on HOME (select its COM port, then Connect) and switch its 'Wireless (via bridge)' OFF for now, " +
+                                     "so the pairing data goes over the USB cable. Switch it back ON after the last step.";
                     GuideAction.Visibility = Visibility.Collapsed;
                     break;
                 case 1:
@@ -179,8 +179,8 @@ namespace DiyFfbPedal.UIFunction
                 default:
                     GuideTitle.Text = "Write the pairing to all devices";
                     GuideText.Text = "Writes the MAC table and the Wi-Fi channel into the bridge and all connected pedals. " +
-                                     "Then restart the pedals: the 'Wireless' column should show a signal (dBm). " +
-                                     "Once that works, the pedal USB cables can be unplugged.";
+                                     "Then switch 'Wireless (via bridge)' back ON on each pedal card and restart the pedals: " +
+                                     "the 'Wireless' column should show a signal (dBm). Once that works, the pedal USB cables can be unplugged.";
                     GuideAction.Content = "Sync to all devices";
                     GuideAction.Visibility = Visibility.Visible;
                     break;

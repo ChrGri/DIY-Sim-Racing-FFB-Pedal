@@ -354,7 +354,7 @@
                     <Run Text="   "/>
                     <Hyperlink NavigateUri="https://discord.gg/zTfQaxpAUz" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}">💬 Discord</Hyperlink>
                     <Run Text="   ·   "/>
-                    <Hyperlink NavigateUri="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/wiki" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}">📖 Wiki</Hyperlink>
+                    <Hyperlink NavigateUri="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/tree/develop/docs/wiki" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}">📖 Wiki</Hyperlink>
                     <Run Text="   ·   "/>
                     <Hyperlink NavigateUri="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/issues" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}">🐞 Report an issue</Hyperlink>
                     <Run Text="   ·   "/>

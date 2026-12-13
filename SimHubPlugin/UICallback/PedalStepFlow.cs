@@ -14,6 +14,7 @@ namespace DiyFfbPedal
     public partial class DIYFFBPedalControlUI : System.Windows.Controls.UserControl
     {
         private const string WikiUrl = "https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/wiki";
+        private const string DocsWikiUrl = "https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/blob/develop/docs/wiki";
         private const int PedalStepCount = 6;
         private const int SetupStepCount = 2;
 
@@ -32,42 +33,42 @@ namespace DiyFfbPedal
                 Text = "Enter the values of your build: load cell capacity, spindle pitch, regen handling and the kinematics (A–D). " +
                        "Press the pedal by hand: the force must rise, otherwise switch 'Invert load cell signal'. If homing runs away from the endstop, switch 'Invert servo direction'. " +
                        "Hardware values take effect once they are stored on the pedal and the pedal restarts.",
-                Url = "https://chrgri.github.io/DIY-Sim-Racing-FFB-Pedal-Mechanical-Design/pedal-arm-analysis.html",
+                Url = DocsWikiUrl + "/Getting-started.md#5-set-up-and-tune-the-pedal-config-editor",
             },
             new PedalStepGuide
             {
                 Title = "Set up the servo",
                 Text = "In 'Servo Registers' below, press 'Load from servo', then 'Reset to recommended' and 'Flash to servo'. Power-cycle the servo afterwards. " +
                        "Do this once per servo and again after a firmware update. Increase the homing endstop threshold if homing stops before full travel.",
-                Url = WikiUrl,
+                Url = WikiUrl + "/iSV57-Servo-Register-Tuning-Guide",
             },
             new PedalStepGuide
             {
                 Title = "Shape the force curve",
                 Text = "Set the travel range, the preload and the maximum force, then shape the curve (right-click adds or removes points). " +
-                       "Changes apply live. Save them with 'Save as new config' or 'Overwrite' in the config list on the left.",
-                Url = WikiUrl,
+                       "Changes apply live. Save them with 'Overwrite current config' or 'Save As...' at the top of this window.",
+                Url = WikiUrl + "/Pedal-theory",
             },
             new PedalStepGuide
             {
                 Title = "Tune dynamics and filter",
                 Text = "Pedal mass, damping and friction define how the pedal moves; the soft endstop how it stops. " +
-                       "The load cell filter trades smoothness against delay. Change one value at a time and watch the LIVE PLOT tab.",
-                Url = WikiUrl,
+                       "The load cell filter trades smoothness against delay. Change one value at a time and watch the Live Plot (HOME -> System Tools).",
+                Url = WikiUrl + "/Admittance-model",
             },
             new PedalStepGuide
             {
                 Title = "Map the game output",
                 Text = "The joystick curve maps pedal input to what the game receives. Limit the max game output if needed, " +
                        "and choose whether the game sees force (typical for a brake) or travel (clutch, throttle).",
-                Url = WikiUrl,
+                Url = WikiUrl + "/Pedal-Joystick-out-and-comunication-with-Simhub",
             },
             new PedalStepGuide
             {
                 Title = "Add effects",
                 Text = "ABS/TC and bite point vibrations, the minimum force for effects and your own scripted effects. " +
-                       "Which effects are active per game or car is set in SYSTEM → Profiles.",
-                Url = WikiUrl,
+                       "Which effects are active per game or car is set in the profiles (HOME -> System card -> Manage...).",
+                Url = WikiUrl + "/Pedal-Effects",
             },
         };
 
