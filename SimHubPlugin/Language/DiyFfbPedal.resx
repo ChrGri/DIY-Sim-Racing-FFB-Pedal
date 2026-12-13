@@ -436,7 +436,7 @@
     <value>Global Effects Setting</value>
   </data>
   <data name="DIYFFBPedalPlugin_TextJoystickMapping" xml:space="preserve">
-    <value>JOYSTICK MAPPING</value>
+    <value>GAME OUTPUT CURVE</value>
   </data>
   <data name="DIYFFBPedalPlugin_TextJoystickMappingArrangeInExponential" xml:space="preserve">
     <value>Expo</value>
@@ -451,7 +451,7 @@
     <value>S-Curve</value>
   </data>
   <data name="DIYFFBPedalPlugin_TextJoystickMappingTittle" xml:space="preserve">
-    <value>JOYSTICK MAPPING</value>
+    <value>GAME OUTPUT CURVE</value>
   </data>
   <data name="DIYFFBPedalPlugin_TextKFSettingFilterModel" xml:space="preserve">
     <value>Filter type:</value>

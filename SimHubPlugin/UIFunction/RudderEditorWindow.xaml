@@ -114,7 +114,7 @@
                     <TabItem x:Name="rudderJoystickTab" Width="324" Height="30" Padding="0">
                         <TabItem.Header>
                             <Border Width="324" Height="30" Margin="0">
-                                <Label Content="{SLoc DIYFFBPedalPlugin_TextJoystickMapping, 'JOYSTICK MAPPING'}" FontFamily="Arial Black" FontSize="10" Height="30" Width="324" Padding="0" VerticalAlignment="Center" HorizontalAlignment="Center" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" UseLayoutRounding="True" />
+                                <Label Content="{SLoc DIYFFBPedalPlugin_TextJoystickMapping, 'GAME OUTPUT CURVE'}" FontFamily="Arial Black" FontSize="10" Height="30" Width="324" Padding="0" VerticalAlignment="Center" HorizontalAlignment="Center" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" UseLayoutRounding="True" />
                             </Border>
                         </TabItem.Header>
                         <localFunction:CurveTab_RudderJoystickMapping x:Name="RudderJoystick_Tab" ConfigChanged="Rudder_ConfigChanged" SettingsChanged="Tab_SettingsChanged" CalculationChanged="Tab_CalculationChanged"/>

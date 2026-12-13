@@ -72,7 +72,7 @@
 
                         <!-- Joystick -->
                         <Grid Margin="0,1">
-                            <TextBlock Text="Joystick" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial" ToolTip="Value sent to the game (after the joystick output curve)"/>
+                            <TextBlock Text="Game output" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial" ToolTip="Value sent to the game (after the game output curve)"/>
                             <TextBlock x:Name="TxtJoystick" Text="0.0 %" FontSize="10.5" FontWeight="SemiBold" Foreground="#F8FAFC" HorizontalAlignment="Right" FontFamily="Segoe UI, Arial"/>
                         </Grid>
                         <ProgressBar x:Name="BarJoystick" Style="{StaticResource WebProgressBar}" Height="6" Opacity="0.60" Value="0" Margin="0,1,0,5"/>

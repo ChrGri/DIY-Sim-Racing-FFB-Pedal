@@ -1552,7 +1552,7 @@
 
             <div class="card" style="display:flex;flex-direction:column;">
               <h3>
-                <span>Joystick Mapping</span>
+                <span>Game Output Curve</span>
                 <span class="row" style="gap:6px;">
                   <span class="badge" id="joyCountBadge">6 / 11 pts</span>
                   <button id="btnJoyAdd" class="btn secondary" style="padding:4px 10px;font-size:0.78rem;">+ Add Point</button>
@@ -2278,7 +2278,7 @@
                 <div class="bar-wrap"><div id="pTravelBar-${i}" class="bar-fill" style="background:${PEDAL_COLORS[i]}"></div></div>
                 <div class="kv"><span>Force</span><strong id="pForce-${i}">0.0 kg (0.0 %)</strong></div>
                 <div class="bar-wrap"><div id="pForceBar-${i}" class="bar-fill" style="background:${PEDAL_COLORS[i]};opacity:0.75"></div></div>
-                <div class="kv"><span>Joystick</span><strong id="pJoystick-${i}">0.0 %</strong></div>
+                <div class="kv"><span title="Value sent to the game (after the game output curve)">Game output</span><strong id="pJoystick-${i}">0.0 %</strong></div>
                 <div class="bar-wrap"><div id="pJoystickBar-${i}" class="bar-fill" style="background:${PEDAL_COLORS[i]};opacity:0.55"></div></div>
                 <div class="kv"><span>Angle</span><strong id="pAngle-${i}">0.0°</strong></div>
                 <div class="kv"><span>Servo State</span><strong id="pServo-${i}">-</strong></div>

@@ -20,12 +20,12 @@
             <StackPanel HorizontalAlignment="Left" Height="522" VerticalAlignment="Top" Width="{lay:Layout TileWidth}">
                 
                 <StackPanel Height="20" Width="{lay:Layout TileWidth}" VerticalAlignment="Top" HorizontalAlignment="Left" Orientation="Horizontal">
-                    <Label Content="{SLoc DIYFFBPedalPlugin_TextJoystickMappingTittle, 'JOYSTICK MAPPING'}" Width="200" Foreground="White" FontFamily="Arial Black" HorizontalAlignment="Center" Margin="25,0,0,0" Height="20" VerticalAlignment="Top" Padding="0,0,0,0" VerticalContentAlignment="Center"/>
+                    <Label Content="{SLoc DIYFFBPedalPlugin_TextJoystickMappingTittle, 'GAME OUTPUT CURVE'}" Width="200" Foreground="White" FontFamily="Arial Black" HorizontalAlignment="Center" Margin="25,0,0,0" Height="20" VerticalAlignment="Top" Padding="0,0,0,0" VerticalContentAlignment="Center"/>
                 </StackPanel>
                 <StackPanel Height="470" Width="{lay:Layout TileWidth}" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="0,5,0,0">
                     <Canvas x:Name="mainCanvas" Height="450" Width="450" Background="#141414" RenderTransformOrigin="0.5,0.5" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="99,0,0,0" MouseRightButtonDown="Canvas_MouseRightButtonDown" ToolTip="Right-click on the canvas to add a control point, right-click a point to remove it">
                         <TextBlock x:Name="textDebug" Width="200" Height="10" Foreground="#7FFFFFFF" Text="" FontSize="8" FontFamily="Arial"/>
-                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Top" Text="GAME OUTPUT" Width="80" Foreground="#7F7D7D7D" RenderTransformOrigin="0.5,0.5" Canvas.Left="-35" Canvas.Top="210" FontFamily="Arial Black" Height="13">
+                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Top" Text="GAME OUTPUT" Width="120" TextAlignment="Center" Foreground="#7F7D7D7D" RenderTransformOrigin="0.5,0.5" Canvas.Left="-55" Canvas.Top="210" FontFamily="Arial Black" Height="13">
                             <TextBlock.RenderTransform>
                                 <TransformGroup>
                                     <ScaleTransform/>
