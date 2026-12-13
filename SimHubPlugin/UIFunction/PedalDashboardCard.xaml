@@ -15,6 +15,10 @@
     </UserControl.Resources>
 
     <Border Style="{StaticResource WebCard}" Margin="4,2" Padding="10,6">
+        <DockPanel LastChildFill="True">
+            <!-- card picture: which device this card is (lit while connected) -->
+            <Image x:Name="ImgCard" DockPanel.Dock="Left" Width="120" Height="85" Margin="0,0,10,0"
+                   VerticalAlignment="Center" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="*"/>
@@ -27,7 +31,7 @@
                 <!-- 2. Config & settings -->
                 <ColumnDefinition Width="1.45*"/>
                 <!-- 3. Pedal tools -->
-                <ColumnDefinition Width="0.85*"/>
+                <ColumnDefinition Width="0.6*"/>
             </Grid.ColumnDefinitions>
 
             <!-- SECTION 1: Status + live values + connection -->
@@ -193,14 +197,14 @@
                 <UniformGrid Grid.Row="1" Columns="3" Rows="1" VerticalAlignment="Center" HorizontalAlignment="Center">
                     <Button Style="{StaticResource WebToolButton}" Click="BtnRestart_Click" ToolTip="Restart pedal">
                         <StackPanel>
-                            <Image Width="30" Height="30" Source="{StaticResource Restart}" />
-                            <Label Content="Restart" Height="15" FontSize="8" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                            <Image Width="22" Height="22" Source="{StaticResource Restart}" />
+                            <Label Content="Restart" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Button Style="{StaticResource WebToolButton}" Click="BtnSerialLogs_Click" ToolTip="Serial monitor of this pedal">
                         <StackPanel>
-                            <Image Width="30" Height="30" Source="{StaticResource Monitor}" />
-                            <Label Content="Logs" Height="15" FontSize="8" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                            <Image Width="22" Height="22" Source="{StaticResource Monitor}" />
+                            <Label Content="Logs" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Button x:Name="BtnFirmware" Style="{StaticResource WebToolButton}" Click="BtnFirmware_Click" ToolTip="Update the pedal firmware (Wi-Fi or USB)">
@@ -213,8 +217,8 @@
                             </ContextMenu>
                         </Button.ContextMenu>
                         <StackPanel>
-                            <Image Width="30" Height="30" Source="{StaticResource FirmwareDownload}" />
-                            <Label Content="Firmware" Height="15" FontSize="8" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                            <Image Width="22" Height="22" Source="{StaticResource FirmwareDownload}" />
+                            <Label Content="Firmware" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
                 </UniformGrid>
@@ -235,7 +239,7 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="1.25*"/>
                         <ColumnDefinition Width="1.45*"/>
-                        <ColumnDefinition Width="0.85*"/>
+                        <ColumnDefinition Width="0.6*"/>
                     </Grid.ColumnDefinitions>
                     <Border Grid.Column="0" BorderBrush="#2D3545" BorderThickness="0,0,1,0" Padding="0,0,10,0">
                     <StackPanel x:Name="PanelDetailsInfo">
@@ -288,5 +292,6 @@
             </Border>
 
         </Grid>
+        </DockPanel>
     </Border>
 </UserControl>

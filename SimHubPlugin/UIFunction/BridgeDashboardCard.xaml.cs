@@ -66,6 +66,7 @@ namespace DiyFfbPedal.UIFunction
                 BridgeConnectStateEnum state = calc != null ? calc.bridgeConnectionStatus : BridgeConnectStateEnum.BRIDGE_DISCONNECT;
                 int stateIdx = Math.Max(0, Math.Min(PedalConstStrings.BridgeConnectState.Length - 1, (int)state));
                 TxtConnStatus.Text = PedalConstStrings.BridgeConnectState[stateIdx];
+                ImgCard.Source = DashboardCardImages.Get("bridge", state == BridgeConnectStateEnum.BRIDGE_IS_READY);
                 if (state == BridgeConnectStateEnum.BRIDGE_IS_READY)
                 {
                     TxtConnStatus.Foreground = ConnectedBrush;

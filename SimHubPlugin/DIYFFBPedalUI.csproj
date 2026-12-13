@@ -252,6 +252,7 @@
     <Compile Include="UIFunction\LicenseWindow.cs" />
     <Compile Include="UIFunction\EffectPipelinePlotWindow.cs" />
     <Compile Include="UIFunction\PixelDangerRobot.cs" />
+    <Compile Include="UIFunction\DashboardCardImages.cs" />
     <Compile Include="UIFunction\EffectLibraryWindow.cs" />
     <Compile Include="PluginCallback\EffectLibrary.cs" />
     <Compile Include="PluginCallback\EffectPresetFiles.cs" />
@@ -732,4 +733,14 @@
       <EmbeddedResource Include="Resources\Firmware\**\*.*" />
     </ItemGroup>
   </Target>
+  <ItemGroup>
+    <Resource Include="Images\DashboardCards\card_bridge_on.png" />
+    <Resource Include="Images\DashboardCards\card_bridge_off.png" />
+    <Resource Include="Images\DashboardCards\card_clutch_on.png" />
+    <Resource Include="Images\DashboardCards\card_clutch_off.png" />
+    <Resource Include="Images\DashboardCards\card_brake_on.png" />
+    <Resource Include="Images\DashboardCards\card_brake_off.png" />
+    <Resource Include="Images\DashboardCards\card_throttle_on.png" />
+    <Resource Include="Images\DashboardCards\card_throttle_off.png" />
+  </ItemGroup>
 </Project>

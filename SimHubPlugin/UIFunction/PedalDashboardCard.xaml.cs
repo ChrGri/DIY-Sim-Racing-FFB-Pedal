@@ -73,6 +73,17 @@ namespace DiyFfbPedal.UIFunction
             RefreshSummary();
         }
 
+        private static readonly string[] CardImageNames = { "clutch", "brake", "throttle" };
+        private bool? _cardImageLit;
+
+        // picture of the pedal set with this pedal highlighted; glowing while connected
+        private void SetCardImage(bool lit)
+        {
+            if (_cardImageLit == lit && ImgCard.Source != null) return;
+            _cardImageLit = lit;
+            ImgCard.Source = DashboardCardImages.Get(CardImageNames[PedalIndex], lit);
+        }
+
         public void RefreshTelemetry()
         {
             if (_plugin == null || _parent == null) return;
@@ -90,6 +101,7 @@ namespace DiyFfbPedal.UIFunction
                  (calc.pedalSerialStatus != null && calc.pedalSerialStatus.Length > i && calc.pedalSerialStatus[i] != ConnectStateEnum.PEDAL_DISCONNECT));
 
             bool isConnected = isWirelessReady || isSerialReady || _parent.IsHomePedalConnected(i);
+            SetCardImage(isConnected);
             string connText = isWirelessReady && isSerialReady
                 ? "Connected (USB + Wireless)"
                 : isWirelessReady
