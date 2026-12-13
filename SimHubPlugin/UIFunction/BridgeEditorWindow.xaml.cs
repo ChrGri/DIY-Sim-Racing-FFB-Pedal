@@ -30,6 +30,11 @@ namespace DiyFfbPedal.UIFunction
             InitializeComponent();
 
             BuildGuideStepList();
+            // The table buttons count for the guide too, not only the big guide button
+            TrackGuideButton(SystemWireless_Tab.btn_clear_mac_usb, 1);
+            TrackGuideButton(SystemWireless_Tab.btn_autodetect_usb, 2);
+            TrackGuideButton(btn_scan_wifi_channels, 3);
+            TrackGuideButton(SystemWireless_Tab.btn_write_all_usb, 4);
             _guideTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             _guideTimer.Tick += (s, e) => { if (IsVisible) RefreshGuideChecklist(); };
             IsVisibleChanged += (s, e) =>
@@ -254,9 +259,22 @@ namespace DiyFfbPedal.UIFunction
                 case 4: target = SystemWireless_Tab.btn_write_all_usb; break;
             }
             if (target == null || !target.IsEnabled) return;
+            // marks the step done through TrackGuideButton
             target.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, target));
-            _guideStepDone[_guideStep] = true;
-            GuideActionDone.Visibility = Visibility.Visible;
+        }
+
+        private void TrackGuideButton(Button button, int step)
+        {
+            if (button == null) return;
+            button.AddHandler(System.Windows.Controls.Primitives.ButtonBase.ClickEvent,
+                new RoutedEventHandler((s, e) => MarkGuideStepDone(step)), true);
+        }
+
+        private void MarkGuideStepDone(int step)
+        {
+            _guideStepDone[step] = true;
+            if (step == _guideStep && GuideAction.Visibility == Visibility.Visible)
+                GuideActionDone.Visibility = Visibility.Visible;
             UpdateGuideStepList();
         }
 
