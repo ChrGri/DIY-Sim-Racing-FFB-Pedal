@@ -985,6 +985,63 @@ namespace DiyFfbPedal
         private volatile bool _hasPendingPacket = false;
         private System.Windows.Threading.DispatcherTimer _rudderTelemetryTimer;
 
+        /// <summary>Pedal reports this sync delay when it gets no rudder sync from its partner (firmware RUDDER_SYNC_LOST_DELAY_MS).</summary>
+        internal const byte RudderSyncLostDelay_ms = 255;
+        // per pedal: null = unknown, true = sync ok, false = sync missing
+        private readonly bool?[] _rudderSyncOk = new bool?[3];
+        private readonly DateTime[] _rudderSyncLostSince = new DateTime[3];
+
+        /// <summary>Forget the sync state, so a new rudder session reports it again.</summary>
+        internal void ResetRudderSyncState()
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                _rudderSyncOk[i] = null;
+                _rudderSyncLostSince[i] = DateTime.MinValue;
+            }
+        }
+
+        /// <summary>
+        /// Rudder sync delay from a pedal state packet (UI thread). 0 = no measurement yet,
+        /// RudderSyncLostDelay_ms = no sync packets from the partner pedal (the pedal then runs
+        /// without coupling). Logs changes of the sync state in the rudder log.
+        /// </summary>
+        public void ReportRudderSyncDelay(byte pedalIdx, byte delay_ms)
+        {
+            if (pedalIdx >= 3 || delay_ms == 0) return;
+            if (Plugin == null || !Plugin.Rudder_status) return;
+
+            bool ok = delay_ms != RudderSyncLostDelay_ms;
+            if (ok)
+            {
+                UpdateRudderLatency(delay_ms);
+                _rudderSyncLostSince[pedalIdx] = DateTime.MinValue;
+            }
+            if (_rudderSyncOk[pedalIdx] == ok) return;
+
+            // A short gap right after enabling is normal (partner still starting); report a
+            // missing sync only once it lasts, but report a recovery right away.
+            if (!ok)
+            {
+                if (_rudderSyncLostSince[pedalIdx] == DateTime.MinValue) _rudderSyncLostSince[pedalIdx] = DateTime.UtcNow;
+                if ((DateTime.UtcNow - _rudderSyncLostSince[pedalIdx]).TotalSeconds < 2.0) return;
+            }
+
+            bool hadState = _rudderSyncOk[pedalIdx].HasValue;
+            _rudderSyncOk[pedalIdx] = ok;
+            if (text_rudder_log == null) return;
+            if (!ok)
+            {
+                text_rudder_log.Visibility = Visibility.Visible;
+                text_rudder_log.Text += "\u26A0 No pedal sync: " + Rudder_Pedal_idx_Name[pedalIdx]
+                    + " gets no data from its partner pedal, the pedals are not coupled. Check that both pedals run the same firmware version and are paired.\n";
+            }
+            else if (hadState)
+            {
+                text_rudder_log.Text += "Pedal sync OK: " + Rudder_Pedal_idx_Name[pedalIdx] + "\n";
+            }
+        }
+
         public void UpdateRudderLatency(byte delay_ms)
         {
             if (_bridgeEditorWindow == null || !_bridgeEditorWindow.IsVisible) return;

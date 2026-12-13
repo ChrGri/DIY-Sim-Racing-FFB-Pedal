@@ -757,10 +757,8 @@ namespace DiyFfbPedal
                                                 if (pedalSelected == leftIdx || pedalSelected == rightIdx)
                                                 {
                                                     byte syncDelay = pedalState_read_st.payloadPedalBasicState_.rudderSyncDelay_ms;
-                                                    if (syncDelay > 0)
-                                                    {
-                                                        UpdateRudderLatency(syncDelay);
-                                                    }
+                                                    byte syncPedal = (byte)pedalSelected;
+                                                    Dispatcher.InvokeAsync(() => ReportRudderSyncDelay(syncPedal, syncDelay));
                                                 }
                                             }
                                         }

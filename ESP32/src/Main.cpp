@@ -5032,6 +5032,20 @@ void IRAM_ATTR_FLAG espNowCommunicationTaskTx(void *pvParameters) {
                   rudderRx.payloadRudderState_st.pedalForce_N_fl32;
               g_espNowRudderUpdate_b = false;
             }
+            // No sync from the partner pedal (never received, partner off,
+            // version mismatch, MAC unknown, radio trouble): mark the
+            // partner data invalid. The rudder model then decouples and
+            // the pedal behaves like a single pedal with centering spring.
+            // Without this, the initial/last partner position stayed
+            // "valid" forever and the coupling pulled the pedal towards a
+            // phantom partner (e.g. 0 = released -> this pedal driven deep,
+            // little travel left). rudderSyncDelay_ms = 255 tells the
+            // plugin that the sync is missing.
+            if (millis() - g_lastRudderSyncRx_ms > RUDDER_SYNC_TIMEOUT_MS) {
+              dap_calculationVariables_st.syncPedalPositionRatio_fl32 = -1.0f;
+              dap_calculationVariables_st.syncPedalForce_N_fl32 = 0.0f;
+              g_currentSyncDelay_ms = RUDDER_SYNC_LOST_DELAY_MS;
+            }
           } else {
             rudderPacketsUpdateLast = millis();
           }

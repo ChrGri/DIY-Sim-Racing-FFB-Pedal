@@ -1187,6 +1187,7 @@ object sender, System.Windows.Controls.SelectionChangedEventArgs e)
                 {
                     ApplyRudderPedalPair();
                 }
+                ResetRudderSyncState();
                 if (IsRudderPedalPairAvailable)
                 {
                     if (Plugin.Rudder_status)

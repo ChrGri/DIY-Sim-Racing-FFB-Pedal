@@ -42,3 +42,15 @@ The log on the left shows what the pedals report.
 
 **📖 Flight Docs ↗** opens the background document
 [Rudder modes & flight dynamics](../rudder_modes_flight_dynamics.md): how real rudder and anti-torque pedals behave and how this is modelled.
+
+## Troubleshooting
+
+**"⚠ No pedal sync" in the rudder log / pedals not coupled**
+
+The two rudder pedals exchange their position directly over ESP-NOW. If a pedal gets no data from its partner for more than 100 ms, it runs uncoupled, like a single pedal with centering spring, and the log shows *No pedal sync*. Check:
+
+- Both pedals run the **same firmware version** (if OTA fails, flash via USB).
+- Both pedals are [paired](Wireless-pairing.md) with the bridge and show *Connected (Wireless)*.
+- The pedals are not too far from each other or shielded (metal rig parts).
+
+Older firmware without this check kept the coupling running against a partner that never answered. The pedal was then pulled deep into its travel and only a little travel was left, and a lower max force made it worse.

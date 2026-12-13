@@ -55,6 +55,11 @@ bool g_configUpdateBuzzer_b = false;
 unsigned long g_rudderInitializedTime_u32 = 0;
 volatile uint32_t g_lastPartnerTimestamp_ms = 0;
 volatile uint8_t g_currentSyncDelay_ms = 0;
+// millis() of the last accepted rudder sync packet from the partner pedal.
+// The rudder loop drops the partner data when this gets older than
+// RUDDER_SYNC_TIMEOUT_MS, so the coupling never acts on a stale/phantom
+// partner position.
+volatile uint32_t g_lastRudderSyncRx_ms = 0;
 volatile uint32_t g_lastMasterHeartbeat_ms = 0;
 volatile bool g_saveWifiChannelDeferred_b = false;
 
@@ -445,6 +450,7 @@ public:
       if (ok) {
         _rudderRx = rudderLocal;
         g_espNowRudderUpdate_b = true;
+        g_lastRudderSyncRx_ms = millis();
 
         dap_calculationVariables_st.syncPedalPosition_u32 =
             rudderLocal.payloadRudderState_st.pedalPosition_u16;
@@ -1215,6 +1221,7 @@ static bool g_configUpdateBuzzer_b = false;
 static unsigned long g_rudderInitializedTime_u32 = 0;
 static uint32_t g_lastPartnerTimestamp_ms = 0;
 static uint8_t g_currentSyncDelay_ms = 0;
+static uint32_t g_lastRudderSyncRx_ms = 0;
 static volatile bool g_rudderInitializing_b = false;
 static volatile bool g_rudderDeinitializing_b = false;
 static volatile bool g_heliRudderInitializing_b = false;
