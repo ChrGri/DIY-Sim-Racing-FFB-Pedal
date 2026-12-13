@@ -68,16 +68,12 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <ComboBox x:Name="CmbComPort" Grid.Column="0"
                                   FontSize="10" Height="24" MinHeight="24" Padding="4,2"
                                   DropDownOpened="CmbComPort_DropDownOpened" SelectionChanged="CmbComPort_SelectionChanged"
-                                  ToolTip="COM port of the bridge"/>
-                        <Button Grid.Column="1" Style="{StaticResource ModernPillButton}"
-                                Content="↻" Width="24" Height="24" Margin="4,0,0,0" Padding="0"
-                                Click="BtnRefreshCom_Click" ToolTip="Refresh COM Ports"/>
-                        <Button x:Name="BtnConnect" Grid.Column="2" Style="{StaticResource ConnectAccentPillButton}"
+                                  ToolTip="COM port of the bridge (list refreshes when opened)"/>
+                        <Button x:Name="BtnConnect" Grid.Column="1" Style="{StaticResource ConnectAccentPillButton}"
                                 Content="Connect" Width="68" Height="24" Margin="4,0,0,0" Padding="4,0"
                                 Click="BtnConnect_Click"/>
                     </Grid>
@@ -143,16 +139,16 @@
                             <Label Content="Restart" Height="15" FontSize="8" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
-                    <Button Style="{StaticResource WebToolButton}" Click="BtnUsbFlash_Click" ToolTip="Update the bridge firmware (flash over USB)">
-                        <StackPanel>
-                            <Image Width="30" Height="30" Source="{StaticResource FirmwareDownload}" />
-                            <Label Content="Firmware" Height="15" FontSize="8" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
                     <Button Style="{StaticResource WebToolButton}" Click="BtnLogs_Click" ToolTip="Open Bridge Log Monitor">
                         <StackPanel>
                             <Image Width="30" Height="30" Source="{StaticResource Monitor}" />
                             <Label Content="Logs" Height="15" FontSize="8" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource WebToolButton}" Click="BtnUsbFlash_Click" ToolTip="Update the bridge firmware (flash over USB)">
+                        <StackPanel>
+                            <Image Width="30" Height="30" Source="{StaticResource FirmwareDownload}" />
+                            <Label Content="Firmware" Height="15" FontSize="8" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
                 </UniformGrid>

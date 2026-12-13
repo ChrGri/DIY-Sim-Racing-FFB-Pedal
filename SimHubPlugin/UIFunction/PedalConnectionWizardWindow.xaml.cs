@@ -133,7 +133,6 @@ namespace DiyFfbPedal.UIFunction
         }
 
         private void CmbComPort_DropDownOpened(object sender, EventArgs e) => RefreshComPorts();
-        private void BtnRefreshPorts_Click(object sender, RoutedEventArgs e) => RefreshComPorts();
 
         private void BtnUsbFlash_Click(object sender, RoutedEventArgs e)
         {

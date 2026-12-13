@@ -97,16 +97,12 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <ComboBox x:Name="CmbComPort" Grid.Column="0" DisplayMemberPath="Display" SelectedValuePath="Value"
                                   FontSize="10" Height="24" MinHeight="24" Padding="4,2"
                                   DropDownOpened="CmbComPort_DropDownOpened" SelectionChanged="CmbComPort_SelectionChanged"
-                                  ToolTip="COM port of this pedal (USB)"/>
-                        <Button x:Name="BtnRefreshCom" Grid.Column="1" Style="{StaticResource ModernPillButton}"
-                                Content="↻" Width="24" Height="24" Margin="4,0,0,0" Padding="0"
-                                Click="BtnRefreshCom_Click" ToolTip="Refresh COM Ports"/>
-                        <Button x:Name="BtnConnect" Grid.Column="2" Style="{StaticResource ConnectAccentPillButton}"
+                                  ToolTip="COM port of this pedal (USB) (list refreshes when opened)"/>
+                        <Button x:Name="BtnConnect" Grid.Column="1" Style="{StaticResource ConnectAccentPillButton}"
                                 Content="Connect" Width="68" Height="24" Margin="4,0,0,0" Padding="4,0"
                                 Click="BtnConnect_Click"/>
                     </Grid>

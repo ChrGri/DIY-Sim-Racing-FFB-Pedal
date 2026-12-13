@@ -180,7 +180,6 @@ namespace DiyFfbPedal.UIFunction
         }
 
         private void CmbComPort_DropDownOpened(object sender, EventArgs e) => RefreshComPortList(true);
-        private void BtnRefreshCom_Click(object sender, RoutedEventArgs e) => RefreshComPortList(true);
 
         private void CmbComPort_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {

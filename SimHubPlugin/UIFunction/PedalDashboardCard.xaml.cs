@@ -305,10 +305,6 @@ namespace DiyFfbPedal.UIFunction
             RefreshComPortList(forceRefresh: true);
         }
 
-        private void BtnRefreshCom_Click(object sender, RoutedEventArgs e)
-        {
-            RefreshComPortList(forceRefresh: true);
-        }
 
         private void CmbComPort_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {

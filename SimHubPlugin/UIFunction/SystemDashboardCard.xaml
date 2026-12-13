@@ -115,7 +115,7 @@
                 <Grid Grid.Row="0" Margin="0,0,0,4">
                     <TextBlock Text="System Tools" FontSize="11" FontWeight="SemiBold" Foreground="#94A3B8" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
                 </Grid>
-                <UniformGrid Grid.Row="1" Columns="3" Rows="2" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <WrapPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
                     <Button Style="{StaticResource WebToolButton}" Click="BtnLivePlot_Click" ToolTip="Open Live Telemetry Plotter">
                         <StackPanel>
                             <Image Width="30" Height="30" Source="{StaticResource Chart}" />
@@ -146,7 +146,7 @@
                             <Label Content="Open WebUI" Height="15" FontSize="8" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
-                </UniformGrid>
+                </WrapPanel>
             </Grid>
         </Grid>
     </Border>

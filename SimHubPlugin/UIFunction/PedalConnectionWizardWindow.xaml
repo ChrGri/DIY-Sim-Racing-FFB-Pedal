@@ -67,8 +67,6 @@
                         </Grid.ColumnDefinitions>
                         <ComboBox x:Name="CmbComPort" Grid.Column="0" DisplayMemberPath="Key" SelectedValuePath="Value"
                                   Height="28" FontSize="12" Padding="6,3" DropDownOpened="CmbComPort_DropDownOpened"/>
-                        <Button Grid.Column="1" Style="{StaticResource ToolActionPillButton}" Content="↻ Refresh"
-                                Height="28" Padding="10,0" Margin="8,0,0,0" Click="BtnRefreshPorts_Click"/>
                     </Grid>
                     <CheckBox x:Name="ChkAutoConnect" Content="Auto-connect this pedal on startup" IsChecked="True"
                               Foreground="#E2E8F0" FontSize="11.5"/>

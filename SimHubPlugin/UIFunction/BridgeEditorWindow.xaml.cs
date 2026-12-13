@@ -3,6 +3,9 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+using System.Collections.Generic;
 
 namespace DiyFfbPedal.UIFunction
 {
@@ -25,6 +28,259 @@ namespace DiyFfbPedal.UIFunction
             _owner = owner;
             UIStyles.LayoutMetrics.SetMetrics(this, _layoutMetrics);
             InitializeComponent();
+
+            BuildGuideStepList();
+            _guideTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            _guideTimer.Tick += (s, e) => { if (IsVisible) RefreshGuideChecklist(); };
+            IsVisibleChanged += (s, e) =>
+            {
+                if (IsVisible) { ShowGuideStep(_guideStep); _guideTimer.Start(); }
+                else _guideTimer.Stop();
+            };
+            ShowGuideStep(0);
+        }
+
+        // ---------------------------------------------------------------------------------
+        // Guided pairing
+        // ---------------------------------------------------------------------------------
+        private static readonly string[] GuideStepTitles =
+        {
+            "Connect via USB",
+            "Clear MAC list",
+            "Detect devices",
+            "Choose Wi-Fi channel",
+            "Sync to all devices"
+        };
+
+        private static readonly string[] PedalNames = { "Clutch", "Brake", "Throttle" };
+        private static readonly Brush StepActiveBg = Frozen(Color.FromRgb(38, 50, 66));
+        private static readonly Brush StepIdleBg = Frozen(Color.FromRgb(30, 30, 30));
+        private static readonly Brush StepActiveBorder = Frozen(Color.FromRgb(56, 189, 248));
+        private static readonly Brush StepIdleBorder = Frozen(Color.FromRgb(45, 53, 69));
+        private static readonly Brush OkBrush = Frozen(Color.FromRgb(74, 222, 128));
+        private static readonly Brush MissingBrush = Frozen(Color.FromRgb(148, 163, 184));
+
+        private readonly DispatcherTimer _guideTimer;
+        private readonly bool[] _guideStepDone = new bool[5];
+        private readonly List<Button> _guideStepButtons = new List<Button>();
+        private int _guideStep;
+        private bool _guideShowAll;
+
+        private static Brush Frozen(Color c)
+        {
+            var b = new SolidColorBrush(c);
+            b.Freeze();
+            return b;
+        }
+
+        private void BuildGuideStepList()
+        {
+            GuideStepList.Children.Clear();
+            _guideStepButtons.Clear();
+            for (int i = 0; i < GuideStepTitles.Length; i++)
+            {
+                int idx = i;
+                var btn = new Button
+                {
+                    Height = 28,
+                    Margin = new Thickness(0, 0, 0, 3),
+                    HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                    Padding = new Thickness(8, 0, 8, 0),
+                    BorderThickness = new Thickness(1),
+                    Foreground = Brushes.White,
+                    Cursor = Cursors.Hand,
+                    FocusVisualStyle = null
+                };
+                btn.Template = BuildStepButtonTemplate();
+                btn.Click += (s, e) => ShowGuideStep(idx);
+                _guideStepButtons.Add(btn);
+                GuideStepList.Children.Add(btn);
+            }
+        }
+
+        private static ControlTemplate BuildStepButtonTemplate()
+        {
+            var border = new FrameworkElementFactory(typeof(Border));
+            border.SetValue(Border.CornerRadiusProperty, new CornerRadius(4));
+            border.SetBinding(Border.BackgroundProperty, new System.Windows.Data.Binding("Background") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
+            border.SetBinding(Border.BorderBrushProperty, new System.Windows.Data.Binding("BorderBrush") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
+            border.SetBinding(Border.BorderThicknessProperty, new System.Windows.Data.Binding("BorderThickness") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
+            border.SetBinding(Border.PaddingProperty, new System.Windows.Data.Binding("Padding") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
+            var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
+            presenter.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+            presenter.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Stretch);
+            border.AppendChild(presenter);
+            return new ControlTemplate(typeof(Button)) { VisualTree = border };
+        }
+
+        private System.Windows.UIElement BuildStepButtonContent(int i)
+        {
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(18) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var num = new TextBlock { Text = (i + 1).ToString(), FontSize = 12, Foreground = MissingBrush, FontFamily = new FontFamily("Segoe UI, Arial") };
+            var title = new TextBlock { Text = GuideStepTitles[i], FontSize = 12, FontFamily = new FontFamily("Segoe UI, Arial"), TextTrimming = TextTrimming.CharacterEllipsis };
+            var check = new TextBlock { Text = _guideStepDone[i] ? "✔" : "", FontSize = 12, Foreground = OkBrush, FontWeight = FontWeights.Bold };
+            Grid.SetColumn(title, 1);
+            Grid.SetColumn(check, 2);
+            grid.Children.Add(num);
+            grid.Children.Add(title);
+            grid.Children.Add(check);
+            return grid;
+        }
+
+        private void UpdateGuideStepList()
+        {
+            for (int i = 0; i < _guideStepButtons.Count; i++)
+            {
+                Button b = _guideStepButtons[i];
+                b.Content = BuildStepButtonContent(i);
+                b.Background = i == _guideStep ? StepActiveBg : StepIdleBg;
+                b.BorderBrush = i == _guideStep ? StepActiveBorder : StepIdleBorder;
+            }
+        }
+
+        private void ShowGuideStep(int step)
+        {
+            _guideStep = Math.Max(0, Math.Min(GuideStepTitles.Length - 1, step));
+            GuideStepLabel.Text = string.Format("STEP {0} OF {1}", _guideStep + 1, GuideStepTitles.Length);
+
+            switch (_guideStep)
+            {
+                case 0:
+                    GuideTitle.Text = "Connect the bridge and the pedals via USB";
+                    GuideText.Text = "Plug the bridge and every pedal you want to pair into this PC with a USB cable. " +
+                                     "Connect each pedal on HOME (select its COM port, then Connect). " +
+                                     "The pairing is written over USB, so all devices must be connected during the next steps.";
+                    GuideAction.Visibility = Visibility.Collapsed;
+                    break;
+                case 1:
+                    GuideTitle.Text = "Clear the old pairing";
+                    GuideText.Text = "Erases the stored MAC address table in the bridge and in all connected pedals, " +
+                                     "so no old or wrong pedal stays paired. You can skip this on a brand-new setup.";
+                    GuideAction.Content = "Clear MAC list";
+                    GuideAction.Visibility = Visibility.Visible;
+                    break;
+                case 2:
+                    GuideTitle.Text = "Detect the devices";
+                    GuideText.Text = "Reads the MAC address of the bridge and of every connected pedal. " +
+                                     "Afterwards each role in the table below should show a MAC address.";
+                    GuideAction.Content = "Auto-detect";
+                    GuideAction.Visibility = Visibility.Visible;
+                    break;
+                case 3:
+                    GuideTitle.Text = "Choose a quiet Wi-Fi channel";
+                    GuideText.Text = "Scan the 2.4 GHz spectrum, then pick a channel with little traffic: click its bar " +
+                                     "or select it in 'Wi-Fi Ch' at the top of the table. 'Rec' shows the recommended channel.";
+                    GuideAction.Content = "Scan spectrum";
+                    GuideAction.Visibility = Visibility.Visible;
+                    break;
+                default:
+                    GuideTitle.Text = "Write the pairing to all devices";
+                    GuideText.Text = "Writes the MAC table and the Wi-Fi channel into the bridge and all connected pedals. " +
+                                     "Then restart the pedals: the 'Wireless' column should show a signal (dBm). " +
+                                     "Once that works, the pedal USB cables can be unplugged.";
+                    GuideAction.Content = "Sync to all devices";
+                    GuideAction.Visibility = Visibility.Visible;
+                    break;
+            }
+
+            GuideActionDone.Visibility = (_guideStepDone[_guideStep] && GuideAction.Visibility == Visibility.Visible)
+                ? Visibility.Visible : Visibility.Collapsed;
+            GuideBack.IsEnabled = _guideStep > 0;
+            GuideNext.Content = _guideStep == GuideStepTitles.Length - 1 ? "Finish" : "Next →";
+
+            ApplyGuideSectionVisibility();
+            RefreshGuideChecklist();
+            UpdateGuideStepList();
+        }
+
+        /// <summary>Only the sections needed for the current step are shown, unless "Show all sections" is on.</summary>
+        private void ApplyGuideSectionVisibility()
+        {
+            bool all = _guideShowAll;
+            SystemWireless_Tab.Visibility = Visibility.Visible;
+            SpectrumCard.Visibility = (all || _guideStep == 3) ? Visibility.Visible : Visibility.Collapsed;
+            TelemetryCard.Visibility = (all || _guideStep == 4) ? Visibility.Visible : Visibility.Collapsed;
+            RunShowAll.Text = all ? "Show only this step" : "Show all sections";
+        }
+
+        /// <summary>Live USB checklist (step 1) so the user sees which devices are ready.</summary>
+        private void RefreshGuideChecklist()
+        {
+            GuideChecklist.Children.Clear();
+            if (_guideStep != 0) return;
+            DIY_FFB_Pedal plugin = _owner?.Plugin;
+            if (plugin == null) return;
+
+            bool bridgeUsb = (plugin.BridgeHidService != null && plugin.BridgeHidService.IsConnected) ||
+                             (plugin.ESPsync_serialPort != null && plugin.ESPsync_serialPort.IsOpen);
+            AddChecklistRow(bridgeUsb, bridgeUsb ? "Bridge connected" : "Bridge not connected");
+
+            bool[] registered = plugin.Settings?.PedalRegistered;
+            foreach (int i in new[] { 1, 2, 0 })
+            {
+                bool isRegistered = registered != null && registered.Length > i && registered[i];
+                bool open = plugin._serialPort != null && plugin._serialPort.Length > i &&
+                            plugin._serialPort[i] != null && plugin._serialPort[i].IsOpen;
+                if (!isRegistered && !open) continue;
+                AddChecklistRow(open, open
+                    ? PedalNames[i] + " connected (" + plugin._serialPort[i].PortName + ")"
+                    : PedalNames[i] + " not connected via USB");
+            }
+        }
+
+        private void AddChecklistRow(bool ok, string text)
+        {
+            GuideChecklist.Children.Add(new TextBlock
+            {
+                Text = (ok ? "✔  " : "○  ") + text,
+                Foreground = ok ? OkBrush : MissingBrush,
+                FontSize = 11.5,
+                FontFamily = new FontFamily("Segoe UI, Arial"),
+                Margin = new Thickness(0, 1, 0, 1)
+            });
+        }
+
+        private void GuideAction_Click(object sender, RoutedEventArgs e)
+        {
+            Button target = null;
+            switch (_guideStep)
+            {
+                case 1: target = SystemWireless_Tab.btn_clear_mac_usb; break;
+                case 2: target = SystemWireless_Tab.btn_autodetect_usb; break;
+                case 3: target = btn_scan_wifi_channels; break;
+                case 4: target = SystemWireless_Tab.btn_write_all_usb; break;
+            }
+            if (target == null || !target.IsEnabled) return;
+            target.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, target));
+            _guideStepDone[_guideStep] = true;
+            GuideActionDone.Visibility = Visibility.Visible;
+            UpdateGuideStepList();
+        }
+
+        private void GuideBack_Click(object sender, RoutedEventArgs e) => ShowGuideStep(_guideStep - 1);
+
+        private void GuideNext_Click(object sender, RoutedEventArgs e)
+        {
+            if (_guideStep == 0)
+            {
+                _guideStepDone[0] = true;
+            }
+            if (_guideStep >= GuideStepTitles.Length - 1)
+            {
+                Hide();
+                ShowGuideStep(0);
+                return;
+            }
+            ShowGuideStep(_guideStep + 1);
+        }
+
+        private void GuideShowAll_Click(object sender, RoutedEventArgs e)
+        {
+            _guideShowAll = !_guideShowAll;
+            ApplyGuideSectionVisibility();
         }
 
         private void EditorBody_SizeChanged(object sender, SizeChangedEventArgs e)
