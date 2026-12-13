@@ -322,7 +322,6 @@ namespace DiyFfbPedal
 
         public void SendBridgeAction(DAP_bridge_state_st tmp)
         {
-            int length;
             tmp.payLoadHeader_.version = (byte)Constants.pedalConfigPayload_version;
             tmp.payLoadHeader_.payloadType = (byte)Constants.bridgeStatePayloadType;
             tmp.payLoadHeader_.PedalTag = (byte)99;
@@ -376,7 +375,6 @@ namespace DiyFfbPedal
 
         public void SendOTAActionPedal(DAP_action_ota_st tmp, byte deviceID)
         {
-            int length;
             tmp.payloadHeader_.PedalTag = deviceID;
             // the pedal's ESP-NOW receiver drops OTA packets whose header version mismatches
             tmp.payloadHeader_.version = (byte)Constants.pedalConfigPayload_version;
@@ -429,7 +427,6 @@ namespace DiyFfbPedal
         }
         public void SendOTAActionBridge(DAP_action_ota_st tmp)
         {
-            int length;
             tmp.payloadHeader_.version = (byte)Constants.pedalConfigPayload_version;
             byte[] newBuffer_2;
             unsafe

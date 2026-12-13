@@ -333,8 +333,6 @@ namespace DiyFfbPedal
             byte Road_impact_value = 0;
             double CV1_value = 0;
             double CV2_value = 0;
-            double CV3_value = 0;
-            double CV4_value = 0;
             double MSFS_RPM_Value_Simhub = 0;
             double RUDDER_DEFLECTION_Simhub = 0;
             double RELATIVE_WIND_VELOCITY_BODY_Z_Simhub = 0;
