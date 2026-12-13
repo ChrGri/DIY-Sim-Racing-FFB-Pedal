@@ -65,9 +65,9 @@
     </UserControl.Resources>
     <Grid>
         <Border Style="{StaticResource Card}" Margin="0" Height="270" VerticalAlignment="Top" Padding="0,0,0,0">
-            <StackPanel HorizontalAlignment="Center">
+            <StackPanel HorizontalAlignment="Left">
                 <StackPanel>
-                    <StackPanel Orientation="Horizontal">
+                    <StackPanel Orientation="Horizontal" Margin="15,4,0,0">
                         <Label Content="{SLoc DIYFFBPedalPlugin_TextProfileShortcutTittle, 'Profile Shortcut'}"  FontFamily="Arial Black" FontSize="20" Height="25" Width="200" Padding="0,0,0,0" VerticalAlignment="Top" HorizontalAlignment="Left" RenderTransformOrigin="0,0" VerticalContentAlignment="Center" Margin="15,0,0,0"  />
                         <Label Content="{SLoc DIYFFBPedalPlugin_TextProfileShortcutWarning, '*Changes to the custom action name take effect after restarting SimHub.'}" Height="25" HorizontalAlignment="Right" Padding="0,0,0,0" VerticalContentAlignment="Center" FontFamily="Arial" FontSize="8" Width="300" Margin="15,0,0,0"/>
                     </StackPanel>

@@ -94,7 +94,7 @@ namespace DiyFfbPedal.UIFunction
                 {
                     try
                     {
-                        if(control. KF_filter_order!=null) control.KF_filter_order.SelectedIndex = newData.payloadPedalConfig_.kf_modelOrder;
+                        if(control. KF_filter_order!=null) control.KF_filter_order.SelectedIndex = newData.payloadPedalConfig_.kf_modelOrder > 3 ? 0 : newData.payloadPedalConfig_.kf_modelOrder; // 4 = removed IMM filter
                         if (control.Slider_KF != null) control.Slider_KF.SliderValue = newData.payloadPedalConfig_.kf_modelNoise;
                         if (control.Slider_KF_Joystick != null) control.Slider_KF_Joystick.SliderValue = newData.payloadPedalConfig_.kf_modelNoise_joystick;
                     }

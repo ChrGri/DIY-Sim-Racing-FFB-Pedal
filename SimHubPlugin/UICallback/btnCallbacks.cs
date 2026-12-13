@@ -132,7 +132,7 @@ namespace DiyFfbPedal
         }
         */
 
-        private async void btn_OnlineProfile_Click(object sender, RoutedEventArgs e)
+        internal async void btn_OnlineProfile_Click(object sender, RoutedEventArgs e)
         {
             System.Windows.MessageBox.Show("Please make sure you already set the correct Pedal kinematics and Pedal start position(min pos)", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
             OnlineProfile sideWindow = new OnlineProfile();
@@ -344,68 +344,49 @@ namespace DiyFfbPedal
 
         }
 
-        unsafe public void ConnectToPedal_click(object sender, RoutedEventArgs e)
+        public void ConnectPedalSerial(int pedal, string port)
         {
-
-            Plugin.Settings.connect_flag[indexOfSelectedPedal_u] = 1;
-            dap_config_st[indexOfSelectedPedal_u].payloadPedalConfig_.pedal_type = (byte)indexOfSelectedPedal_u;
-            if (ConnectToPedal.IsChecked == false)
+            if (pedal < 0 || pedal > 2) return;
+            if (!string.IsNullOrEmpty(port) && port != "NA")
             {
-                if (Plugin._serialPort[indexOfSelectedPedal_u].IsOpen == false)
+                Plugin.Settings.selectedComPortNames[pedal] = port;
+                Plugin._serialPort[pedal].PortName = port;
+            }
+            Plugin.Settings.connect_flag[pedal] = 1;
+            dap_config_st[pedal].payloadPedalConfig_.pedal_type = (byte)pedal;
+            if (!Plugin._serialPort[pedal].IsOpen)
+            {
+                openSerialAndAddReadCallback((uint)pedal);
+                if (Plugin._serialPort[pedal].IsOpen)
                 {
-                    try
-                    {
-                        openSerialAndAddReadCallback(indexOfSelectedPedal_u);
-                        //TextBox_debugOutput.Text = "Serialport open";
-                        ConnectToPedal.IsChecked = true;
-                        btn_pedal_connect.Content = "Disconnect";
-
-                        // register a callback that is triggered when serial data is received
-                        // see https://gist.github.com/mini-emmy/9617732
-                        //Plugin._serialPort[indexOfSelectedPedal_u].DataReceived += new SerialDataReceivedEventHandler(sp_DataReceived);
-
-                        System.Threading.Thread.Sleep(100);
-
-                        Plugin.Settings.connect_status[indexOfSelectedPedal_u] = 1;
-
-                    }
-                    catch (Exception ex)
-                    {
-                        TextBox2.Text = ex.Message;
-                        ConnectToPedal.IsChecked = false;
-                    }
-
+                    Plugin.Settings.connect_status[pedal] = 1;
                 }
-                else
-                {
-                    manualDisconnect_b = true;
-                    closeSerialAndStopReadCallback(indexOfSelectedPedal_u);
+            }
+            updateTheGuiFromConfig();
+        }
 
-                    //Plugin._serialPort[indexOfSelectedPedal_u].DataReceived -= sp_DataReceived;
+        public void DisconnectPedalSerial(int pedal)
+        {
+            if (pedal < 0 || pedal > 2) return;
+            manualDisconnect_b = true;
+            closeSerialAndStopReadCallback((uint)pedal);
+            Plugin.connectSerialPort[pedal] = false;
+            Plugin.Settings.connect_status[pedal] = 0;
+            Plugin.Settings.connect_flag[pedal] = 0;
+            updateTheGuiFromConfig();
+        }
 
-                    ConnectToPedal.IsChecked = false;
-                    TextBox2.Text = "Serialport already open, close it";
-                    Plugin.Settings.connect_status[indexOfSelectedPedal_u] = 0;
-                    Plugin.Settings.connect_flag[indexOfSelectedPedal_u] = 0;
-                    Plugin.connectSerialPort[indexOfSelectedPedal_u] = false;
-                    btn_pedal_connect.Content = "Connect";
-
-                    
-                }
+        public void TogglePedalSerialConnection(uint pedalIndex)
+        {
+            if (pedalIndex > 2 || Plugin == null) return;
+            if (Plugin._serialPort[pedalIndex].IsOpen)
+            {
+                DisconnectPedalSerial((int)pedalIndex);
             }
             else
             {
-                ConnectToPedal.IsChecked = false;
-                manualDisconnect_b = true;
-                closeSerialAndStopReadCallback(indexOfSelectedPedal_u);
-                TextBox2.Text = "Serialport close";
-                Plugin.connectSerialPort[indexOfSelectedPedal_u] = false;
-                Plugin.Settings.connect_status[indexOfSelectedPedal_u] = 0;
-                Plugin.Settings.connect_flag[indexOfSelectedPedal_u] = 0;
-                btn_pedal_connect.Content = "Connect";
-
+                ConnectPedalSerial((int)pedalIndex, Plugin._serialPort[pedalIndex]?.PortName);
             }
-            updateTheGuiFromConfig();
         }
 
         public void UpdateSerialPortList_click(object sender, RoutedEventArgs e)
@@ -608,6 +589,7 @@ namespace DiyFfbPedal
                         }
                     }
 
+                    if (Plugin?.HardwareGuard != null) dap_config_st[indexOfSelectedPedal_u] = Plugin.HardwareGuard.Protect((int)indexOfSelectedPedal_u, dap_config_st[indexOfSelectedPedal_u]);
                     updateTheGuiFromConfig();
                     //TextBox_debugOutput.Text = "Config new imported!";
                     TextBox2.Text = "Open " + openFileDialog.FileName;
@@ -791,7 +773,44 @@ namespace DiyFfbPedal
             updateTheGuiFromConfig();
         }
 
-        private void btn_connect_espnow_port_Click(object sender, RoutedEventArgs e)
+        public void DisconnectBridgeSerial()
+        {
+            if (Plugin.ESPsync_serialPort.IsOpen)
+            {
+                if (ESP_host_serial_timer != null)
+                {
+                    ESP_host_serial_timer.Stop();
+                    ESP_host_serial_timer.Dispose();
+                }
+                Plugin.ESPsync_serialPort.DiscardInBuffer();
+                Plugin.ESPsync_serialPort.DiscardOutBuffer();
+                Plugin.ESPsync_serialPort.Close();
+                btn_connect_espnow_port.Content = "Connect";
+                SystemSounds.Beep.Play();
+                Plugin.Settings.IsBridgeAutoConnect = false;
+                if (Plugin._calculations.bridgeConnectionStatus != BridgeConnectStateEnum.BRIDGE_DISCONNECT)
+                {
+                    updateTheGuiFromConfig();
+                    Plugin._calculations.bridgeConnectionStatus = BridgeConnectStateEnum.BRIDGE_DISCONNECT;
+                }
+            }
+        }
+
+        public void ConnectBridgeSerial(string port)
+        {
+            if (Plugin.ESPsync_serialPort.IsOpen)
+            {
+                DisconnectBridgeSerial();
+            }
+            if (!string.IsNullOrEmpty(port) && port != "NA")
+            {
+                Plugin.Settings.ESPNow_port = port;
+                Plugin.ESPsync_serialPort.PortName = port;
+            }
+            btn_connect_espnow_port_Click(this, new RoutedEventArgs());
+        }
+
+        internal void btn_connect_espnow_port_Click(object sender, RoutedEventArgs e)
         {
             
             /*if (Plugin.Sync_esp_connection_flag)
@@ -1028,7 +1047,7 @@ namespace DiyFfbPedal
             Plugin.SendBridgeAction(tmp_2);
 
         }
-        private void btn_rudder_brake_Click(object sender, System.Windows.RoutedEventArgs e)
+        internal void btn_rudder_brake_Click(object sender, System.Windows.RoutedEventArgs e)
         {
             try
             {
@@ -1040,7 +1059,7 @@ namespace DiyFfbPedal
             catch { }
         }
 
-        private void RudderMode_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+        internal void RudderMode_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
         {
             try
             {
@@ -1115,7 +1134,7 @@ namespace DiyFfbPedal
         }
 
 
-        unsafe private void btn_rudder_initialize_Click(object sender, RoutedEventArgs e)
+        unsafe internal void btn_rudder_initialize_Click(object sender, RoutedEventArgs e)
         {
             
             RudderActions();
@@ -1128,7 +1147,7 @@ namespace DiyFfbPedal
             if (Plugin.ESPsync_serialPort.IsOpen || Plugin.BridgeHidService.IsConnected)
             {
 
-                if (Pedal_connect_status == (byte)PedalAvailability.ThreePedalConnect)
+                if (Pedal_connect_status == (byte)PedalAvailability.ThreePedalConnect || Pedal_connect_status == (byte)PedalAvailability.TwoPedalConnectClutchThrottle)
                 {
                     Plugin.Rudder_Pedal_idx[0] = 0;
                     Plugin.Rudder_Pedal_idx[1] = 2;
@@ -1138,7 +1157,7 @@ namespace DiyFfbPedal
                     Plugin.Rudder_Pedal_idx[0] = 1;
                     Plugin.Rudder_Pedal_idx[1] = 2;
                 }
-                if (Pedal_connect_status == (byte)PedalAvailability.TwoPedalConnectBrakeThrottle || Pedal_connect_status == (byte)PedalAvailability.ThreePedalConnect)
+                if (IsRudderPedalPairAvailable)
                 {
                     if (Plugin.Rudder_status)
                     {
@@ -1495,12 +1514,12 @@ namespace DiyFfbPedal
             Sendconfig(indexOfSelectedPedal_u);
         }
 
-        private void btn_serial_clear_bridge_Click(object sender, RoutedEventArgs e)
+        internal void btn_serial_clear_bridge_Click(object sender, RoutedEventArgs e)
         {
             TextBox_serialMonitor_bridge.Clear();
         }
 
-        unsafe private void btn_Bridge_print_debug_Click(object sender, RoutedEventArgs e)
+        unsafe internal void btn_Bridge_print_debug_Click(object sender, RoutedEventArgs e)
         {
             DAP_bridge_state_st tmp_2 = default;
             tmp_2.payloadBridgeState_.Bridge_action = (byte)bridgeAction.BRIDGE_ACTION_DEBUG; //print out debug message
@@ -1613,7 +1632,7 @@ namespace DiyFfbPedal
             Plugin.SendPedalAction(tmp, (byte)indexOfSelectedPedal_u);
         }
 
-        private async void btn_Plugin_OTA_Click(object sender, RoutedEventArgs e)
+        internal async void btn_Plugin_OTA_Click(object sender, RoutedEventArgs e)
         {
             UpdateSettingWindow sideWindow = new UpdateSettingWindow(Plugin.Settings, Plugin._calculations);
             double screenWidth = SystemParameters.PrimaryScreenWidth;
@@ -1726,21 +1745,21 @@ namespace DiyFfbPedal
         {
             NavigateToSystemWirelessTab();
         }
-        private void Btn_OpenLanguageDownload_Click(object sender, RoutedEventArgs e)
+        internal void Btn_OpenLanguageDownload_Click(object sender, RoutedEventArgs e)
         {
             var languageWindow = new DiyFfbPedal.UIElement.LanguageDownloadWindow();
             
             languageWindow.ShowDialog();
         }
 
-        private void btn_USB_Flash_Click(object sender, RoutedEventArgs e)
+        internal void btn_USB_Flash_Click(object sender, RoutedEventArgs e)
         {
             // Open the new flasher window and pass the plugin reference to handle serial port locks
             var flasherWindow = new DiyFfbPedal.UIFunction.FirmwareFlasherWindow(Plugin);
             flasherWindow.ShowDialog();
         }
 
-        private void btn_PluginUpdate_Click(object sender, RoutedEventArgs e)
+        internal void btn_PluginUpdate_Click(object sender, RoutedEventArgs e)
         {
             var updaterWindow = new DiyFfbPedal.UIFunction.PluginUpdaterWindow(Plugin);
             updaterWindow.ShowDialog();

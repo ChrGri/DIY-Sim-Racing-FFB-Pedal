@@ -186,7 +186,7 @@ namespace DiyFfbPedal.UIFunction
 
         private void CanvasDraw()
         {
-            text_point_pos.Visibility = Visibility.Hidden;
+            RefreshPointTip();
             double control_rect_value_max = 100;
             double dyy = mainCanvas.Height / control_rect_value_max;
             //Canvas.SetTop(rect0, mainCanvas.Height - dyy * dap_config_st.payloadPedalConfig_.relativeForce_p000 - rect0.Height / 2);
@@ -591,7 +591,7 @@ namespace DiyFfbPedal.UIFunction
             //AddRectAt(40 - 0.5 * RectSize, mainCanvas.Height - 0 * 40 - 0.5 * RectSize);
             for (int i = 0; i < minControlQuantity; i++)
             {
-                AddRectAt(i * 80-0.5*RectSize, mainCanvas.Height-i*40-0.5*RectSize);
+                AddRectAt(i * (mainCanvas.Width / (minControlQuantity - 1)) - 0.5 * RectSize, mainCanvas.Height - i * (mainCanvas.Height / (minControlQuantity - 1)) - 0.5 * RectSize);
             }
             //AddRectAt(360 - 0.5 * RectSize, mainCanvas.Height - 5 * 40 - 0.5 * RectSize);
             UpdateRectState();
@@ -621,6 +621,8 @@ namespace DiyFfbPedal.UIFunction
             rect.MouseLeftButtonDown += Rect_MouseLeftButtonDown;
             rect.MouseLeftButtonUp += Rect_MouseLeftButtonUp;
             rect.MouseMove += Rect_MouseMove;
+            rect.MouseEnter += Rect_MouseEnter;
+            rect.MouseLeave += Rect_MouseLeave;
 
             mainCanvas.Children.Add(rect);
             
@@ -716,10 +718,7 @@ namespace DiyFfbPedal.UIFunction
                     rect.Effect = dropShadowEffect;
 
                 }
-                text_point_pos.Visibility = Visibility.Visible;
-                text_point_pos.Text = "#" + rect.Tag.ToString();
-                text_point_pos.Text += "\nOrig:" + joystickValueOrig[(int)rect.Tag] + "%";
-                text_point_pos.Text += "\nMapping: " + joystickValueMapping[(int)rect.Tag] + "%";
+                ShowPointTip(rect);
                 GetMaxMinpos();
 
             }
@@ -797,10 +796,7 @@ namespace DiyFfbPedal.UIFunction
                 UpdateRectState();
                 GetMaxMinpos();
                 Update_BrakeForceCurve();
-                text_point_pos.Visibility = Visibility.Visible;
-                text_point_pos.Text = "#"+draggingRect.Tag.ToString();
-                text_point_pos.Text += "\nOrig:" + joystickValueOrig[myTag] + "%";
-                text_point_pos.Text += "\nMapping: " + joystickValueMapping[myTag] + "%";
+                ShowPointTip(draggingRect);
                 //writeForceAndTravelToConfig();
             }
         }
@@ -823,7 +819,35 @@ namespace DiyFfbPedal.UIFunction
                 
                 writeForceAndTravelToConfig();
             }
-            text_point_pos.Visibility = Visibility.Hidden;
+            Rectangle hovered = sender as Rectangle;
+            if (hovered != null && hovered.IsMouseOver) ShowPointTip(hovered);
+            else pointTip.Visibility = Visibility.Hidden;
+        }
+
+        /// <summary>After a redraw: keep the datatip on the dragged or hovered point, hide it otherwise.</summary>
+        private void RefreshPointTip()
+        {
+            Rectangle target = draggingRect ?? mainCanvas.Children.OfType<Rectangle>().FirstOrDefault(r => r.Tag is int && r.IsMouseOver);
+            if (target != null) ShowPointTip(target);
+            else pointTip.Visibility = Visibility.Hidden;
+        }
+
+        private void Rect_MouseEnter(object sender, MouseEventArgs e)
+        {
+            if (draggingRect == null) ShowPointTip(sender as Rectangle);
+        }
+
+        private void Rect_MouseLeave(object sender, MouseEventArgs e)
+        {
+            if (draggingRect == null) pointTip.Visibility = Visibility.Hidden;
+        }
+
+        /// <summary>Datatip next to a control point: pedal input and game output in %.</summary>
+        private void ShowPointTip(Rectangle rect)
+        {
+            if (rect == null || !(rect.Tag is int i) || i < 0 || i >= joystickValueOrig.Length || i >= joystickValueMapping.Length) return;
+            text_point_pos.Text = string.Format("Pedal input   {0} %\nGame output  {1} %", joystickValueOrig[i], joystickValueMapping[i]);
+            CurvePointTip.Place(pointTip, mainCanvas, rect, RectSize);
         }
         private void readForceAndTravelFromConfig()
         {
@@ -988,6 +1012,25 @@ namespace DiyFfbPedal.UIFunction
             
             textState.Text = Math.Round(update_y[(int)xPosition])+"%";
             //textDebug.Text = "input:" + pedalJoystickPosition_u16 + " xPosition:"+xPosition;
+        }
+    }
+
+    /// <summary>Places the datatip border next to a curve control point, flipped to stay inside the canvas.</summary>
+    internal static class CurvePointTip
+    {
+        public static void Place(Border tip, Canvas canvas, Rectangle rect, double rectSize)
+        {
+            tip.Visibility = Visibility.Visible;
+            tip.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+            double w = tip.DesiredSize.Width, h = tip.DesiredSize.Height;
+            double left = Canvas.GetLeft(rect), top = Canvas.GetTop(rect);
+            double x = left + rectSize + 6;
+            double y = top - h - 4;
+            if (x + w > canvas.Width) x = left - w - 6;
+            if (y < 0) y = top + rectSize + 4;
+            if (y + h > canvas.Height) y = canvas.Height - h;
+            Canvas.SetLeft(tip, Math.Max(0, x));
+            Canvas.SetTop(tip, Math.Max(0, y));
         }
     }
 }

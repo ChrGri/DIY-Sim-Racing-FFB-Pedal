@@ -305,22 +305,11 @@ namespace DiyFfbPedal
 
                                         double control_rect_value_max = 65535;
 
-                                        if (Plugin.Settings.advanced_b)
-                                        {
-                                            int round_x = (int)(100 * pedalState_read_st.payloadPedalBasicState_.pedalPosition_u16 / control_rect_value_max) - 1;
-                                            int x_showed = round_x + 1;
+                                        int round_x = (int)(100 * pedalState_read_st.payloadPedalBasicState_.pedalPosition_u16 / control_rect_value_max) - 1;
+                                        int x_showed = round_x + 1;
 
-                                            current_pedal_travel_state = x_showed;
-                                            Plugin.pedal_state_in_ratio = (byte)current_pedal_travel_state;
-                                        }
-                                        else
-                                        {
-                                            int round_x = (int)(100 * pedalState_read_st.payloadPedalBasicState_.pedalPosition_u16 / control_rect_value_max) - 1;
-                                            int x_showed = round_x + 1;
-                                            round_x = Math.Max(0, Math.Min(round_x, 99));
-                                            current_pedal_travel_state = x_showed;
-                                            Plugin.pedal_state_in_ratio = (byte)current_pedal_travel_state;
-                                        }
+                                        current_pedal_travel_state = x_showed;
+                                        Plugin.pedal_state_in_ratio = (byte)current_pedal_travel_state;
                                         if (dap_config_st[indexOfSelectedPedal_u].payloadPedalConfig_.travelAsJoystickOutput_u8 == 1)
                                         {
                                             PedalJoystick_Tab.JoystickStateUpdate(pedalState_read_st.payloadPedalBasicState_.pedalPosition_u16);
@@ -832,10 +821,7 @@ namespace DiyFfbPedal
 
                             double avgTime = timeCollector[3] / timeCntr[3];
                             /*
-                            if (Plugin.Settings.advanced_b)
-                            {
-                                TextBox_debugOutput.Text = "Serial callback time in ms: " + avgTime.ToString();
-                            }
+                            TextBox_debugOutput.Text = "Serial callback time in ms: " + avgTime.ToString();
                             */
                             timeCntr[3] = 0;
                             timeCollector[3] = 0;

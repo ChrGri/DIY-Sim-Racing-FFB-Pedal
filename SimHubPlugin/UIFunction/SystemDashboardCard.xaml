@@ -1,0 +1,153 @@
+<UserControl x:Class="DiyFfbPedal.UIFunction.SystemDashboardCard"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:styles="clr-namespace:SimHub.Plugins.Styles;assembly=SimHub.Plugins"
+             mc:Ignorable="d"
+             d:DesignWidth="895" d:DesignHeight="176">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/DiyFfbPedal;component/UIStyles/DefaultStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Border Style="{StaticResource WebCard}" Margin="4,2" Padding="10,6">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.25*"/>
+                <ColumnDefinition Width="1.45*"/>
+                <ColumnDefinition Width="0.85*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- SECTION 1: System & Profile List -->
+            <Border Grid.Column="0" BorderBrush="#2D3545" BorderThickness="0,0,1,0" Padding="0,0,10,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,4">
+                        <TextBlock Text="System" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="15" Foreground="#38BDF8" VerticalAlignment="Center"/>
+                        <Border Style="{StaticResource WebBadge}" Margin="8,0,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Profile: " FontSize="10" Foreground="#94A3B8"/>
+                                <TextBlock x:Name="ActiveProfile" Text="None" FontSize="10" FontWeight="Bold" Foreground="#F8FAFC" MaxWidth="150" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <TextBlock Grid.Row="1" Text="Profile" FontSize="10.5" FontWeight="SemiBold" Foreground="#94A3B8" FontFamily="Segoe UI, Arial" Margin="0,4,0,3"
+                               ToolTip="A profile stores one config per pedal plus the game effect settings.&#x0a;Selecting a profile applies it to all pedals."/>
+
+                    <Grid Grid.Row="2" VerticalAlignment="Top">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <ComboBox x:Name="CmbProfiles" Grid.Column="0"
+                                  DisplayMemberPath="ListNameOrig" SelectedValuePath="FullPath"
+                                  FontSize="11" Height="24" MinHeight="24" Padding="4,2"
+                                  DropDownOpened="CmbProfiles_DropDownOpened"
+                                  SelectionChanged="CmbProfiles_SelectionChanged"
+                                  ToolTip="Select a profile to apply it to all pedals"/>
+                        <Button Grid.Column="1" Style="{StaticResource ToolActionPillButton}"
+                                Content="Manage…" Height="24" Margin="6,0,0,0" Padding="8,0"
+                                Click="MenuItem_Editor_Click" ToolTip="Create, rename and edit profiles"/>
+                    </Grid>
+
+                    <TextBlock x:Name="ApplyFeedback" Grid.Row="3" Text="" FontSize="10" Foreground="#94A3B8" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" Visibility="Collapsed"/>
+                </Grid>
+            </Border>
+
+            <!-- SECTION 2: Plugin Version & System Settings -->
+            <Border Grid.Column="1" BorderBrush="#2D3545" BorderThickness="0,0,1,0" Padding="10,0,10,0">
+                <StackPanel VerticalAlignment="Center">
+                    <Grid Margin="0,0,0,4">
+                        <TextBlock Text="Plugin Version" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <TextBlock x:Name="TxtPluginVersion" Text="-" FontSize="10.5" FontWeight="SemiBold" Foreground="#E2E8F0" FontFamily="Segoe UI, Arial"
+                                       ToolTip="Right-click to open Plugin Rollback"
+                                       MouseRightButtonUp="TxtPluginVersion_MouseRightButtonUp"/>
+                            <TextBlock x:Name="TxtPluginNewVersion" Text="" FontSize="10.5" FontWeight="Bold" Foreground="#EF4444" Margin="6,0,0,0"
+                                       FontFamily="Segoe UI, Arial" Cursor="Hand" Visibility="Collapsed"
+                                       ToolTip="New version available — click to open Plugin Update"
+                                       MouseLeftButtonUp="TxtPluginNewVersion_MouseLeftButtonUp"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <Border BorderBrush="#2D3545" BorderThickness="0,1,0,0" Margin="0,4,0,6" Padding="0,6,0,0">
+                        <StackPanel>
+                            <TextBlock Text="System Settings" FontSize="11" FontWeight="SemiBold" Foreground="#94A3B8" FontFamily="Segoe UI, Arial" Margin="0,0,0,4"/>
+                            <Grid Margin="0,3">
+                                <TextBlock Text="Auto profile switch" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
+                                <styles:SHToggleButton x:Name="TglAutoProfileSwitch" HorizontalAlignment="Right" Width="34" Height="14"
+                                                       Checked="TglAutoProfileSwitch_Changed" Unchecked="TglAutoProfileSwitch_Changed"/>
+                            </Grid>
+                            <Grid Margin="0,3">
+                                <TextBlock Text="vJoy Output" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
+                                <styles:SHToggleButton x:Name="TglVjoyOutput" HorizontalAlignment="Right" Width="34" Height="14"
+                                                       ToolTip="Inject joystick data to vJoy"
+                                                       Checked="TglVjoyOutput_Changed" Unchecked="TglVjoyOutput_Changed"/>
+                            </Grid>
+                            <Grid x:Name="RowVjoyDevice" Margin="0,3" Visibility="Collapsed">
+                                <TextBlock Text="vJoy device" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial" Margin="12,0,0,0"
+                                           ToolTip="vJoy device number the pedal axes are written to (see 'Configure vJoy')"/>
+                                <ComboBox x:Name="CmbVjoyDevice" HorizontalAlignment="Right" Width="60" Height="20" MinHeight="20" FontSize="10" Padding="4,0"
+                                          SelectionChanged="CmbVjoyDevice_SelectionChanged"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- SECTION 3: System Tools -->
+            <Grid Grid.Column="2" Margin="10,0,0,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0" Margin="0,0,0,4">
+                    <TextBlock Text="System Tools" FontSize="11" FontWeight="SemiBold" Foreground="#94A3B8" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
+                </Grid>
+                <UniformGrid Grid.Row="1" Columns="3" Rows="2" VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <Button Style="{StaticResource WebToolButton}" Click="BtnLivePlot_Click" ToolTip="Open Live Telemetry Plotter">
+                        <StackPanel>
+                            <Image Width="30" Height="30" Source="{StaticResource Chart}" />
+                            <Label Content="Live Plot" Height="15" FontSize="8" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="BtnRudder" Style="{StaticResource WebToolButton}" Click="BtnRudder_Click" ToolTip="Open Rudder Settings (requires the bridge and the throttle plus brake or clutch connected wirelessly)">
+                        <StackPanel>
+                            <Image Width="30" Height="30" Source="{StaticResource plane}" />
+                            <Label Content="Rudder" Height="15" FontSize="8" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource WebToolButton}" Click="BtnPluginUpdate_Click" MouseRightButtonUp="BtnPluginRollback_Click" ToolTip="Left-click: update to latest. Right-click: open rollback window">
+                        <StackPanel>
+                            <Image Width="30" Height="30" Source="{StaticResource PluginUpdate}" />
+                            <Label Content="{SLoc DIYFFBPedalPlugin_TextBtnPluginUpdate, 'Plugin Update'}" Height="15" FontSize="8" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource WebToolButton}" Click="BtnLocalization_Click" ToolTip="Localization">
+                        <StackPanel>
+                            <Image Width="30" Height="30" Source="{StaticResource Localization}" />
+                            <Label Content="{SLoc DIYFFBPedalPlugin_TextBtnLocalization, 'Localization'}" Height="15" FontSize="8" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="BtnOpenWebUi" Style="{StaticResource WebToolButton}" Click="OpenWebUi_Click" ToolTip="Open WebUI / QR Code">
+                        <StackPanel>
+                            <Image Width="30" Height="30" Source="{StaticResource CommunityConfig}" />
+                            <Label Content="Open WebUI" Height="15" FontSize="8" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </UniformGrid>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

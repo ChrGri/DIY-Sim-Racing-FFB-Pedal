@@ -63,6 +63,11 @@ namespace DiyFfbPedal
         public string[] Pipeline_freq_scripts = new string[6] { "", "", "", "", "", "" }; // Hz, drives the phase variable
         public string ESPNow_port = "";
         public bool[] Pedal_ESPNow_Sync_flag = new bool[3] { false, false, false };
+        public bool[] PedalRegistered = new bool[3] { false, false, false };
+        public bool PedalRegistered_migrated = false;
+        public bool BridgeRegistered = false;
+        public bool[] ServoConfigured = new bool[3] { false, false, false }; // servo registers written + all ACKs received (Config Editor step 2)
+        public bool BridgeRegistered_migrated = false;
         public bool IsBridgeAutoConnect = false;
         public bool IsFanatecAndPicoSupport = false;
         public bool Serial_auto_clean = false; //clean serial monitor
@@ -75,7 +80,6 @@ namespace DiyFfbPedal
         public string[] AssignedPedalMac = new string[4] { "", "", "", "" };
         public int[] PedalDetectedChannel = new int[4] { 0, 0, 0, 0 };
         public bool Rudder_ACC_WindForce = false;
-        public bool advanced_b = false;
         public string SSID_string = "";
         public string PASS_string = "";
         public float rudderMaxForce = 10;
@@ -132,6 +136,21 @@ namespace DiyFfbPedal
         public byte[] rudderToeJoystickMapOrig = new byte[11] { 0, 20, 40, 60, 80, 100, 0, 0, 0, 0, 0 };
         public byte[] rudderToeJoystickMapMapped = new byte[11] { 0, 20, 40, 60, 80, 100, 0, 0, 0, 0, 0 };
         public byte rudderToeNumOfJoystickMapControl = 6;
+
+        // Guided pedal page: selected step (0 = Connect ... 6 = Effects)
+        public int pedal_step_selected = 0;
+        // Hardware values per pedal (load cell, spindle, directions, regen, kinematics, homing/safety).
+        // Kept when configs/profiles are applied, see HardwareGuardService.
+        public bool KeepHardwareOnConfigApply = true;
+        public PedalHardwareSnapshot[] PedalHardware = new PedalHardwareSnapshot[3] { new PedalHardwareSnapshot(), new PedalHardwareSnapshot(), new PedalHardwareSnapshot() };
+        // User confirmed the hardware values of a pedal; locks the hardware inputs against accidental edits
+        public bool[] HardwareLocked = new bool[3] { false, false, false };
+
+        // Embedded Web UI & HTTP/WebSocket API server
+        public bool WebServerEnabled = true;
+        public int WebServerPort = 8085;
+        public bool WebServerLocalhostOnly = false;
+        public string WebServerMdnsHost = "pedal.local";
 
     }
         

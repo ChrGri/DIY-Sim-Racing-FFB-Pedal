@@ -872,7 +872,6 @@ float IRAM_ATTR_FLAG MoveByAdmittanceStrategy(
   EndstopBehavior_t endstopBehavior_st, 
   AdmittanceDebugState_t* debugState_st = nullptr,
   AdmittanceStates_t *admittanceStates_pst = nullptr,
-  float holdProbability_01 = 0.0f,
   float cycleTime_s = 0.0f,
   float brakeResistorAvailable_01 = 0.0f,
   float busVoltage_V = 38.0f,
@@ -1164,21 +1163,6 @@ float IRAM_ATTR_FLAG MoveByAdmittanceStrategy(
       if (activeDamping_Ns_m < requiredBumpDamping_Ns_m) {
           activeDamping_Ns_m = requiredBumpDamping_Ns_m;
       }
-  }
-
-  // =========================================================
-  // STATISTICAL STICTION (HOLD probability from the IMM force filter)
-  // =========================================================
-  // While the force filter is confident the foot is holding still, extra damping near
-  // zero velocity keeps residual noise from moving the pedal. It fades out with speed,
-  // so presses are unaffected, and enters the Tustin integrator like all other damping.
-  if (holdProbability_01 > 0.0f) {
-    // EXPERIMENTAL, off by default: mixed results in simulation (more jitter after a press)
-    const float HOLD_DAMPING_RATIO = 0.0f;
-    const float HOLD_DAMPING_VELOCITY_BAND_MPS = 0.02f;
-    float velocityWeight_01 = max(0.0f, 1.0f - fabsf(g_vModelVel_mps) / HOLD_DAMPING_VELOCITY_BAND_MPS);
-    float holdCriticalDamping_Ns_m = 2.0f * sqrtf(virtualMass_kg * currentStiffness_N_m);
-    activeDamping_Ns_m += holdProbability_01 * HOLD_DAMPING_RATIO * holdCriticalDamping_Ns_m * velocityWeight_01;
   }
 
   g_lastActiveDamping_Ns_m = activeDamping_Ns_m;

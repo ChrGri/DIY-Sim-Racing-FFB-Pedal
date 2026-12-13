@@ -16,11 +16,11 @@
         </ResourceDictionary>
     </UserControl.Resources>
     <Grid>
-        <StackPanel HorizontalAlignment="Center" Height="95" VerticalAlignment="Top" Width="192">
-            <StackPanel Height="15" Width="192" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+        <StackPanel HorizontalAlignment="Center" Height="95" VerticalAlignment="Top" Width="{StaticResource LayoutSidebarInnerWidth}">
+            <StackPanel Height="15" Width="{StaticResource LayoutSidebarInnerWidth}" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
                 <Label Content="{SLoc DIYFFBPedalPlugin_TextSystemInfoTitle, 'System Info'}"  FontFamily="Arial Black" FontSize="12" Height="15" Width="80" Padding="0,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left" VerticalContentAlignment="Center"  />
             </StackPanel>
-            <StackPanel Height="80" Width="192" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top">
+            <StackPanel Height="80" Width="{StaticResource LayoutSidebarInnerWidth}" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top">
                 <Label x:Name="info_label_system" Content="" Height="80" Width="85" FontFamily="Arial" HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="10" Padding="0,5,0,0"/>
                 <Label x:Name="info_label_2_system" Content="" Height="80" Width="107" FontFamily="Arial" VerticalAlignment="Top" FontSize="10" Padding="0,5,0,0"/>
             </StackPanel>

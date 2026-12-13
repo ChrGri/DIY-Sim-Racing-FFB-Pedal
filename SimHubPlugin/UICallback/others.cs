@@ -53,14 +53,7 @@ namespace DiyFfbPedal
             {
                 try
                 {
-                    if (Tab_System != null)
-                    {
-                        Tab_System.IsSelected = true;
-                    }
-                    if (TabItem_Wireless != null)
-                    {
-                        TabItem_Wireless.IsSelected = true;
-                    }
+                    OpenBridgeEditor();
                 }
                 catch (Exception ex)
                 {
@@ -242,9 +235,8 @@ namespace DiyFfbPedal
                 SerialPortSelectionArray.Add(new SerialPortChoice("NA", "NA"));
             }
 
-            SerialPortSelection.DataContext = SerialPortSelectionArray;
-            //SerialPortSelection.DataContext = SerialPortList;
             SerialPortSelection_ESPNow.DataContext = SerialPortSelectionArray;
+            HomeDashboardSection?.RefreshComPorts();
             
 
         }
@@ -258,6 +250,10 @@ namespace DiyFfbPedal
                 dap_config_st[pedalIdx] = Plugin.DefaultConfig;
                 dap_config_st[pedalIdx].payloadPedalConfig_.pedal_type = (byte)pedalIdx;
                 dap_config_st[pedalIdx].payloadHeader_.PedalTag = (byte)pedalIdx;
+                if (Plugin.HardwareGuard != null)
+                {
+                    dap_config_st[pedalIdx] = Plugin.HardwareGuard.Protect((int)pedalIdx, dap_config_st[pedalIdx], notify: false);
+                }
             }
 
 
@@ -1447,7 +1443,7 @@ namespace DiyFfbPedal
                         byte apCount = wc.payloadWifiChannel_.GetApCount(ch);
                         sbyte rssi = wc.payloadWifiChannel_.GetRssi(ch);
 
-                        bar.BarHeight = 3 + (score / 100.0) * 27.0;
+                        bar.BarHeight = 3 + (score / 100.0) * 42.0;
                         bar.BarColor = GetCongestionBrush(score);
                         ApplyWifiBarHighlight(bar);
 
@@ -1459,7 +1455,7 @@ namespace DiyFfbPedal
 
                     if (tb_wifi_scan_status != null)
                     {
-                        tb_wifi_scan_status.Text = $"Scan complete. Recommended: Channel {wc.payloadWifiChannel_.recommendedChannel_u8}. Apply it from System > Wireless.";
+                        tb_wifi_scan_status.Text = $"Scan complete. Recommended: Channel {wc.payloadWifiChannel_.recommendedChannel_u8}. Apply it in the Bridge Editor (HOME > Bridge > Edit).";
                         tb_wifi_scan_status.Foreground = new SolidColorBrush(Color.FromRgb(0, 230, 118));
                     }
                 }
@@ -1491,7 +1487,7 @@ namespace DiyFfbPedal
             return new SolidColorBrush(Color.FromRgb(255, 82, 82));
         }
 
-        private void btn_scan_wifi_channels_Click(object sender, RoutedEventArgs e)
+        internal void btn_scan_wifi_channels_Click(object sender, RoutedEventArgs e)
         {
             if (tb_wifi_scan_status != null)
             {
@@ -1501,7 +1497,7 @@ namespace DiyFfbPedal
             SendWifiChannelCommand(Constants.WIFI_CH_CMD_SCAN_REQ);
         }
 
-        private void WifiChannelBar_Click(object sender, MouseButtonEventArgs e)
+        internal void WifiChannelBar_Click(object sender, MouseButtonEventArgs e)
         {
             if (!(sender is FrameworkElement fe) || !(fe.Tag is WifiChannelBar clicked)) return;
 
@@ -1515,9 +1511,30 @@ namespace DiyFfbPedal
             if (tb_wifi_ch_rec != null) tb_wifi_ch_rec.Text = $"Rec: Ch {clicked.Channel}";
             if (tb_wifi_scan_status != null)
             {
-                tb_wifi_scan_status.Text = $"Channel {clicked.Channel} selected as target. Apply it from System > Wireless.";
+                tb_wifi_scan_status.Text = $"Channel {clicked.Channel} selected as target. Apply it in the Bridge Editor (HOME > Bridge > Edit).";
                 tb_wifi_scan_status.Foreground = new SolidColorBrush(Color.FromRgb(0, 229, 255));
             }
+        }
+
+        public object GetWifiSpectrumSnapshot()
+        {
+            var bars = new List<object>();
+            foreach (var b in WifiChannelBars)
+            {
+                bars.Add(new
+                {
+                    channel = b.Channel,
+                    barHeight = b.BarHeight,
+                    tooltip = b.Tooltip ?? ""
+                });
+            }
+            return new
+            {
+                currentChannel = (int)_wifiCurrentChannel,
+                recommendedChannel = (int)_wifiRecommendedChannel,
+                statusText = tb_wifi_scan_status != null ? (tb_wifi_scan_status.Text ?? "") : "",
+                bars = bars
+            };
         }
 
     }

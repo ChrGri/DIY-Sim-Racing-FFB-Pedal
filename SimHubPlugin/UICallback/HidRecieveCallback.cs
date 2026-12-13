@@ -54,7 +54,7 @@ namespace DiyFfbPedal
             if (_pendingRudderDeflection)
             {
                 _pendingRudderDeflection = false;
-                if (Tab_Rudder != null && Tab_Rudder.IsSelected)
+                if (_rudderEditorWindow != null && _rudderEditorWindow.IsVisible)
                 {
                     CurveRudderForce_Tab?.UpdateLiveDeflection(_rudderDeflectionRatio, _rudderDeflectionLeftRatio);
                 }
@@ -62,7 +62,7 @@ namespace DiyFfbPedal
             if (_pendingRudderJoystick)
             {
                 _pendingRudderJoystick = false;
-                if (Tab_Rudder != null && Tab_Rudder.IsSelected)
+                if (_rudderEditorWindow != null && _rudderEditorWindow.IsVisible)
                 {
                     RudderJoystick_Tab?.UpdateYawState(_rudderYaw);
                     RudderJoystick_Tab?.UpdateToeBrakeState(_rudderToeBrake);
@@ -380,10 +380,6 @@ namespace DiyFfbPedal
 
                             int round_x = (int)(100 * pedalState_read_st.payloadPedalBasicState_.pedalPosition_u16 / control_rect_value_max) - 1;
                             int x_showed = round_x + 1;
-                            if (!Plugin.Settings.advanced_b)
-                            {
-                                round_x = Math.Max(0, Math.Min(round_x, 99));
-                            }
                             current_pedal_travel_state = x_showed;
                             Plugin.pedal_state_in_ratio = (byte)current_pedal_travel_state;
 
@@ -486,7 +482,8 @@ namespace DiyFfbPedal
                     }
                     return;
                 }
-                else if (length == sizeof(DAP_bridge_state_st))
+                // DAP_bridge_state_st and DAP_mac_addresses_st are both 48 bytes; disambiguate via payloadType (byte 2).
+                else if (length == sizeof(DAP_bridge_state_st) && data[2] == (byte)Constants.bridgeStatePayloadType)
                 {
                     // parse byte array as config struct directly on ReadLoop thread
                     DAP_bridge_state_st bridge_state = getStateBridgeFromBytes(data);
@@ -656,6 +653,33 @@ namespace DiyFfbPedal
                 }
             }
 
+            unsafe
+            {
+                if (length == sizeof(Dap_hidmessage_st))
+                {
+                    Dap_hidmessage_st pedalMessage_read_st = getHidMessageFromBytes(data);
+                    bool structChecker = pedalMessage_read_st.payloadType == Constants.pedalHidMessage_type
+                        && pedalMessage_read_st.magicKey1 == Constants.ESPNOW_LOG_MAGIC_KEY
+                        && pedalMessage_read_st.magicKey2 == Constants.ESPNOW_LOG_MAGIC_KEY_2;
+                    if (structChecker)
+                    {
+                        int safeLen = Math.Min((int)pedalMessage_read_st.length, 235);
+                        if (safeLen > 0)
+                        {
+                            string textContent_orig = System.Text.Encoding.UTF8.GetString(pedalMessage_read_st.text, safeLen);
+                            string timestamp = DateTime.Now.ToString("HH:mm:ss");
+                            string textContent = $"[{timestamp}] {textContent_orig}\n";
+                            QueueBridgeLog(textContent, mirrorToPedalSerialMonitor: true);
+                            if (Plugin._calculations != null && Plugin._calculations.WebSerialLogEnabled)
+                            {
+                                Plugin._calculations.AppendPedalSerialLog(textContent, Plugin.Settings != null && Plugin.Settings.Serial_auto_clean);
+                            }
+                        }
+                    }
+                    return;
+                }
+            }
+
             // Low-frequency UI/control packets: copy out of _rxBuffer and dispatch to UI thread.
             byte[] uiPacket = new byte[length];
             Buffer.BlockCopy(data, 0, uiPacket, 0, length);
@@ -686,6 +710,7 @@ namespace DiyFfbPedal
                             }
                             waiting_for_pedal_config[pedalSelected] = false;
                             dap_config_st[pedalSelected] = pedalConfig_read_st;
+                            Plugin.HardwareGuard?.CaptureFromPedal(pedalSelected, pedalConfig_read_st);
                             Plugin.ConfigLiveService?.LockPreviewFromReadback(pedalSelected);
 
                             updateTheGuiFromConfig();
@@ -716,7 +741,7 @@ namespace DiyFfbPedal
                             TextBox_serialMonitor_bridge.Text += "[" + timestamp + "] Pedal:" + pedalSelected + " CRC expected" + Plugin.checksumCalc(p_config, sizeof(payloadHeader) + sizeof(payloadPedalConfig)) + " CRC Get:" + pedalConfig_read_st.payloadFooter_.checkSum + "\n";
                         }
                     }
-                    else if (length == sizeof(DAP_mac_addresses_st))
+                    else if (length == sizeof(DAP_mac_addresses_st) && uiPacket[2] == (byte)Constants.macAddressesPayload_type)
                     {
                         DAP_mac_addresses_st macs = getMacAddressesFromBytes(uiPacket);
                         DAP_mac_addresses_st* pMacs = &macs;
@@ -760,32 +785,6 @@ namespace DiyFfbPedal
                             if (SystemWireless_Tab != null)
                             {
                                 SystemWireless_Tab.UpdateLiveStatus();
-                            }
-                        }
-                    }
-                    else if (length == sizeof(Dap_hidmessage_st))
-                    {
-                        Dap_hidmessage_st pedalMessage_read_st = getHidMessageFromBytes(uiPacket);
-                        bool structChecker = pedalMessage_read_st.payloadType == Constants.pedalHidMessage_type
-                            && pedalMessage_read_st.magicKey1 == Constants.ESPNOW_LOG_MAGIC_KEY
-                            && pedalMessage_read_st.magicKey2 == Constants.ESPNOW_LOG_MAGIC_KEY_2;
-                        if (structChecker)
-                        {
-                            int safeLen = Math.Min((int)pedalMessage_read_st.length, 235);
-                            if (safeLen > 0)
-                            {
-                                string textContent_orig = System.Text.Encoding.UTF8.GetString(pedalMessage_read_st.text, safeLen);
-                                string timestamp = DateTime.Now.ToString("HH:mm:ss");
-                                string textContent = $"[{timestamp}] {textContent_orig}";
-                                TextBox_serialMonitor_bridge.Text += textContent + "\n";
-                                if (_serial_monitor_window != null && _serial_monitor_window.IsLoaded)
-                                {
-                                    try
-                                    {
-                                        _serial_monitor_window.TextBox_SerialMonitor.Text += textContent + "\n";
-                                    }
-                                    catch { }
-                                }
                             }
                         }
                     }
@@ -843,7 +842,7 @@ namespace DiyFfbPedal
                                     ushort addr = sc.payloadServoConfig_st.registerAddresses[i];
                                     short val = (short)sc.payloadServoConfig_st.registerValues[i];
                                     Servo_Tab?.HandleServoModbusAck(addr, val);
-                                    _servoRegisterWindow?.HandleServoModbusAck(addr, val);
+                                    _servoRegisterPanel?.HandleServoModbusAck(addr, val);
                                 }
                             }
                         }

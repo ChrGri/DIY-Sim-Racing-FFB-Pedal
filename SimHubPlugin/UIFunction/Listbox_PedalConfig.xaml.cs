@@ -152,6 +152,7 @@ namespace DiyFfbPedal.UIFunction
                 Plugin.ConfigService.UpdateConfigLabelDefaultAndEditing();
                 Plugin.ConfigLiveService?.BeginApplyConfig();
                 tmp_config.payloadPedalConfig_.pedal_type = (byte)_plugin.Settings.table_selected;
+                if (_plugin.HardwareGuard != null) tmp_config = _plugin.HardwareGuard.Protect((int)_plugin.Settings.table_selected, tmp_config);
                 _plugin.wpfHandle.dap_config_st[_plugin.Settings.table_selected] = tmp_config;
                 //_plugin.SendConfigWithoutSaveToEEPROM(_plugin.wpfHandle.dap_config_st[_plugin.Settings.table_selected], (byte)_plugin.Settings.table_selected);
                 _plugin.wpfHandle.updateTheGuiFromConfig();
@@ -165,6 +166,23 @@ namespace DiyFfbPedal.UIFunction
             //ItemList.Add(new ConfigListItem { ListName = $"New Item {ItemList.Count + 1}" });
             //_plugin.wpfHandle.ToastNotification("Test", "Refresh Config");
             if (_plugin != null) _plugin.ConfigService.RefreshConfigList();
+        }
+
+        public bool OverwriteEditingConfig()
+        {
+            if (Plugin?.ConfigService?.ConfigList == null || Plugin._calculations == null) return false;
+            string current = Plugin._calculations.ConfigEditing[Plugin.Settings.table_selected];
+            if (string.IsNullOrWhiteSpace(current)) return false;
+            ConfigListItem item = Plugin.ConfigService.ConfigList
+                .FirstOrDefault(x => string.Equals(x.FileName, current, StringComparison.OrdinalIgnoreCase));
+            if (item == null) return false;
+            OverwriteConfig(item);
+            return true;
+        }
+
+        public void SaveAsConfig()
+        {
+            SaveAsNewConfig(null);
         }
 
         unsafe private void OverwriteConfig(object parameter)
@@ -305,6 +323,7 @@ namespace DiyFfbPedal.UIFunction
                     tmp.payloadPedalConfig_.configHash_u32 = Plugin.ConfigService.ConfigHashMap.Fnv1aHash(item.FileName);
                     tmp.payloadPedalConfig_.pedal_type = (byte)_plugin.Settings.table_selected;
                     tmp.payloadHeader_.storeToEeprom = (byte)1;
+                    if (_plugin.HardwareGuard != null) tmp = _plugin.HardwareGuard.Protect((int)_plugin.Settings.table_selected, tmp);
                     DAP_config_st* v = &tmp;
                     byte* p = (byte*)v;
                     tmp.payloadFooter_.checkSum = _plugin.checksumCalc(p, sizeof(payloadHeader) + sizeof(payloadPedalConfig));
@@ -314,6 +333,25 @@ namespace DiyFfbPedal.UIFunction
             }
         }
 
+        /// <summary>
+        /// Sets the config currently being edited on the selected pedal as its startup config (stored in EEPROM).
+        /// Returns false when no saved config is being edited.
+        /// </summary>
+        public bool SetEditingConfigAsStartup()
+        {
+            if (_plugin == null) return false;
+            string editing = _plugin._calculations.ConfigEditing[_plugin.Settings.table_selected];
+            if (string.IsNullOrEmpty(editing)) return false;
+            ConfigListItem item = null;
+            foreach (var candidate in _plugin.ConfigService.ConfigList)
+            {
+                if (candidate.FileName == editing) { item = candidate; break; }
+            }
+            if (item == null) return false;
+            SetDefaultItem(item);
+            return true;
+        }
+
         private void ResetConfig(object parameter)
         {
             if (_plugin != null)
@@ -321,6 +359,10 @@ namespace DiyFfbPedal.UIFunction
                 _plugin.wpfHandle.dap_config_st[_plugin.Settings.table_selected] = _plugin.DefaultConfig;
                 _plugin.wpfHandle.dap_config_st[_plugin.Settings.table_selected].payloadHeader_.PedalTag = (byte)_plugin.Settings.table_selected;
                 _plugin.wpfHandle.dap_config_st[_plugin.Settings.table_selected].payloadPedalConfig_.pedal_type= (byte)_plugin.Settings.table_selected;
+                if (_plugin.HardwareGuard != null)
+                {
+                    _plugin.wpfHandle.dap_config_st[_plugin.Settings.table_selected] = _plugin.HardwareGuard.Protect((int)_plugin.Settings.table_selected, _plugin.wpfHandle.dap_config_st[_plugin.Settings.table_selected]);
+                }
                 _plugin._calculations.IsModifiedConfigNotSave[_plugin.Settings.table_selected] = false;
                 _plugin.wpfHandle.updateTheGuiFromConfig();
                 Plugin._calculations.ConfigEditing[Plugin.Settings.table_selected] = string.Empty;

@@ -13,12 +13,12 @@ using System.Windows.Media;
 namespace DiyFfbPedal.UIFunction
 {
     /// <summary>
-    /// Interaction logic for ServoRegisterWindow.xaml
-    /// Provides an independent window for managing, tuning, importing/exporting, and flashing iSV57 servo registers.
+    /// Servo register editor for managing, tuning, importing/exporting, and flashing iSV57 servo registers.
+    /// Embedded in the Servo step of the Config Editor (ConfigEditorWindow); call Attach() once with the plugin UI.
     /// </summary>
-    public partial class ServoRegisterWindow : Window
+    public partial class ServoRegisterPanel : UserControl
     {
-        private readonly DIYFFBPedalControlUI _mainUI;
+        private DIYFFBPedalControlUI _mainUI;
 
         // Static register definition table (address + name)
         private static readonly (string addr, string name)[] s_registerDefs =
@@ -340,6 +340,8 @@ namespace DiyFfbPedal.UIFunction
         private readonly Queue<ServoWriteBatch> _pendingWriteBatchQueue = new Queue<ServoWriteBatch>();
         private readonly System.Windows.Threading.DispatcherTimer _writeTimeoutTimer;
         private int _totalWrites;
+        private bool _writeHadTimeout;   // a batch was not acknowledged -> setup not confirmed
+        private uint _writePedal;
 
         private bool _smoothSetShown;
 
@@ -347,16 +349,17 @@ namespace DiyFfbPedal.UIFunction
         {
             get
             {
+                // Always the pedal the Config Editor is editing (the pedal selector is hidden)
+                if (_mainUI != null) return (byte)_mainUI.indexOfSelectedPedal_u;
                 if (CboPedalSelect != null && CboPedalSelect.SelectedIndex >= 0)
                     return (byte)CboPedalSelect.SelectedIndex;
-                return (byte)(_mainUI != null ? _mainUI.indexOfSelectedPedal_u : 1);
+                return 1;
             }
         }
 
-        public ServoRegisterWindow(DIYFFBPedalControlUI mainUI)
+        public ServoRegisterPanel()
         {
             InitializeComponent();
-            _mainUI = mainUI;
 
             // Timer fires if an ACK is not received within 2 s — skips the stalled batch
             _readTimeoutTimer = new System.Windows.Threading.DispatcherTimer
@@ -381,6 +384,7 @@ namespace DiyFfbPedal.UIFunction
                 {
                     Index = idx++,
                     Address = def.addr,
+                    IsServoOwned = IsMotorSpecific(def.addr),
                     Name = def.name,
                     RecommendedValue = recommended,
                 });
@@ -393,15 +397,25 @@ namespace DiyFfbPedal.UIFunction
                 nameof(ServoRegisterEntry.Index),
                 ListSortDirection.Ascending));
 
-            // Select current pedal
-            if (_mainUI != null)
-            {
-                int pedalIdx = (int)_mainUI.indexOfSelectedPedal_u;
-                if (pedalIdx >= 0 && pedalIdx < CboPedalSelect.Items.Count)
-                    CboPedalSelect.SelectedIndex = pedalIdx;
-            }
-
             UpdateSummaryText();
+
+            // The Config Editor edits one pedal: follow it whenever the servo step is shown
+            IsVisibleChanged += (s, e) => { if (IsVisible) SelectCurrentPedal(); };
+        }
+
+        /// <summary>Connects the panel to the plugin UI (Modbus requests go through it).</summary>
+        public void Attach(DIYFFBPedalControlUI mainUI)
+        {
+            _mainUI = mainUI;
+            SelectCurrentPedal();
+        }
+
+        private void SelectCurrentPedal()
+        {
+            if (_mainUI == null) return;
+            int pedalIdx = (int)_mainUI.indexOfSelectedPedal_u;
+            if (pedalIdx >= 0 && pedalIdx < CboPedalSelect.Items.Count && CboPedalSelect.SelectedIndex != pedalIdx)
+                CboPedalSelect.SelectedIndex = pedalIdx;
         }
 
         private void UpdateSummaryText()
@@ -415,7 +429,6 @@ namespace DiyFfbPedal.UIFunction
             string pedalName = "Pedal " + SelectedPedalIndex;
             if (CboPedalSelect.SelectedItem is ComboBoxItem item)
                 pedalName = item.Content.ToString();
-            Title = $"Servo Register Editor - iSV57 [{pedalName}]";
             TxtStatus.Text = $"Target pedal set to: {pedalName}";
         }
 
@@ -589,6 +602,8 @@ namespace DiyFfbPedal.UIFunction
             ServoWriteBatch currentBatch = new ServoWriteBatch();
             foreach (var entry in ServoRegisters)
             {
+                // set by the servo itself: never written back (also not with Flash to servo)
+                if (entry.IsServoOwned) continue;
                 if (entry.LiveValue.HasValue)
                 {
                     if (DapAttrHelper.TryParseServoAddress(entry.Address, out ushort addr))
@@ -617,6 +632,8 @@ namespace DiyFfbPedal.UIFunction
             }
 
             _totalWrites = _pendingWriteBatchQueue.Count;
+            _writeHadTimeout = false;
+            _writePedal = SelectedPedalIndex;
             ProgressBarMain.Minimum = 0;
             ProgressBarMain.Maximum = _totalWrites;
             ProgressBarMain.Value = 0;
@@ -633,6 +650,14 @@ namespace DiyFfbPedal.UIFunction
             {
                 ProgressBarMain.Visibility = Visibility.Collapsed;
                 _mainUI?.SendServoFlash(SelectedPedalIndex);
+                if (_writeHadTimeout)
+                {
+                    TxtStatus.Text = "Writing finished, but some batches were not acknowledged. Check the connection and write again.";
+                    MessageBox.Show("Some register batches were not acknowledged by the servo.\n\nCheck the connection and press 'Flash to servo' again.",
+                                    "Servo Flash Incomplete", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+                _mainUI?.SetServoConfigured(_writePedal, true);
                 TxtStatus.Text = "Finished writing registers. Flash command sent. Please power-cycle the servo!";
                 MessageBox.Show("All registers written and stored to servo NVM successfully!\n\nPlease power-cycle the servo for settings to take effect.",
                                 "Servo Flash Complete", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -654,6 +679,7 @@ namespace DiyFfbPedal.UIFunction
             _writeTimeoutTimer.Stop();
             if (_pendingWriteBatchQueue.Count > 0)
                 _pendingWriteBatchQueue.Dequeue();
+            _writeHadTimeout = true;
             TxtStatus.Text = "Write timeout on batch, proceeding...";
             SendNextPendingWriteBatch();
         }
@@ -661,14 +687,48 @@ namespace DiyFfbPedal.UIFunction
         // ---------------------------------------------------------------
         // Buttons
         // ---------------------------------------------------------------
+        // Registers that belong to the motor (Pr7.02-Pr7.18: motor model, rated/max current,
+        // R/L/back EMF, rotor inertia, encoder) or look like per-unit calibration values
+        // ("reserved", different in every factory file). The recommended set was read from a
+        // 130 W servo, so these are never written by "Reset to recommended" or an import:
+        // the servo keeps its own values. Factory files of the Stepperonline iSV-T software
+        // (ISV57T-90/130/180) differ exactly in these registers.
+        private static readonly HashSet<string> s_motorSpecificRegisters = new HashSet<string>(
+            Enumerable.Range(2, 17).Select(n => "Pr7." + n.ToString("00"))
+                      .Concat(new[] { "Pr0.21", "Pr0.22", "Pr5.14", "Pr5.15", "Pr5.37" }));
+
+        // motor power the recommended set was tuned for (Pr7.14)
+        private const int RecommendedSetMotorPower_W = 130;
+
+        private static bool IsMotorSpecific(string address)
+        {
+            return address != null && s_motorSpecificRegisters.Contains(address);
+        }
+
         private void Btn_ResetToRecommended_Click(object sender, RoutedEventArgs e)
         {
+            // the set is tuned on a 130 W motor: ask before writing it to another motor
+            var power = ServoRegisters.FirstOrDefault(r => r.Address == "Pr7.14");
+            if (power != null && power.LiveValue.HasValue && power.LiveValue.Value != RecommendedSetMotorPower_W)
+            {
+                var answer = MessageBox.Show(
+                    $"This servo reports a {power.LiveValue.Value} W motor (Pr7.14). The recommended sets were tuned on a {RecommendedSetMotorPower_W} W motor.\n\n" +
+                    "The motor registers (motor model, currents, encoder, Pr7.02-Pr7.18) are not changed, but the control gains " +
+                    "may not fit this motor. Write the set anyway?",
+                    "Reset to recommended", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                if (answer != MessageBoxResult.Yes) return;
+            }
+
             bool? smooth = AskParameterSet();
             if (!smooth.HasValue) return;
 
             ShowRecommendedSet(smooth.Value);
             foreach (var entry in ServoRegisters)
+            {
+                // motor registers keep the value read from the servo (not read: not written)
+                if (IsMotorSpecific(entry.Address)) continue;
                 entry.LiveValue = entry.RecommendedValue;
+            }
 
             ServoRegisterGrid.Items.Refresh();
             UpdateSummaryText();
@@ -698,6 +758,7 @@ namespace DiyFfbPedal.UIFunction
             if (res == MessageBoxResult.Yes)
             {
                 _mainUI?.SendServoResetToFactory(SelectedPedalIndex);
+                _mainUI?.SetServoConfigured(SelectedPedalIndex, false);
                 TxtStatus.Text = "Factory reset command sent. Please power-cycle the servo.";
             }
         }
@@ -895,7 +956,7 @@ namespace DiyFfbPedal.UIFunction
                 return;
             }
 
-            var changed = matched.Where(r => r.LiveValue != values[r.Address])
+            var changed = matched.Where(r => !IsMotorSpecific(r.Address) && r.LiveValue != values[r.Address])
                                  .Select(r => $"{r.Address}: {(r.LiveValue.HasValue ? r.LiveValue.Value.ToString() : "?")} -> {values[r.Address]}")
                                  .ToList();
             var message = new StringBuilder();
@@ -913,12 +974,18 @@ namespace DiyFfbPedal.UIFunction
                 if (changed.Count > 15)
                     message.AppendLine("  ...");
             }
+            int motorSkipped = matched.Count(r => IsMotorSpecific(r.Address));
+            if (motorSkipped > 0)
+                message.AppendLine($"\n{motorSkipped} motor registers (Pr7.02-Pr7.18, calibration values) are not imported: the servo keeps its own values.");
             if (MessageBox.Show(message.ToString(), "Import servo parameters",
                                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
                 return;
 
             foreach (var entry in matched)
+            {
+                if (IsMotorSpecific(entry.Address)) continue;
                 entry.LiveValue = values[entry.Address];
+            }
             ServoRegisterGrid.Items.Refresh();
             UpdateSummaryText();
 
@@ -928,6 +995,16 @@ namespace DiyFfbPedal.UIFunction
         // ---------------------------------------------------------------
         // DataGrid cell-edit handler
         // ---------------------------------------------------------------
+        // registers set by the servo itself can't be edited
+        private void ServoRegisterGrid_BeginningEdit(object sender, DataGridBeginningEditEventArgs e)
+        {
+            if (e.Row.Item is ServoRegisterEntry entry && entry.IsServoOwned)
+            {
+                e.Cancel = true;
+                TxtStatus.Text = $"{entry.Address} is set by the servo itself and is not written by the plugin.";
+            }
+        }
+
         private void ServoRegisterGrid_CellEditEnding(object sender, DataGridCellEditEndingEventArgs e)
         {
             if (e.EditAction != DataGridEditAction.Commit) return;
