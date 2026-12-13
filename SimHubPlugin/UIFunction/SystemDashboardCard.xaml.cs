@@ -52,7 +52,6 @@ namespace DiyFfbPedal.UIFunction
                 if (_plugin.Settings != null)
                 {
                     TglAutoProfileSwitch.IsChecked = _plugin.Settings.profileAutoChange;
-                    TglAdvancedMode.IsChecked = _plugin.Settings.advanced_b;
                     TglVjoyOutput.IsChecked = _plugin.Settings.vjoy_output_flag == 1;
                     LblVjoyOrder.Text = _plugin.Settings.vjoy_order.ToString();
                 }
@@ -175,12 +174,6 @@ namespace DiyFfbPedal.UIFunction
         {
             if (_isUpdating || _parent?.SystemSetting_Section == null) return;
             _parent.SystemSetting_Section.CheckBox_ProfileAutoChange.IsChecked = TglAutoProfileSwitch.IsChecked == true;
-        }
-
-        private void TglAdvancedMode_Changed(object sender, RoutedEventArgs e)
-        {
-            if (_isUpdating || _parent?.SystemSetting_Section == null) return;
-            _parent.SystemSetting_Section.Debug_check.IsChecked = TglAdvancedMode.IsChecked == true;
         }
 
         private void TglVjoyOutput_Changed(object sender, RoutedEventArgs e)

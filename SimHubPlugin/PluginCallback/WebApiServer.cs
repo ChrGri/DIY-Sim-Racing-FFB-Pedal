@@ -2853,7 +2853,6 @@ namespace DiyFfbPedal
                     isFanatecAndPicoSupport = s != null && s.IsFanatecAndPicoSupport,
                     isBridgeAutoConnect = s != null && s.IsBridgeAutoConnect,
                     profileAutoChange = s != null && s.profileAutoChange,
-                    advancedMode = s != null && s.advanced_b,
                     vjoyOutput = s != null && s.vjoy_output_flag != 0,
                     vjoyOrder = s != null ? (int)s.vjoy_order : 1,
                     activeWifiChannel = s != null ? (int)s.ActiveWifiChannel : 11
@@ -2907,10 +2906,6 @@ namespace DiyFfbPedal
             if (payload["profileAutoChange"] != null)
             {
                 s.profileAutoChange = payload["profileAutoChange"].Value<bool>();
-            }
-            if (payload["advancedMode"] != null)
-            {
-                s.advanced_b = payload["advancedMode"].Value<bool>();
             }
             if (payload["vjoyOrder"] != null)
             {

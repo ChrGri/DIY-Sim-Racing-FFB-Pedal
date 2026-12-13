@@ -80,7 +80,6 @@ namespace DiyFfbPedal
         public string[] AssignedPedalMac = new string[4] { "", "", "", "" };
         public int[] PedalDetectedChannel = new int[4] { 0, 0, 0, 0 };
         public bool Rudder_ACC_WindForce = false;
-        public bool advanced_b = false;
         public string SSID_string = "";
         public string PASS_string = "";
         public float rudderMaxForce = 10;

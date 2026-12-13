@@ -684,27 +684,13 @@ namespace DiyFfbPedal.UIFunction
 
         private void btn_plus_maxforce_Click(object sender, RoutedEventArgs e)
         {
-            if (Settings.advanced_b)
-            {
-                Rangeslider_force_range.UpperValue = Rangeslider_force_range.UpperValue + 0.1;
-            }
-            else
-            {
-                Rangeslider_force_range.UpperValue = Rangeslider_force_range.UpperValue + 1;
-            }
+            Rangeslider_force_range.UpperValue = Rangeslider_force_range.UpperValue + 0.1;
             PedalServoForceCheck();
         }
 
         private void btn_minus_maxforce_Click(object sender, RoutedEventArgs e)
         {
-            if (Settings.advanced_b)
-            {
-                Rangeslider_force_range.UpperValue = Rangeslider_force_range.UpperValue - 0.1;
-            }
-            else
-            {
-                Rangeslider_force_range.UpperValue = Rangeslider_force_range.UpperValue - 1;
-            }
+            Rangeslider_force_range.UpperValue = Rangeslider_force_range.UpperValue - 0.1;
         }
 
         private void Rangeslider_force_range_LowerValueChanged(object sender, MahApps.Metro.Controls.RangeParameterChangedEventArgs e)
@@ -729,26 +715,12 @@ namespace DiyFfbPedal.UIFunction
 
         private void btn_plus_preload_Click(object sender, RoutedEventArgs e)
         {
-            if (Settings.advanced_b)
-            {
-                Rangeslider_force_range.LowerValue = Rangeslider_force_range.LowerValue + 0.1;
-            }
-            else
-            {
-                Rangeslider_force_range.LowerValue = Rangeslider_force_range.LowerValue + 1;
-            }
+            Rangeslider_force_range.LowerValue = Rangeslider_force_range.LowerValue + 0.1;
         }
 
         private void btn_minus_preload_Click(object sender, RoutedEventArgs e)
         {
-            if (Settings.advanced_b)
-            {
-                Rangeslider_force_range.LowerValue = Rangeslider_force_range.LowerValue - 0.1;
-            }
-            else
-            {
-                Rangeslider_force_range.LowerValue = Rangeslider_force_range.LowerValue - 1;
-            }
+            Rangeslider_force_range.LowerValue = Rangeslider_force_range.LowerValue - 0.1;
         }
 
         private void Rangeslider_travel_range_LowerValueChanged(object sender, MahApps.Metro.Controls.RangeParameterChangedEventArgs e)
@@ -836,92 +808,45 @@ namespace DiyFfbPedal.UIFunction
             double dyy = mainCanvas.Height / control_rect_value_max;
             double dxx = mainCanvas.Width / control_rect_value_max;
 
-            if (Settings.advanced_b)
-            {
-                Canvas.SetLeft(rect_State, dxx * pedalPosition_u16 - rect_State.Width / 2);
-                Canvas.SetTop(rect_State, mainCanvas.Height - dyy * pedalForce_u16 - rect_State.Height / 2);
+            Canvas.SetLeft(rect_State, dxx * pedalPosition_u16 - rect_State.Width / 2);
+            Canvas.SetTop(rect_State, mainCanvas.Height - dyy * pedalForce_u16 - rect_State.Height / 2);
 
-                Canvas.SetLeft(text_state, Canvas.GetLeft(rect_State) /*+ rect_State.Width*/);
-                Canvas.SetTop(text_state, Canvas.GetTop(rect_State) - rect_State.Height);
-                //update the line
-                double top = Canvas.GetTop(rect_State);
-                double left = Canvas.GetLeft(rect_State);
+            Canvas.SetLeft(text_state, Canvas.GetLeft(rect_State) /*+ rect_State.Width*/);
+            Canvas.SetTop(text_state, Canvas.GetTop(rect_State) - rect_State.Height);
+            //update the line
+            double top = Canvas.GetTop(rect_State);
+            double left = Canvas.GetLeft(rect_State);
+            
+            if (!double.IsNaN(top) && !double.IsNaN(left))
+            {
+                StatusLineXBar.X1 = left + 0.5 * rect_State.Width;
+                StatusLineXBar.Y1 = mainCanvas.Height;
+                StatusLineXBar.X2 = left + 0.5 * rect_State.Width;
+                StatusLineXBar.Y2 = top + rect_State.Height;
                 
-                if (!double.IsNaN(top) && !double.IsNaN(left))
-                {
-                    StatusLineXBar.X1 = left + 0.5 * rect_State.Width;
-                    StatusLineXBar.Y1 = mainCanvas.Height;
-                    StatusLineXBar.X2 = left + 0.5 * rect_State.Width;
-                    StatusLineXBar.Y2 = top + rect_State.Height;
-                    
-                    StatusLineYBar.X1 = 0;
-                    StatusLineYBar.Y1 = top + 0.5 * rect_State.Height;
-                    StatusLineYBar.X2 = left;
-                    StatusLineYBar.Y2 = top + 0.5 * rect_State.Height;
-                }
-                
-                text_state.Text = Math.Round(pedalForce_u16 / control_rect_value_max * 100) + "%";
-                int round_x = (int)(100 * pedalPosition_u16 / control_rect_value_max) - 1;
-                int x_showed = round_x + 1;
-                if (x_showed == 0 || double.IsNaN(top) || double.IsNaN(left))
-                {
-                    rect_State.Visibility = Visibility.Hidden;
-                    StatusLineXBar.Visibility = Visibility.Hidden;
-                    StatusLineYBar.Visibility = Visibility.Hidden;
-                }
-                else
-                {
-                    rect_State.Visibility = Visibility.Visible;
-                    StatusLineXBar.Visibility = Visibility.Visible;
-                    StatusLineYBar.Visibility = Visibility.Visible;
-                }
-                calculation.current_pedal_travel_state = x_showed;
-                calculation.pedal_state_in_ratio = (byte)calculation.current_pedal_travel_state;
+                StatusLineYBar.X1 = 0;
+                StatusLineYBar.Y1 = top + 0.5 * rect_State.Height;
+                StatusLineYBar.X2 = left;
+                StatusLineYBar.Y2 = top + 0.5 * rect_State.Height;
+            }
+            
+            text_state.Text = Math.Round(pedalForce_u16 / control_rect_value_max * 100) + "%";
+            int round_x = (int)(100 * pedalPosition_u16 / control_rect_value_max) - 1;
+            int x_showed = round_x + 1;
+            if (x_showed == 0 || double.IsNaN(top) || double.IsNaN(left))
+            {
+                rect_State.Visibility = Visibility.Hidden;
+                StatusLineXBar.Visibility = Visibility.Hidden;
+                StatusLineYBar.Visibility = Visibility.Hidden;
             }
             else
             {
-                Canvas.SetLeft(rect_State, dxx * pedalPosition_u16 - rect_State.Width / 2);
-                int round_x = (int)(100 * pedalPosition_u16 / control_rect_value_max) - 1;
-                int x_showed = round_x + 1;
-                round_x = Math.Max(0, Math.Min(round_x, 99));
-                calculation.current_pedal_travel_state = x_showed;
-                calculation.pedal_state_in_ratio = (byte)calculation.current_pedal_travel_state;
-                Canvas.SetTop(rect_State, calculation.Force_curve_Y[round_x] - rect_State.Height / 2);
-                Canvas.SetLeft(text_state, Canvas.GetLeft(rect_State) /*+ rect_State.Width*/);
-                Canvas.SetTop(text_state, Canvas.GetTop(rect_State) - rect_State.Height);
-                //update the line
-
-                double top = Canvas.GetTop(rect_State);
-                double left = Canvas.GetLeft(rect_State);
-
-                if (!double.IsNaN(top) && !double.IsNaN(left))
-                {
-                    StatusLineXBar.X1 = left + 0.5 * rect_State.Width;
-                    StatusLineXBar.Y1 = mainCanvas.Height;
-                    StatusLineXBar.X2 = left + 0.5 * rect_State.Width;
-                    StatusLineXBar.Y2 = top + rect_State.Height;
-
-                    StatusLineYBar.X1 = 0;
-                    StatusLineYBar.Y1 = top + 0.5 * rect_State.Height;
-                    StatusLineYBar.X2 = left;
-                    StatusLineYBar.Y2 = top + 0.5 * rect_State.Height;
-                }
-
-                text_state.Text = x_showed + "%";
-                if (x_showed == 0 || double.IsNaN(top) || double.IsNaN(left))
-                {
-                    rect_State.Visibility = Visibility.Hidden;
-                    StatusLineXBar.Visibility = Visibility.Hidden;
-                    StatusLineYBar.Visibility = Visibility.Hidden;
-                }
-                else
-                {
-                    rect_State.Visibility = Visibility.Visible;
-                    StatusLineXBar.Visibility = Visibility.Visible;
-                    StatusLineYBar.Visibility = Visibility.Visible;
-                }
-
+                rect_State.Visibility = Visibility.Visible;
+                StatusLineXBar.Visibility = Visibility.Visible;
+                StatusLineYBar.Visibility = Visibility.Visible;
             }
+            calculation.current_pedal_travel_state = x_showed;
+            calculation.pedal_state_in_ratio = (byte)calculation.current_pedal_travel_state;
         }
 
         private void DrawGridLines()

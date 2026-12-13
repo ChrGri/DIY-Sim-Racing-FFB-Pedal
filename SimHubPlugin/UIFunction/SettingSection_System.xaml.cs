@@ -117,7 +117,6 @@ namespace DiyFfbPedal.UIFunction
                     }
                     if (CheckBox_Pedal_ESPNow_autoconnect != null) CheckBox_Pedal_ESPNow_autoconnect.IsChecked = (Settings.IsBridgeAutoConnect);
                     //if (CheckBox_using_CDC_for_bridge!=null) CheckBox_using_CDC_for_bridge.IsChecked = Settings.Using_CDC_bridge;
-                    if (Debug_check != null) Debug_check.IsChecked = Settings.advanced_b;
                     if (CheckBox_ProfileAutoChange != null) CheckBox_ProfileAutoChange.IsChecked = Settings.profileAutoChange;
                     if (Label_vjoy_order!=null) Label_vjoy_order.Content = Settings.vjoy_order;
                 }
@@ -209,18 +208,6 @@ namespace DiyFfbPedal.UIFunction
         private void CheckBox_using_CDC_for_bridge_Checked(object sender, RoutedEventArgs e)
         {
             Settings.Using_CDC_bridge = true;
-            SettingsChangedEvent(Settings);
-        }
-
-        private void Debug_check_Unchecked(object sender, RoutedEventArgs e)
-        {
-            Settings.advanced_b=false;
-            SettingsChangedEvent(Settings);
-        }
-
-        private void Debug_check_Checked(object sender, RoutedEventArgs e)
-        {
-            Settings.advanced_b = true;
             SettingsChangedEvent(Settings);
         }
 

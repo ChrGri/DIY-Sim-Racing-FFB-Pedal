@@ -380,10 +380,6 @@ namespace DiyFfbPedal
 
                             int round_x = (int)(100 * pedalState_read_st.payloadPedalBasicState_.pedalPosition_u16 / control_rect_value_max) - 1;
                             int x_showed = round_x + 1;
-                            if (!Plugin.Settings.advanced_b)
-                            {
-                                round_x = Math.Max(0, Math.Min(round_x, 99));
-                            }
                             current_pedal_travel_state = x_showed;
                             Plugin.pedal_state_in_ratio = (byte)current_pedal_travel_state;
 

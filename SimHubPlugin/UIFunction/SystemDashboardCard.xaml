@@ -90,12 +90,6 @@
                                                        Checked="TglAutoProfileSwitch_Changed" Unchecked="TglAutoProfileSwitch_Changed"/>
                             </Grid>
                             <Grid Margin="0,3">
-                                <TextBlock Text="Advanced Mode" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
-                                <styles:SHToggleButton x:Name="TglAdvancedMode" HorizontalAlignment="Right" Width="34" Height="14"
-                                                       ToolTip="Some options are hidden in basic mode"
-                                                       Checked="TglAdvancedMode_Changed" Unchecked="TglAdvancedMode_Changed"/>
-                            </Grid>
-                            <Grid Margin="0,3">
                                 <TextBlock Text="vJoy Output" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
                                 <styles:SHToggleButton x:Name="TglVjoyOutput" HorizontalAlignment="Right" Width="34" Height="14"
                                                        ToolTip="Inject joystick data to vJoy"

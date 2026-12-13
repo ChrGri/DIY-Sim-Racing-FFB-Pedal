@@ -780,10 +780,6 @@
               <input type="checkbox" id="sysAutoProfile" />
             </div>
             <div class="switch-row" style="padding:3px 0;">
-              <label for="sysAdvancedMode">Advanced Mode</label>
-              <input type="checkbox" id="sysAdvancedMode" />
-            </div>
-            <div class="switch-row" style="padding:3px 0;">
               <label for="sysVjoyOut">vJoy Output</label>
               <div class="row" style="gap:6px;">
                 <input type="checkbox" id="sysVjoyOut" />
@@ -5810,7 +5806,6 @@
           bridgeAutoEl.checked = !!st.isBridgeAutoConnect;
           bridgeAutoEl.disabled = !st.isFanatecAndPicoSupport;
           document.getElementById("sysAutoProfile").checked = !!st.profileAutoChange;
-          document.getElementById("sysAdvancedMode").checked = !!st.advancedMode;
           document.getElementById("sysVjoyOut").checked = !!st.vjoyOutput;
           const vjoyOrderVal = st.vjoyOrder || 1;
           document.getElementById("sysVjoyOrder").value = vjoyOrderVal;
@@ -5859,7 +5854,6 @@
       document.getElementById("sysFanatecPico").addEventListener("change", e => postSystemSettings({ isFanatecAndPicoSupport: e.target.checked }));
       document.getElementById("sysBridgeAuto").addEventListener("change", e => postSystemSettings({ isBridgeAutoConnect: e.target.checked }));
       document.getElementById("sysAutoProfile").addEventListener("change", e => postSystemSettings({ profileAutoChange: e.target.checked }));
-      document.getElementById("sysAdvancedMode").addEventListener("change", e => postSystemSettings({ advancedMode: e.target.checked }));
       document.getElementById("sysVjoyOut").addEventListener("change", e => postSystemSettings({ vjoyOutput: e.target.checked }));
       document.getElementById("sysVjoyOrder").addEventListener("change", e => postSystemSettings({ vjoyOrder: parseInt(e.target.value, 10) || 1 }));
       document.getElementById("btnSysRefresh")?.addEventListener("click", loadSystemData);

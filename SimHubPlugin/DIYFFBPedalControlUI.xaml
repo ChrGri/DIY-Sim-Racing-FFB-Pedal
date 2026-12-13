@@ -91,12 +91,14 @@
             </Style>
         </ResourceDictionary>
     </UserControl.Resources>
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
-        <Grid x:Name="Grid_RootScaleHost" RenderTransformOrigin="0,0" HorizontalAlignment="Left" Width="{lay:Layout ContentWidth}" MinHeight="910">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="*"/>
-                <RowDefinition Height="26"/>
-            </Grid.RowDefinitions>
+    <!-- Page content scrolls; the help footer below stays visible -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="26"/>
+        </Grid.RowDefinitions>
+    <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+        <Grid x:Name="Grid_RootScaleHost" RenderTransformOrigin="0,0" HorizontalAlignment="Left" VerticalAlignment="Top" Width="{lay:Layout ContentWidth}">
             <Border Grid.Row="0" HorizontalAlignment="Left" MinHeight="830" VerticalAlignment="Top" Width="{lay:Layout ContentWidth}" CornerRadius="5,5,5,5" Margin="0,3,0,0">
                         <StackPanel MinHeight="830" Width="{lay:Layout ContentWidth}" HorizontalAlignment="Left" VerticalAlignment="Top">
                             <localFunction:HomeDashboard x:Name="HomeDashboardSection" HorizontalAlignment="Left" Width="{lay:Layout PageWidth}"/>
@@ -106,8 +108,11 @@
                         </StackPanel>
                     </Border>
 
+        </Grid>
+    </ScrollViewer>
+
             <!-- Help footer shared across all main tabs -->
-            <Border Grid.Row="1" Width="{lay:Layout ContentWidth}" HorizontalAlignment="Left" BorderBrush="#333333" BorderThickness="0,1,0,0" Margin="0,2,0,0">
+            <Border Grid.Row="1" VerticalAlignment="Bottom" Width="{lay:Layout ContentWidth}" HorizontalAlignment="Left" BorderBrush="#333333" BorderThickness="0,1,0,0" Margin="0,2,0,0">
                 <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                     <TextBlock FontFamily="Arial" FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#FFABB4BE" Margin="4,0">
                         <Run Text="DIY FFB Pedal - Need help?"/>
@@ -124,7 +129,5 @@
                     </TextBlock>
                 </ScrollViewer>
             </Border>
-
-        </Grid>
-    </ScrollViewer>
+    </Grid>
 </UserControl>
