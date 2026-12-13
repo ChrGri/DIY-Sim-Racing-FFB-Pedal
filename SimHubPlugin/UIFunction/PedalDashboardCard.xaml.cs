@@ -217,13 +217,7 @@ namespace DiyFfbPedal.UIFunction
 
                 // Config name & list
                 string cfgEditing = calc?.ConfigEditing != null && calc.ConfigEditing.Length > i ? calc.ConfigEditing[i] : "";
-                string defaultCfg = settings?.DefaultConfig != null && settings.DefaultConfig.Length > i ? settings.DefaultConfig[i] : "";
-                bool modified = calc?.IsModifiedConfigNotSave != null && calc.IsModifiedConfigNotSave.Length > i && calc.IsModifiedConfigNotSave[i];
-                bool isStartup = !string.IsNullOrEmpty(cfgEditing) && string.Equals(cfgEditing, defaultCfg, StringComparison.OrdinalIgnoreCase);
-
-                TxtConfigName.Text = (string.IsNullOrEmpty(cfgEditing) ? "-" : cfgEditing) +
-                                     (modified ? " *" : "") +
-                                     (isStartup ? " (Startup)" : "");
+                TxtConfigName.Text = PedalSaveStatus.Label(settings, calc, i);
 
                 if (_plugin.ConfigService?.ConfigList != null)
                 {
@@ -584,6 +578,45 @@ namespace DiyFfbPedal.UIFunction
             if (!IsOlder(a, b, c)) return false;
             version = Format(a, b, c);
             return true;
+        }
+    }
+
+    /// <summary>
+    /// Which config a pedal has saved (EEPROM, starts with it also without SimHub) compared with the config it runs.
+    /// The saved name is what the plugin last wrote with 'Save to pedal'; it is cleared when the pedal reports
+    /// its built-in default config on connect.
+    /// </summary>
+    internal static class PedalSaveStatus
+    {
+        public static string SavedOnPedal(DIYFFBPedalSettings settings, int i) =>
+            settings?.DefaultConfig != null && i >= 0 && settings.DefaultConfig.Length > i ? settings.DefaultConfig[i] ?? "" : "";
+
+        public static string Running(CalculationVariables calc, int i) =>
+            calc?.ConfigEditing != null && i >= 0 && calc.ConfigEditing.Length > i ? calc.ConfigEditing[i] ?? "" : "";
+
+        public static bool Modified(CalculationVariables calc, int i) =>
+            calc?.IsModifiedConfigNotSave != null && i >= 0 && calc.IsModifiedConfigNotSave.Length > i && calc.IsModifiedConfigNotSave[i];
+
+        public static bool NothingSaved(DIYFFBPedalSettings settings, int i) => string.IsNullOrEmpty(SavedOnPedal(settings, i));
+
+        /// <summary>The running config is a saved file without changes and exactly the one saved on the pedal.</summary>
+        public static bool RunningIsSaved(DIYFFBPedalSettings settings, CalculationVariables calc, int i)
+        {
+            string running = Running(calc, i);
+            return !string.IsNullOrEmpty(running) && !Modified(calc, i) &&
+                   string.Equals(running, SavedOnPedal(settings, i), StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>Config label: name, '*' for unsaved changes, and what is saved on the pedal.</summary>
+        public static string Label(DIYFFBPedalSettings settings, CalculationVariables calc, int i)
+        {
+            string running = Running(calc, i);
+            string saved = SavedOnPedal(settings, i);
+            bool modified = Modified(calc, i);
+            string text = (string.IsNullOrEmpty(running) ? "-" : running) + (modified ? " *" : "");
+            if (string.IsNullOrEmpty(saved)) return text + " · not saved on pedal";
+            if (string.Equals(running, saved, StringComparison.OrdinalIgnoreCase)) return modified ? text : text + " (on pedal)";
+            return text + " · on pedal: " + saved;
         }
     }
 }

@@ -5,7 +5,7 @@ They are linked directly from the plugin's help buttons.
 
 | Page | What it covers |
 |---|---|
-| [Getting started](Getting-started.md) | Flash the firmware, add pedals and the bridge, the HOME dashboard, the six steps of the Config Editor |
+| [Getting started](Getting-started.md) | Flash the firmware, add pedals and the bridge, the HOME dashboard, the seven steps of the Config Editor |
 | [Wireless pairing](Wireless-pairing.md) | Pair pedals with the ESP-NOW bridge (guided, 5 steps), Wi-Fi channel, troubleshooting |
 | [Profiles](Profiles.md) | One config per pedal plus effect settings, automatic switching by game or car, shortcuts |
 | [Rudder](Rudder.md) | Use two pedals as a rudder / anti-torque pedal set |

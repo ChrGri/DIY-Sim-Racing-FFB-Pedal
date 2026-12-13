@@ -1863,7 +1863,7 @@
                 <div style="font-size:0.76rem;color:var(--muted);margin:-4px 0 10px;">Unlock hardware on the left to edit physical build, regen handling &amp; safety settings</div>
                 <div class="grid-2" style="gap:8px;margin-bottom:10px;">
                   <div style="font-size:0.82rem;color:var(--muted);">
-                    <label for="inHwLoadcellCap" style="display:block;" title="Rated capacity of your load cell in kg (2 - 510, stored in 2 kg steps). Takes effect after saving to startup config and restarting the pedal.">Load cell capacity (kg)</label>
+                    <label for="inHwLoadcellCap" style="display:block;" title="Rated capacity of your load cell in kg (2 - 510, stored in 2 kg steps). Takes effect after 'Save to pedal' and restarting the pedal.">Load cell capacity (kg)</label>
                     <input id="inHwLoadcellCap" type="number" min="2" max="510" step="2" style="width:100%;margin-top:3px;text-align:center;" />
                   </div>
                   <div style="font-size:0.82rem;color:var(--muted);">
@@ -1871,11 +1871,11 @@
                     <input id="inHwSpindlePitch" type="number" min="1" max="10" step="1" style="width:100%;margin-top:3px;text-align:center;" />
                   </div>
                 </div>
-                <div class="toggle-row" title="Inverts the sign of the load cell reading. Takes effect after saving to startup config and restarting the pedal.">
+                <div class="toggle-row" title="Inverts the sign of the load cell reading. Takes effect after 'Save to pedal' and restarting the pedal.">
                   <span>Invert load cell signal</span>
                   <input id="inHwInvertLoadcell" type="checkbox" />
                 </div>
-                <div class="toggle-row" title="Reverses the direction the servo turns. Takes effect after saving to startup config and restarting the pedal.">
+                <div class="toggle-row" title="Reverses the direction the servo turns. Takes effect after 'Save to pedal' and restarting the pedal.">
                   <span>Invert servo direction</span>
                   <input id="inHwInvertMotor" type="checkbox" />
                 </div>
@@ -1997,11 +1997,11 @@
       </div>
 
       <div class="modal-footer">
-        <span style="font-size:0.78rem;color:var(--muted);">Live preview only · EEPROM is written only on Set as Startup</span>
+        <span style="font-size:0.78rem;color:var(--muted);">Live preview only · the pedal keeps changes only after 'Save to pedal'</span>
         <div class="row">
           <button id="btnSaveConfig" class="btn">Overwrite current config</button>
           <button id="btnSaveAsConfig" class="btn secondary">Save As...</button>
-          <button id="btnSaveStartup" class="btn success" disabled title="Only available when there are no unsaved changes">Set as Startup</button>
+          <button id="btnSaveStartup" class="btn success" disabled title="Store this config in the pedal: it starts with it, also without SimHub (save your changes first)">Save to pedal</button>
           <button id="btnCloseModal" class="btn secondary">Close</button>
         </div>
       </div>
@@ -2128,6 +2128,15 @@
     (function () {
       const PEDAL_COLORS = ["#33d1cc", "#e02424", "#4cd137"];
       const PEDAL_NAMES = ["Clutch", "Brake", "Throttle"];
+      // Config label like the plugin: name, * for unsaved changes, and what is saved on the pedal (EEPROM)
+      function configSaveLabel(p) {
+        const running = (p && p.configEditing) || "";
+        const saved = (p && p.defaultConfig) || "";
+        const text = (running || "-") + (p && p.modified ? " *" : "");
+        if (!saved) return text + " \u00b7 not saved on pedal";
+        if (running.toLowerCase() === saved.toLowerCase()) return p.modified ? text : text + " (on pedal)";
+        return text + " \u00b7 on pedal: " + saved;
+      }
       // Exact vector icons from WPF UIStyles/DefaultStyles.xaml
       const WPF_TOOL_ICONS = {
         restart: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12,4C14.1,4 16.1,4.8 17.6,6.3 20.7,9.4 20.7,14.5 17.6,17.6 15.8,19.5 13.3,20.2 10.9,19.9L11.4,17.9C13.1,18.1 14.9,17.5 16.2,16.2 18.5,13.9 18.5,10.1 16.2,7.7 15.1,6.6 13.5,6 12,6L12,10.6 7,5.6 12,0.6 12,4 M6.3,17.6C3.7,15,3.3,11,5.1,7.9L6.6,9.4C5.5,11.6 5.9,14.4 7.8,16.2 8.3,16.7 8.9,17.1 9.6,17.4L9,19.4C8,19,7.1,18.4,6.3,17.6z"/></svg>',
@@ -3256,9 +3265,9 @@
 
         if (p) {
           const isStartup = p.configEditing && p.defaultConfig && p.configEditing === p.defaultConfig;
-          const label = (p.configEditing || "Unsaved") + (p.modified ? " *" : "") + (isStartup ? " (Startup)" : "");
+          const label = configSaveLabel(p);
           badgeEl.textContent = label;
-          badgeEl.style.color = p.modified ? "var(--warn)" : (isStartup ? "var(--accent-2)" : "var(--muted)");
+          badgeEl.style.color = (p.modified || !p.defaultConfig) ? "var(--warn)" : (isStartup ? "var(--accent-2)" : "var(--muted)");
           btnOverwrite.disabled = !p.configEditing;
           btnStartup.disabled = !p.configEditing || !!p.modified;
         } else {
@@ -3360,11 +3369,11 @@
       document.getElementById("btnSaveStartup").addEventListener("click", async () => {
         const p = latestState && latestState.pedals ? latestState.pedals[activeTunePedal] : null;
         if (!p || !p.configEditing || p.modified) {
-          showToast("Overwrite current config before setting as startup.");
+          showToast("Save your changes in a config file first (Overwrite or Save As).");
           return;
         }
         const targetName = p.configEditing.trim();
-        if (!confirm("Set '" + targetName + "' as Startup for " + PEDAL_NAMES[activeTunePedal] + " and write to pedal EEPROM?")) return;
+        if (!confirm("Save '" + targetName + "' to the " + PEDAL_NAMES[activeTunePedal] + "? The pedal starts with this config, also without SimHub.")) return;
         try {
           const res = await fetch("/api/configs/startup", {
             method: "POST",
@@ -3373,7 +3382,7 @@
           });
           const data = await res.json();
           if (res.ok && data.ok) {
-            showToast("Set as Startup (EEPROM): " + data.startup);
+            showToast("Saved to pedal: " + data.startup);
             await loadConfigs();
             await loadConfig(activeTunePedal);
             try {
@@ -3381,7 +3390,7 @@
               if (stRes.ok) applyStateUpdate(await stRes.json());
             } catch { }
           } else {
-            showToast("Error: " + (data.error || "Set as Startup failed"));
+            showToast("Error: " + (data.error || "Save to pedal failed"));
           }
         } catch {
           showToast("Network error");
@@ -4816,8 +4825,7 @@
             document.getElementById("pVer-" + i).textContent = p.pedalVersion || "No data";
             const pvEl = document.getElementById("pPluginVer-" + i);
             if (pvEl) pvEl.textContent = p.pluginVersion || "-";
-            const isStartup = p.configEditing && p.defaultConfig && p.configEditing === p.defaultConfig;
-            document.getElementById("pCfg-" + i).textContent = (p.configEditing || "-") + (p.modified ? " *" : "") + (isStartup ? " (Startup)" : "");
+            document.getElementById("pCfg-" + i).textContent = configSaveLabel(p);
             const cfgSel = document.getElementById("pCfgSel-" + i);
             if (cfgSel && document.activeElement !== cfgSel && p.configEditing) {
               const matchOpt = Array.from(cfgSel.options).find(o => o.dataset && o.dataset.name === p.configEditing);

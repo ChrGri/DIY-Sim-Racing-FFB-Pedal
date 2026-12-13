@@ -725,7 +725,7 @@ namespace DiyFfbPedal
                                         // if pedal return DefaultConfig, clear the default setting and ask re send a default config in
                                         Plugin.Settings.DefaultConfig[pedalSelected] = "";
                                         Plugin._calculations.ConfigEditing[pedalSelected] = "";
-                                        ToastNotification($"No Stored Config found in Pedal{PedalConstStrings.PedalID[pedalSelected]}", $"{PedalConstStrings.PedalID[pedalSelected]}: Please Set a Config as Default");
+                                        ToastNotification($"{PedalConstStrings.PedalID[pedalSelected]}: no config saved on the pedal", "Open its Config Editor and use 'Save to pedal' (step 7, Save).");
                                     }
                                     else
                                     {

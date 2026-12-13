@@ -291,6 +291,14 @@ namespace DiyFfbPedal.UIFunction
                 {
                     byte tabRole = (byte)Plugin.Settings.table_selected;
 
+                    // only remember the config as saved on the pedal when it can actually be written to it
+                    if (_plugin.wpfHandle != null && !_plugin.wpfHandle.IsHomePedalConnected(tabRole))
+                    {
+                        MessageBox.Show($"Connect the {PedalConstStrings.PedalID[tabRole]} first, then save to the pedal.",
+                            "Save to pedal", MessageBoxButton.OK, MessageBoxImage.Information);
+                        return;
+                    }
+
                     // This writes storeToEeprom=1 - an unconditional role commit to
                     // whatever device is on this tab's COM port. The port-to-role
                     // mapping is just "which tab were you on when you connected", so

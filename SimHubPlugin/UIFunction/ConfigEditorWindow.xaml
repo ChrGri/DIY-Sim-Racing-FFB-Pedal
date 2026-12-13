@@ -96,7 +96,7 @@
             <RowDefinition Height="26"/>
         </Grid.RowDefinitions>
 
-        <!-- Target pedal & config status bar + quick save/startup actions -->
+        <!-- Target pedal & config status bar + save actions -->
         <Border Grid.Row="0" Style="{StaticResource Card}" Padding="10,6" Margin="0,0,0,8">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -116,7 +116,7 @@
                     <Button x:Name="BtnSaveAsConfig" Style="{StaticResource ModernPillButton}" Content="Save As..."
                             Height="24" Padding="10,0" FontSize="11"
                             Click="BtnSaveAsConfig_Click" Margin="0,0,6,0" ToolTip="Save as a new config file"/>
-                    <Button x:Name="BtnSetStartup" Style="{StaticResource ModernPillButton}" Content="Set as Startup"
+                    <Button x:Name="BtnSetStartup" Style="{StaticResource ModernPillButton}" Content="Save to pedal"
                             Height="24" Padding="10,0" FontSize="11"
                             Click="BtnSetStartup_Click" ToolTip="Only available when there are no unsaved changes"/>
                 </StackPanel>
@@ -218,6 +218,14 @@
                                         <TextBlock Grid.Column="2" x:Name="StepStatus_5" Text="" FontWeight="Bold"/>
                                     </Grid>
                                 </RadioButton>
+                                <RadioButton x:Name="StepNav_6" Tag="6" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked" Margin="0,6,0,0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="7" Foreground="#94A3B8"/>
+                                        <TextBlock Grid.Column="1" Text="Save" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="2" x:Name="StepStatus_6" Text="" FontWeight="Bold"/>
+                                    </Grid>
+                                </RadioButton>
                             </StackPanel>
 
                             <!-- Instruction + navigation -->
@@ -229,7 +237,7 @@
                                     <RowDefinition Height="*"/>
                                     <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
-                                <TextBlock x:Name="GuideStepCaption" Grid.Row="0" Text="STEP 1 OF 6" FontSize="10" FontWeight="Bold" Foreground="#38BDF8" FontFamily="Segoe UI, Arial"/>
+                                <TextBlock x:Name="GuideStepCaption" Grid.Row="0" Text="STEP 1 OF 7" FontSize="10" FontWeight="Bold" Foreground="#38BDF8" FontFamily="Segoe UI, Arial"/>
                                 <TextBlock x:Name="GuideTitle" Grid.Row="1" Text="Enter your hardware" FontSize="15" FontWeight="Bold" Foreground="#F8FAFC" FontFamily="Segoe UI, Arial" Margin="0,2,0,4"/>
                                 <TextBlock x:Name="GuideText" Grid.Row="2" Text="" FontSize="11.5" Foreground="#CBD5E1" FontFamily="Segoe UI, Arial" TextWrapping="Wrap"/>
                                 <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,10,0,0">
@@ -266,7 +274,7 @@
                                             </StackPanel>
                                             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                                                 <Button Style="{StaticResource ModernPillButton}" Click="CopyHardwareToOtherPedals_Click" Height="24" Width="190" Content="Copy to the other pedals…" FontFamily="Arial" FontSize="10" ToolTip="Copies the values on this page (load cell, spindle, directions, regen, safety, kinematics, homing) to the two other pedals."/>
-                                                <Button Style="{StaticResource ModernPillButton}" Click="StoreHardwareOnPedal_Click" Height="24" Width="230" Margin="8,0,0,0" Content="Store on pedal (set startup config)…" FontFamily="Arial" FontSize="10" ToolTip="Hardware values take effect once they are stored on the pedal and the pedal restarts.&#x0a;This sets the config you are editing as the pedal's startup config (with these hardware values)."/>
+                                                <Button Style="{StaticResource ModernPillButton}" Click="StoreHardwareOnPedal_Click" Height="24" Width="150" Margin="8,0,0,0" Content="Save to pedal…" FontFamily="Arial" FontSize="10" ToolTip="Hardware values take effect once they are stored on the pedal and the pedal restarts.&#x0a;This saves the config you are editing (with these hardware values) to the pedal; it starts with it, also without SimHub."/>
                                             </StackPanel>
                                         </StackPanel>
                                     </Border>
@@ -350,6 +358,25 @@
                                     </Border>
                                 </TabItem>
                             </TabControl>
+                        </TabItem>
+                        <!-- 7 Save -->
+                        <TabItem>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel>
+                                    <Border Style="{StaticResource Card}" Padding="15,10,15,12" Width="{lay:Layout TileWidth}" HorizontalAlignment="Left">
+                                        <StackPanel>
+                                            <TextBlock Text="Save" FontFamily="Arial Black" FontSize="12" Margin="0,0,0,6"/>
+                                            <StackPanel x:Name="SaveChecklist"/>
+                                            <WrapPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                                <Button Style="{StaticResource ToolActionPillButton}" Content="Overwrite current config" Height="28" Padding="12,0" Margin="0,0,6,6" Click="BtnOverwriteConfig_Click" ToolTip="Save the changes in the currently loaded config file"/>
+                                                <Button Style="{StaticResource ToolActionPillButton}" Content="Save As..." Height="28" Padding="12,0" Margin="0,0,16,6" Click="BtnSaveAsConfig_Click" ToolTip="Save as a new config file"/>
+                                                <Button Style="{StaticResource AccentPillButton}" Content="Save to pedal" Height="28" Padding="16,0" Margin="0,0,0,6" FontWeight="SemiBold" Click="BtnSetStartup_Click" ToolTip="Store this config in the pedal: it starts with it, also without SimHub"/>
+                                            </WrapPanel>
+                                            <TextBlock Text="Profiles can apply other configs per game or car; they change what the pedal runs, not what is saved on it." FontSize="11" Foreground="#94A3B8" FontFamily="Segoe UI, Arial" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </ScrollViewer>
                         </TabItem>
                     </TabControl>
                 </Grid>

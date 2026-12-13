@@ -304,6 +304,13 @@ namespace DiyFfbPedal.UIFunction
                         (Action)(() => CardFor(idx).OpenFirmwareMenu())));
                 }
 
+                // without a saved config the pedal starts with its built-in defaults (wrong hardware values) when SimHub is not running
+                if (IsPedalConnected(i) && PedalSaveStatus.NothingSaved(settings, i))
+                {
+                    items.Add(Tuple.Create(names[i] + ": no config saved on the pedal", "Save",
+                        (Action)(() => { parent.OpenConfigEditorForPedal((uint)idx); parent.SelectPedalStep(int.MaxValue); })));
+                }
+
                 bool wireless = settings.Pedal_ESPNow_Sync_flag != null && settings.Pedal_ESPNow_Sync_flag.Length > i && settings.Pedal_ESPNow_Sync_flag[i];
                 if (wireless && !bridgeRegistered)
                 {

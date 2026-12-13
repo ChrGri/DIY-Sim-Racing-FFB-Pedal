@@ -229,6 +229,7 @@ namespace DiyFfbPedal
         internal TextBlock StepStatus_3 => _configEditorWindow.StepStatus_3;
         internal TextBlock StepStatus_4 => _configEditorWindow.StepStatus_4;
         internal TextBlock StepStatus_5 => _configEditorWindow.StepStatus_5;
+        internal TextBlock StepStatus_6 => _configEditorWindow.StepStatus_6;
 
         unsafe public DIYFFBPedalControlUI()
         {

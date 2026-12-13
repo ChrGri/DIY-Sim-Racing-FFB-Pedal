@@ -15,7 +15,8 @@ namespace DiyFfbPedal
     {
         private const string WikiUrl = "https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/wiki";
         private const string DocsWikiUrl = "https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/blob/develop/docs/wiki";
-        private const int PedalStepCount = 6;
+        private const int PedalStepCount = 7;
+        private const int SaveStep = PedalStepCount - 1;
         private const int SetupStepCount = 2;
 
         private sealed class PedalStepGuide
@@ -46,7 +47,7 @@ namespace DiyFfbPedal
             {
                 Title = "Shape the force curve",
                 Text = "Set the travel range, the preload and the maximum force, then shape the curve (right-click adds or removes points). " +
-                       "Changes apply live. Save them with 'Overwrite current config' or 'Save As...' at the top of this window.",
+                       "Changes apply live. Save them in the last step (Save) or any time with the buttons at the top of this window.",
                 Url = WikiUrl + "/Pedal-theory",
             },
             new PedalStepGuide
@@ -59,7 +60,7 @@ namespace DiyFfbPedal
             new PedalStepGuide
             {
                 Title = "Map the game output",
-                Text = "The joystick curve maps pedal input to what the game receives. Limit the max game output if needed, " +
+                Text = "The game output curve maps pedal input to what the game receives. Limit the max game output if needed, " +
                        "and choose whether the game sees force (typical for a brake) or travel (clutch, throttle).",
                 Url = WikiUrl + "/Pedal-Joystick-out-and-comunication-with-Simhub",
             },
@@ -69,6 +70,13 @@ namespace DiyFfbPedal
                 Text = "ABS/TC and bite point vibrations, the minimum force for effects and your own scripted effects. " +
                        "Which effects are active per game or car is set in the profiles (HOME -> System card -> Manage...).",
                 Url = WikiUrl + "/Pedal-Effects",
+            },
+            new PedalStepGuide
+            {
+                Title = "Save your settings",
+                Text = "Save your changes in a config file ('Overwrite current config' or 'Save As...'), then 'Save to pedal': " +
+                       "the pedal stores this config and starts with it, also without SimHub. Restart the pedal if you changed hardware values.",
+                Url = DocsWikiUrl + "/Getting-started.md#saving-configs",
             },
         };
 
@@ -146,7 +154,7 @@ namespace DiyFfbPedal
         internal void GuideNext_Click(object sender, RoutedEventArgs e)
         {
             uint pedal = indexOfSelectedPedal_u;
-            if (_currentPedalStep >= SetupStepCount && pedal < 3)
+            if (_currentPedalStep >= SetupStepCount && _currentPedalStep < SaveStep && pedal < 3)
             {
                 _tuneStepDone[pedal, _currentPedalStep] = true;
                 UpdatePedalStepStatus();
@@ -185,14 +193,22 @@ namespace DiyFfbPedal
             HomeDashboardSection?.RefreshAllCards();
         }
 
+        /// <summary>'Save to pedal': stores the current config in the pedal (EEPROM), so it starts with it also without SimHub.</summary>
         internal void BtnSetStartup_Click(object sender, RoutedEventArgs e)
         {
             if (Plugin == null || Listbox_PedalConfig == null) return;
-            if (!Listbox_PedalConfig.SetEditingConfigAsStartup())
+            int pedal = (int)indexOfSelectedPedal_u;
+            if (!IsHomePedalConnected(pedal))
             {
-                System.Windows.MessageBox.Show("Please save the config before setting it as Startup.", "Set as Startup", MessageBoxButton.OK, MessageBoxImage.Information);
+                System.Windows.MessageBox.Show($"Connect the {PedalName(pedal)} first, then save to the pedal.", "Save to pedal", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
+            if (!Listbox_PedalConfig.SetEditingConfigAsStartup())
+            {
+                System.Windows.MessageBox.Show("Save your changes in a config file first ('Overwrite current config' or 'Save As...').", "Save to pedal", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            ToastNotification($"{PedalName(pedal)}: saved to pedal", "The pedal starts with this config, also without SimHub.");
             UpdatePedalStepStatus();
             HomeDashboardSection?.RefreshAllCards();
         }
@@ -246,14 +262,8 @@ namespace DiyFfbPedal
                     string cfgEditing = Plugin._calculations.ConfigEditing != null && Plugin._calculations.ConfigEditing.Length > pedal
                         ? Plugin._calculations.ConfigEditing[pedal]
                         : "";
-                    string defaultCfg = Plugin.Settings.DefaultConfig != null && Plugin.Settings.DefaultConfig.Length > pedal
-                        ? Plugin.Settings.DefaultConfig[pedal]
-                        : "";
-                    bool modified = Plugin._calculations.IsModifiedConfigNotSave != null && Plugin._calculations.IsModifiedConfigNotSave.Length > pedal && Plugin._calculations.IsModifiedConfigNotSave[pedal];
-                    bool isStartup = !string.IsNullOrEmpty(cfgEditing) && string.Equals(cfgEditing, defaultCfg, StringComparison.OrdinalIgnoreCase);
-                    EditorConfigBadge.Text = (string.IsNullOrEmpty(cfgEditing) ? "-" : cfgEditing) +
-                                             (modified ? " *" : "") +
-                                             (isStartup ? " (Startup)" : "");
+                    bool modified = UIFunction.PedalSaveStatus.Modified(Plugin._calculations, pedal);
+                    EditorConfigBadge.Text = UIFunction.PedalSaveStatus.Label(Plugin.Settings, Plugin._calculations, pedal);
 
                     if (BtnOverwriteConfig != null)
                     {
@@ -264,8 +274,8 @@ namespace DiyFfbPedal
                         bool canStartup = !modified && !string.IsNullOrEmpty(cfgEditing);
                         BtnSetStartup.IsEnabled = canStartup;
                         BtnSetStartup.ToolTip = canStartup
-                            ? "Store this config as the pedal's startup config (EEPROM)"
-                            : "Only available when there are no unsaved changes";
+                            ? "Store this config in the pedal: it starts with it, also without SimHub"
+                            : "Save your changes in a config file first";
                     }
                 }
 
@@ -291,11 +301,13 @@ namespace DiyFfbPedal
                 else SetStepStatus(StepStatus_1, "!", StepWarnBrush, "Servo registers not written yet: use 'Flash to servo' in 'Servo Registers'");
 
                 TextBlock[] tuneStatus = { null, null, StepStatus_2, StepStatus_3, StepStatus_4, StepStatus_5 };
-                for (int s = SetupStepCount; s < PedalStepCount; s++)
+                for (int s = SetupStepCount; s < SaveStep; s++)
                 {
                     bool done = pedal >= 0 && pedal < 3 && _tuneStepDone[pedal, s];
                     SetStepStatus(tuneStatus[s], done ? "✔" : "", StepOkBrush, done ? "Gone through in this session" : null);
                 }
+
+                UpdateSaveStep(pedal, connected);
 
                 _updatingStepFlowUi = true;
                 Toggle_KeepHardware.IsChecked = Plugin.Settings.KeepHardwareOnConfigApply;
@@ -323,6 +335,55 @@ namespace DiyFfbPedal
             Plugin.Settings.ServoConfigured[pedal] = configured;
             Plugin.SavePluginSettings();
             UpdatePedalStepStatus();
+        }
+
+        /// <summary>Step 7 (Save): checklist 'saved in a config file' and 'saved on the pedal', plus the step check.</summary>
+        private void UpdateSaveStep(int pedal, bool connected)
+        {
+            var settings = Plugin.Settings;
+            var calc = Plugin._calculations;
+            string running = UIFunction.PedalSaveStatus.Running(calc, pedal);
+            string saved = UIFunction.PedalSaveStatus.SavedOnPedal(settings, pedal);
+            bool modified = UIFunction.PedalSaveStatus.Modified(calc, pedal);
+
+            bool fileOk = !string.IsNullOrEmpty(running) && !modified;
+            bool pedalOk = UIFunction.PedalSaveStatus.RunningIsSaved(settings, calc, pedal);
+
+            string fileText = fileOk
+                ? $"Saved in config file '{running}'"
+                : string.IsNullOrEmpty(running)
+                    ? "Not saved as a config file yet: use 'Save As...'"
+                    : $"Unsaved changes: 'Overwrite current config' saves them in '{running}', 'Save As...' in a new file";
+            string pedalText = pedalOk
+                ? "Saved on the pedal: it starts with this config, also without SimHub"
+                : string.IsNullOrEmpty(saved)
+                    ? "No config saved on the pedal yet: use 'Save to pedal'"
+                    : $"The pedal has '{saved}' saved, not this config: use 'Save to pedal'";
+            if (!pedalOk && !connected) pedalText += $" (connect the {PedalName(pedal)} first)";
+
+            if (_configEditorWindow?.FindName("SaveChecklist") is StackPanel list)
+            {
+                list.Children.Clear();
+                list.Children.Add(BuildCheckRow(fileOk, fileText));
+                list.Children.Add(BuildCheckRow(pedalOk, pedalText));
+            }
+
+            bool done = fileOk && pedalOk;
+            SetStepStatus(StepStatus_6, done ? "✔" : "!", done ? StepOkBrush : StepWarnBrush,
+                done ? "Config saved in its file and on the pedal" : (fileOk ? pedalText : fileText));
+        }
+
+        private static TextBlock BuildCheckRow(bool ok, string text)
+        {
+            return new TextBlock
+            {
+                Text = (ok ? "✔  " : "○  ") + text,
+                Foreground = ok ? StepOkBrush : new SolidColorBrush(Color.FromRgb(0x94, 0xA3, 0xB8)),
+                FontSize = 12,
+                FontFamily = new FontFamily("Segoe UI, Arial"),
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 2, 0, 2)
+            };
         }
 
         private static void SetStepStatus(TextBlock target, string text, Brush brush, string tooltip)
@@ -381,7 +442,7 @@ namespace DiyFfbPedal
             int source = (int)indexOfSelectedPedal_u;
             var result = MessageBox.Show(
                 $"Copy the hardware values of the {PedalName(source)} (load cell, spindle pitch, directions, regen handling, safety, kinematics, homing) to the other two pedals?\n\n" +
-                "Connected pedals receive them right away. Store them on each pedal afterwards (step 2 → 'Store on pedal').",
+                "Connected pedals receive them right away. Save them to each pedal afterwards ('Save to pedal' on this page or in the last step).",
                 "Copy hardware values", MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (result != MessageBoxResult.Yes) return;
 
@@ -411,23 +472,23 @@ namespace DiyFfbPedal
             int pedal = (int)indexOfSelectedPedal_u;
             if (!IsHomePedalConnected(pedal))
             {
-                MessageBox.Show($"Connect the {PedalName(pedal)} first (step 1).", "Store on pedal", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show($"Connect the {PedalName(pedal)} first.", "Save to pedal", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
-            // remember the current page values so they are written into the startup config
+            // remember the current page values so they are written into the config saved on the pedal
             Plugin.HardwareGuard?.Capture(pedal, dap_config_st[pedal]);
             if (Plugin.Settings != null && !Plugin.Settings.KeepHardwareOnConfigApply)
             {
-                MessageBox.Show("'Keep these values when applying configs' is switched off, so the startup config is stored exactly as saved in its file. " +
-                    "Switch it on to store the hardware values shown on this page.", "Store on pedal", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show("'Keep these values when applying configs' is switched off, so the pedal gets the config exactly as saved in its file. " +
+                    "Switch it on to save the hardware values shown on this page.", "Save to pedal", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             if (!Listbox_PedalConfig.SetEditingConfigAsStartup())
             {
-                MessageBox.Show("Save your settings as a config first ('Save as new config' in the config list on the left), then press this button again.",
-                    "Store on pedal", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show("Save your changes in a config file first ('Overwrite current config' or 'Save As...' at the top), then press this button again.",
+                    "Save to pedal", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
-            ToastNotification($"{PedalName(pedal)}: stored", "Restart the pedal so the hardware values take effect.");
+            ToastNotification($"{PedalName(pedal)}: saved to pedal", "Restart the pedal so the hardware values take effect.");
         }
     }
 }

@@ -1234,7 +1234,7 @@ namespace DiyFfbPedal
 
             if (string.IsNullOrWhiteSpace(targetName))
             {
-                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "No config file selected to save as startup." }).ConfigureAwait(false);
+                await WriteJsonResponseAsync(stream, 400, "Bad Request", new { error = "No config file selected to save to the pedal." }).ConfigureAwait(false);
                 return;
             }
 
@@ -1242,7 +1242,7 @@ namespace DiyFfbPedal
                 _plugin._calculations.IsModifiedConfigNotSave.Length > pedal &&
                 _plugin._calculations.IsModifiedConfigNotSave[pedal])
             {
-                await WriteJsonResponseAsync(stream, 409, "Conflict", new { error = "Unsaved changes detected. Please overwrite current config or Save As before setting as startup." }).ConfigureAwait(false);
+                await WriteJsonResponseAsync(stream, 409, "Conflict", new { error = "Unsaved changes detected. Please overwrite current config or Save As before saving to the pedal." }).ConfigureAwait(false);
                 return;
             }
 

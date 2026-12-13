@@ -723,7 +723,7 @@ namespace DiyFfbPedal
                             {
                                 Plugin.Settings.DefaultConfig[pedalSelected] = "";
                                 Plugin._calculations.ConfigEditing[pedalSelected] = "";
-                                ToastNotification($"No Startup Config found in Pedal{PedalConstStrings.PedalID[pedalSelected]}", $"{PedalConstStrings.PedalID[pedalSelected]}: Please Set a Config as Startup");
+                                ToastNotification($"{PedalConstStrings.PedalID[pedalSelected]}: no config saved on the pedal", "Open its Config Editor and use 'Save to pedal' (step 7, Save).");
                             }
                             else
                             {

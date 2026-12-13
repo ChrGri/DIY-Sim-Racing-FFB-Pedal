@@ -250,7 +250,7 @@
     <value>Save as new config</value>
   </data>
   <data name="DIYFFBPedalPlugin_TextConfigListSetAsStartup" xml:space="preserve">
-    <value>Set as startup config</value>
+    <value>Save to pedal</value>
   </data>
   <data name="DIYFFBPedalPlugin_TextConfigListTittle" xml:space="preserve">
     <value>Config List</value>
