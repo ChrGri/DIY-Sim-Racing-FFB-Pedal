@@ -131,22 +131,22 @@
                             <Label Content="Rudder" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
-                    <Button Style="{StaticResource WebToolButton}" Click="BtnPluginUpdate_Click" MouseRightButtonUp="BtnPluginRollback_Click" ToolTip="Left-click: update to latest. Right-click: open rollback window">
+                    <Button Style="{StaticResource WebToolButton}" Click="BtnPluginUpdate_Click" MouseRightButtonUp="BtnPluginRollback_Click" ToolTip="Plugin update. Left-click: update to latest. Right-click: open rollback window">
                         <StackPanel>
                             <Image Width="22" Height="22" Source="{StaticResource PluginUpdate}" />
-                            <Label Content="{SLoc DIYFFBPedalPlugin_TextBtnPluginUpdate, 'Plugin Update'}" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                            <Label Content="Update" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
-                    <Button Style="{StaticResource WebToolButton}" Click="BtnLocalization_Click" ToolTip="Localization">
+                    <Button Style="{StaticResource WebToolButton}" Click="BtnLocalization_Click" ToolTip="Language (localization)">
                         <StackPanel>
                             <Image Width="22" Height="22" Source="{StaticResource Localization}" />
-                            <Label Content="{SLoc DIYFFBPedalPlugin_TextBtnLocalization, 'Localization'}" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                            <Label Content="Language" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Button x:Name="BtnOpenWebUi" Style="{StaticResource WebToolButton}" Click="OpenWebUi_Click" ToolTip="Open WebUI / QR Code">
                         <StackPanel>
                             <Image Width="22" Height="22" Source="{StaticResource CommunityConfig}" />
-                            <Label Content="Open WebUI" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                            <Label Content="WebUI" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
                 </WrapPanel>
