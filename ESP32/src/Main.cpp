@@ -397,13 +397,6 @@ KalmanFilter1stOrder *kalman = NULL;
 #include "SignalFilter_2nd_order.h"
 KalmanFilter2ndOrder *kalman_2nd_order = NULL;
 
-#include "SignalFilter_IMM.h"
-KalmanFilterIMM *kalman_imm = NULL;
-
-// plate inertia identification for the IMM filter, requested after each homing
-#include "PlateInertiaIdentification.h"
-PlateInertiaIdentification plateInertiaIdentification;
-volatile bool g_plateInertiaIdentificationRequested_b = false;
 
 /**********************************************************************************************/
 /*                                                                                            */
@@ -1436,7 +1429,6 @@ void setup() {
   // setup Kalman filters
   kalman = new KalmanFilter1stOrder(loadcell->getVarianceEstimate());
   kalman_2nd_order = new KalmanFilter2ndOrder(loadcell->getVarianceEstimate());
-  kalman_imm = new KalmanFilterIMM(loadcell->getVarianceEstimate());
 
   // Servo not found (e.g. ESP32 on USB, servo powered later): wait in standby
   // instead of restarting the ESP. The servo task keeps looking for the servo,
@@ -1463,7 +1455,6 @@ void setup() {
   } else {
     g_pedalOperationalState_u8 = (uint8_t)PEDAL_STATE_ACTIVE_E;
     performPedalHomingSequence(dap_config_st_local);
-    g_plateInertiaIdentificationRequested_b = true;
   }
 
   // send to config handling task
@@ -2448,9 +2439,12 @@ void IRAM_ATTR_FLAG pedalUpdateTask(void *pvParameters) {
                       .kfModelNoise_u8) /
                      5000.0f;
       static float lastPedalForce_fl32 = 0.0f;
-      static uint8_t s_lastKfModelOrder_u8 = 0xFF;
       uint8_t kfModelOrder_u8 =
           dap_config_pedalUpdateTask_st.payloadPedalConfig_st.kfModelOrder_u8;
+      // 4 was the removed IMM filter: old configs fall back to the default filter
+      if (kfModelOrder_u8 > 3) {
+        kfModelOrder_u8 = 0;
+      }
       // const velocity model denoising filter
       switch (kfModelOrder_u8) {
       case 0: // const. velocity Kalman filter
@@ -2477,45 +2471,6 @@ void IRAM_ATTR_FLAG pedalUpdateTask(void *pvParameters) {
             ((float)REPETITION_INTERVAL_PEDAL_UPDATE_TASK_IN_US_I64 * 1e-6f);
         lastPedalForce_fl32 = filteredReading;
         break;
-      case 4: // IMM Kalman filter (HOLD / MOVE hypotheses)
-      {
-        // the loadcell noise was identified in loadcell units, scale it to
-        // pedal force units (conversion is linear in the loadcell force)
-        float loadcellToPedalForceGain_fl32 = convertToPedalForce(
-            1.0f, sledPosition, &dap_config_pedalUpdateTask_st);
-        kalman_imm->setMeasurementVariance(
-            loadcell->getVarianceEstimate() * loadcellToPedalForceGain_fl32 *
-            loadcellToPedalForceGain_fl32);
-
-        // start from the current force when the filter gets selected
-        if (s_lastKfModelOrder_u8 != kfModelOrder_u8) {
-          kalman_imm->reset(pedalForce_fl32);
-        }
-
-        // known inputs: admittance model position and acceleration of the
-        // previous cycle (plate inertia and foot reaction are explained by them)
-        filteredReading = kalman_imm->filteredValue(
-            pedalForce_fl32, newLoadcellSample_b, cycleTime_s_fl32,
-            dap_config_pedalUpdateTask_st.payloadPedalConfig_st
-                .kfModelNoise_u8,
-            admittanceStates_st.physicalPos_m,
-            admittanceStates_st.virtualAcc_mps2);
-        changeVelocity = kalman_imm->changeVelocity();
-
-        // 1 Hz debug print of the estimated foot stiffness
-        static uint32_t s_lastImmDebugPrintMs_u32 = 0;
-        if ((dap_config_pedalUpdateTask_st.payloadPedalConfig_st
-                 .debugFlags0_u8 &
-             DEBUG_INFO_0_STATE_EXTENDED_INFO_STRUCT_U8) &&
-            (millis() - s_lastImmDebugPrintMs_u32 > 1000u)) {
-          s_lastImmDebugPrintMs_u32 = millis();
-          ActiveSerial->printf(
-              "[IMM] k_foot=%.0f kg/m, mu_hold=%.2f\n",
-              kalman_imm->footStiffness_kgPerM(),
-              kalman_imm->holdProbability());
-        }
-        break;
-      }
       default: // No filter
         filteredReading = pedalForce_fl32;
         changeVelocity =
@@ -2523,7 +2478,6 @@ void IRAM_ATTR_FLAG pedalUpdateTask(void *pvParameters) {
             ((float)REPETITION_INTERVAL_PEDAL_UPDATE_TASK_IN_US_I64 * 1e-6f);
         lastPedalForce_fl32 = filteredReading;
       }
-      s_lastKfModelOrder_u8 = kfModelOrder_u8;
       // write filter reading into calculation_st
       dap_calculationVariables_st.currentForceReading_fl32 = filteredReading;
 
@@ -2574,7 +2528,6 @@ void IRAM_ATTR_FLAG pedalUpdateTask(void *pvParameters) {
         delay(100);
         ActiveSerial->println("Waking up pedal -> running homing sequence");
         performPedalHomingSequence(dap_config_pedalUpdateTask_st);
-        g_plateInertiaIdentificationRequested_b = true;
         stepper->servoStatus = SERVO_CONNECTED;
         g_pedalOperationalState_u8 = (uint8_t)PEDAL_STATE_ACTIVE_E;
         servoActionLast = millis();
@@ -2922,16 +2875,9 @@ void IRAM_ATTR_FLAG pedalUpdateTask(void *pvParameters) {
             endstopBehavior_st.travelRange_mm_fl32, 0.0f,
             10.0f); // constrain the stiffness to a max value for safety
 
-        // HOLD probability of the IMM force filter adds damping near standstill
-        float holdProbability_01 =
-            (dap_config_pedalUpdateTask_st.payloadPedalConfig_st
-                 .kfModelOrder_u8 == 4)
-                ? kalman_imm->holdProbability()
-                : 0.0f;
-
         // Racing Pedal control algorithm (Throttle / Brake / Clutch)
         // debug telemetry (incl. the Landi detector) only when the extended
-        // state is streamed; admittanceStates_st is always needed (IMM inputs)
+        // state is streamed; admittanceStates_st is always needed
         bool extendedTelemetry_b =
             (dap_config_pedalUpdateTask_st.payloadPedalConfig_st.debugFlags0_u8 &
              DEBUG_INFO_0_STATE_EXTENDED_INFO_STRUCT_U8) != 0;
@@ -2939,94 +2885,13 @@ void IRAM_ATTR_FLAG pedalUpdateTask(void *pvParameters) {
             filteredReading, stepper, &forceCurve, &dap_calculationVariables_st,
             &dap_config_pedalUpdateTask_st, effectOffsets_st, endstopBehavior_st,
             extendedTelemetry_b ? &admittanceDebugInfo_st : nullptr,
-            &admittanceStates_st, holdProbability_01, cycleTime_s_fl32,
+            &admittanceStates_st, cycleTime_s_fl32,
             brakeResistorAvailable_01,
             stepper->getBrakeResistorActivationVoltage(),
             &s_brakeResistorDutyRequest_01);
         positionWithoutEffect = (int32_t)Position_Next_fl32;
       }
 
-      // Plate inertia identification (IMM filter only, not in rudder mode, only
-      // if the experimental inertia compensation is enabled): runs once after
-      // each homing, moves the pedal along a small two-tone trajectory and
-      // identifies inertia coefficient and delay of the plate.
-      static float s_identRestSledPos_mm_fl32 = 0.0f;
-      static float s_identArcPerSledMm_m_fl32 = 0.0f;
-      if (g_plateInertiaIdentificationRequested_b) {
-        g_plateInertiaIdentificationRequested_b = false;
-        bool isRudderModeActive_b =
-            dap_calculationVariables_st.rudderStatus_b ||
-            dap_calculationVariables_st.helicopterRudderStatus_b;
-        if ((dap_config_pedalUpdateTask_st.payloadPedalConfig_st
-                 .kfModelOrder_u8 == 4) &&
-            kalman_imm->isInertiaCompensationEnabled() &&
-            !isRudderModeActive_b &&
-            (g_pedalOperationalState_u8 == (uint8_t)PEDAL_STATE_ACTIVE_E)) {
-          // local gain pedal arc (m) per sled mm at the rest position
-          s_identRestSledPos_mm_fl32 = sledPosition;
-          float leverArm_m_fl32 =
-              ((float)dap_config_pedalUpdateTask_st.payloadPedalConfig_st
-                   .lengthPedalB_i16 +
-               (float)dap_config_pedalUpdateTask_st.payloadPedalConfig_st
-                   .lengthPedalD_i16) *
-              0.001f;
-          float angleAtRest_deg_fl32 = pedalInclineAngleDeg(
-              s_identRestSledPos_mm_fl32, &dap_config_pedalUpdateTask_st);
-          float angleAtRestPlus1mm_deg_fl32 =
-              pedalInclineAngleDeg(s_identRestSledPos_mm_fl32 + 1.0f,
-                                   &dap_config_pedalUpdateTask_st);
-          s_identArcPerSledMm_m_fl32 =
-              fabsf(angleAtRestPlus1mm_deg_fl32 - angleAtRest_deg_fl32) *
-              DEG_TO_RAD_FL32 * leverArm_m_fl32;
-
-          if (s_identArcPerSledMm_m_fl32 > 1e-5f) {
-            float loadcellToPedalForceGain_fl32 = convertToPedalForce(
-                1.0f, sledPosition, &dap_config_pedalUpdateTask_st);
-            ActiveSerial->println("[IMM] Plate inertia identification started");
-            plateInertiaIdentification.start(
-                loadcell->getVarianceEstimate() *
-                loadcellToPedalForceGain_fl32 * loadcellToPedalForceGain_fl32);
-          }
-        }
-      }
-      if (plateInertiaIdentification.isActive()) {
-        float arcOffset_m_fl32 = plateInertiaIdentification.update(
-            (float)REPETITION_INTERVAL_PEDAL_UPDATE_TASK_IN_US_I64 * 1e-6f,
-            newLoadcellSample_b, pedalForce_fl32);
-
-        // override the strategy target with the excitation trajectory
-        float sledMmPerStep_fl32 =
-            motorRevolutionsPerSteps_fl32 *
-            (float)dap_config_pedalUpdateTask_st.payloadPedalConfig_st
-                .spindlePitch_mmPerRev_u8;
-        float targetSledPos_mm_fl32 =
-            s_identRestSledPos_mm_fl32 +
-            arcOffset_m_fl32 / s_identArcPerSledMm_m_fl32;
-        Position_Next_fl32 = (float)stepper->getMinPosition() +
-                             targetSledPos_mm_fl32 / sledMmPerStep_fl32;
-        positionWithoutEffect = (int32_t)Position_Next_fl32;
-
-        if (!plateInertiaIdentification.isActive()) {
-          if (plateInertiaIdentification.isResultValid()) {
-            kalman_imm->setInertiaModel(
-                plateInertiaIdentification.getInertiaCoefficient_kgPerMps2(),
-                plateInertiaIdentification.getDelay_s());
-            ActiveSerial->printf(
-                "[IMM] Plate inertia: c_m=%.4f kg/(m/s^2) (m_eq=%.3f kg), "
-                "delay=%.2f ms, k_g=%.1f kg/m\n",
-                plateInertiaIdentification.getInertiaCoefficient_kgPerMps2(),
-                plateInertiaIdentification.getInertiaCoefficient_kgPerMps2() *
-                    9.81f,
-                plateInertiaIdentification.getDelay_s() * 1000.0f,
-                plateInertiaIdentification.getGravityStiffness_kgPerM());
-          } else {
-            ActiveSerial->println(
-                "[IMM] Plate inertia identification failed (foot on pedal?), "
-                "keeping previous inertia model");
-          }
-          kalman_imm->reset(pedalForce_fl32);
-        }
-      }
       // end profiler 4, movement strategy
       profiler_pedalUpdateTask.end(5);
 
@@ -3632,13 +3497,6 @@ void IRAM_ATTR_FLAG pedalUpdateTask(void *pvParameters) {
             (uint8_t)lroundf(brakeResistorDuty_01 * 255.0f); // PWM duty
         dap_state_extended_st_lcl_pedalUpdateTask.payloadPedalStateExtended_st
             .oscillationMonitorValue_u8 = 0.0f;
-        // IMM filter: probability of the MOVE hypothesis (0 = HOLD, 255 = MOVE)
-        if (dap_config_pedalUpdateTask_st.payloadPedalConfig_st
-                .kfModelOrder_u8 == 4) {
-          dap_state_extended_st_lcl_pedalUpdateTask.payloadPedalStateExtended_st
-              .oscillationMonitorValue_u8 =
-              (uint8_t)(kalman_imm->moveProbability() * 255.0f);
-        }
 
         dap_state_extended_st_lcl_pedalUpdateTask.payloadPedalStateExtended_st
             .admittance_expectedForce_N =

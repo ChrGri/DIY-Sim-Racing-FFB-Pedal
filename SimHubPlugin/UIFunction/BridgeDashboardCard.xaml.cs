@@ -28,6 +28,7 @@ namespace DiyFfbPedal.UIFunction
         private bool _isUpdating;
         private bool _comInitialized;
         private int _hidRateRotateStep;
+        private bool _detailsOpen;
 
         public event Action EditRequested;
         public event Action<string> ToolRequested;
@@ -86,13 +87,22 @@ namespace DiyFfbPedal.UIFunction
                 }
                 TxtProtocolVersion.Text = Constants.pedalConfigPayload_version.ToString();
                 TxtBridgeVersion.Text = bridgeVer;
+                if (FirmwareVersionCheck.IsBridgeOutdated(calc, out string bridgeVerShort))
+                {
+                    RunFirmwareHint.Text = "⚠ Firmware " + bridgeVerShort + " is older than the plugin – update";
+                    TxtFirmwareHint.Visibility = Visibility.Visible;
+                }
+                else
+                {
+                    TxtFirmwareHint.Visibility = Visibility.Collapsed;
+                }
                 _hidRateRotateStep++;
                 TxtHidRate.Text = FormatRotatingPedalHidRate(calc, settings);
 
                 // Connection: standard bridge = USB HID (automatic); Fanatec/Pico bridge = serial COM port
                 bool serialBridge = settings.IsFanatecAndPicoSupport;
                 bool serialOpen = _plugin.ESPsync_serialPort != null && _plugin.ESPsync_serialPort.IsOpen;
-                RowComPort.IsEnabled = serialBridge;
+                RowComPort.Visibility = serialBridge ? Visibility.Visible : Visibility.Collapsed;
                 TglFanatecOrPico.IsChecked = serialBridge;
                 TglAutoConnect.IsEnabled = serialBridge;
                 TglAutoConnect.IsChecked = serialBridge && settings.IsBridgeAutoConnect;
@@ -230,6 +240,21 @@ namespace DiyFfbPedal.UIFunction
             if (_isUpdating || _plugin?.Settings == null) return;
             _plugin.Settings.IsBridgeAutoConnect = TglAutoConnect.IsChecked == true;
             _plugin.SavePluginSettings();
+        }
+
+        private void ToggleDetails_Click(object sender, RoutedEventArgs e)
+        {
+            _detailsOpen = !_detailsOpen;
+            Visibility v = _detailsOpen ? Visibility.Visible : Visibility.Collapsed;
+            DetailsArea.Visibility = v;
+            RunDetailsToggle.Text = _detailsOpen ? "▾ Hide details" : "▸ Details";
+        }
+
+        private void BtnMore_Click(object sender, RoutedEventArgs e)
+        {
+            MoreMenu.PlacementTarget = BtnMore;
+            MoreMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+            MoreMenu.IsOpen = true;
         }
 
         private void BtnEdit_Click(object sender, RoutedEventArgs e) => EditRequested?.Invoke();

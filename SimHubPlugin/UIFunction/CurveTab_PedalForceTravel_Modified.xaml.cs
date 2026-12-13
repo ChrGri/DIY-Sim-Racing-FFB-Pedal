@@ -232,7 +232,7 @@ namespace DiyFfbPedal.UIFunction
                 rect_SABS_Control.Visibility = Visibility.Hidden;
                 text_SABS.Visibility = Visibility.Hidden;
             }
-            text_point_pos.Visibility = Visibility.Hidden;
+            RefreshPointTip();
             double control_rect_value_max = 100;
             double dyy = mainCanvas.Height / control_rect_value_max;
             //Canvas.SetTop(rect0, mainCanvas.Height - dyy * dap_config_st.payloadPedalConfig_.relativeForce_p000 - rect0.Height / 2);
@@ -428,7 +428,7 @@ namespace DiyFfbPedal.UIFunction
                 var rectangle = sender as Rectangle;
                 calculation.isDragging = false;
                 rectangle.ReleaseMouseCapture();
-                text_point_pos.Visibility = Visibility.Hidden;
+                pointTip.Visibility = Visibility.Hidden;
                 //text_point_pos_rudder.Visibility = Visibility.Hidden;
                 //SolidColorBrush buttonBackground = btn_update.Background as SolidColorBrush;
                 //Color color = Color.FromArgb(150, buttonBackground.Color.R, buttonBackground.Color.G, buttonBackground.Color.B);
@@ -803,7 +803,6 @@ namespace DiyFfbPedal.UIFunction
         public void updatePedalState(ushort pedalPosition_u16, ushort pedalForce_u16)
         {
             if (!this.IsVisible) return;
-            text_point_pos.Visibility = Visibility.Hidden;
             double control_rect_value_max = 65535;
             double dyy = mainCanvas.Height / control_rect_value_max;
             double dxx = mainCanvas.Width / control_rect_value_max;
@@ -1025,6 +1024,8 @@ namespace DiyFfbPedal.UIFunction
             rect.MouseLeftButtonDown += Rect_MouseLeftButtonDown;
             rect.MouseLeftButtonUp += Rect_MouseLeftButtonUp;
             rect.MouseMove += Rect_MouseMove;
+            rect.MouseEnter += Rect_MouseEnter;
+            rect.MouseLeave += Rect_MouseLeave;
 
             mainCanvas.Children.Add(rect);
         }
@@ -1107,10 +1108,7 @@ namespace DiyFfbPedal.UIFunction
                     rect.Effect = dropShadowEffect;
 
                 }
-                text_point_pos.Visibility = Visibility.Visible;
-                text_point_pos.Text = "#" + rect.Tag.ToString();
-                text_point_pos.Text += "\nTravel:" + travel[(int)rect.Tag] + "%";
-                text_point_pos.Text += "\nForce: " + force[(int)rect.Tag] + "%";
+                ShowPointTip(rect);
 
 
             }
@@ -1140,10 +1138,7 @@ namespace DiyFfbPedal.UIFunction
                 Canvas.SetTop(draggingRect, newTop);
                 UpdateRectState();
                 Update_BrakeForceCurve();
-                text_point_pos.Visibility = Visibility.Visible;
-                text_point_pos.Text = "#"+draggingRect.Tag.ToString();
-                text_point_pos.Text += "\nTravel:" + travel[(int)draggingRect.Tag ] + "%";
-                text_point_pos.Text += "\nForce: " + force[(int)draggingRect.Tag ] + "%";
+                ShowPointTip(draggingRect);
                 //writeForceAndTravelToConfig();
             }
         }
@@ -1166,7 +1161,40 @@ namespace DiyFfbPedal.UIFunction
                 
                 writeForceAndTravelToConfig();
             }
-            text_point_pos.Visibility = Visibility.Hidden;
+            Rectangle hovered = sender as Rectangle;
+            if (hovered != null && hovered.IsMouseOver) ShowPointTip(hovered);
+            else pointTip.Visibility = Visibility.Hidden;
+        }
+
+        /// <summary>After a redraw: keep the datatip on the dragged or hovered point, hide it otherwise.</summary>
+        private void RefreshPointTip()
+        {
+            Rectangle target = draggingRect ?? mainCanvas.Children.OfType<Rectangle>().FirstOrDefault(r => r.Tag is int && r.IsMouseOver);
+            if (target != null) ShowPointTip(target);
+            else pointTip.Visibility = Visibility.Hidden;
+        }
+
+        private void Rect_MouseEnter(object sender, MouseEventArgs e)
+        {
+            if (draggingRect == null) ShowPointTip(sender as Rectangle);
+        }
+
+        private void Rect_MouseLeave(object sender, MouseEventArgs e)
+        {
+            if (draggingRect == null) pointTip.Visibility = Visibility.Hidden;
+        }
+
+        /// <summary>Datatip next to a control point: travel in % and mm, force in % and kg.</summary>
+        private void ShowPointTip(Rectangle rect)
+        {
+            if (rect == null || !(rect.Tag is int i) || i < 0 || i >= travel.Length || i >= force.Length) return;
+            var p = dap_config_st.payloadPedalConfig_;
+            double travelPct = travel[i];
+            double forcePct = force[i];
+            double travelMm = p.lengthPedal_travel * (p.pedalStartPosition + travelPct * (p.pedalEndPosition - p.pedalStartPosition) / 100.0) / 100.0;
+            double forceKg = p.preloadForce + forcePct * (p.maxForce - p.preloadForce) / 100.0;
+            text_point_pos.Text = string.Format("Travel  {0:0} %  ({1:0} mm)\nForce   {2:0} %  ({3:0.0} kg)", travelPct, travelMm, forcePct, forceKg);
+            CurvePointTip.Place(pointTip, mainCanvas, rect, RectSize);
         }
         private void readForceAndTravelFromConfig()
         {

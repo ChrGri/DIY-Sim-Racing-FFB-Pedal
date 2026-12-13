@@ -1147,7 +1147,7 @@ namespace DiyFfbPedal
             if (Plugin.ESPsync_serialPort.IsOpen || Plugin.BridgeHidService.IsConnected)
             {
 
-                if (Pedal_connect_status == (byte)PedalAvailability.ThreePedalConnect)
+                if (Pedal_connect_status == (byte)PedalAvailability.ThreePedalConnect || Pedal_connect_status == (byte)PedalAvailability.TwoPedalConnectClutchThrottle)
                 {
                     Plugin.Rudder_Pedal_idx[0] = 0;
                     Plugin.Rudder_Pedal_idx[1] = 2;
@@ -1157,7 +1157,7 @@ namespace DiyFfbPedal
                     Plugin.Rudder_Pedal_idx[0] = 1;
                     Plugin.Rudder_Pedal_idx[1] = 2;
                 }
-                if (Pedal_connect_status == (byte)PedalAvailability.TwoPedalConnectBrakeThrottle || Pedal_connect_status == (byte)PedalAvailability.ThreePedalConnect)
+                if (IsRudderPedalPairAvailable)
                 {
                     if (Plugin.Rudder_status)
                     {

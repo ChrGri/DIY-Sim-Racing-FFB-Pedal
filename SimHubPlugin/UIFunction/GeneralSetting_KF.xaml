@@ -26,12 +26,11 @@
                 </StackPanel>
                 <StackPanel Height="50" Width="510" Margin="12,0,0,0" Orientation="Horizontal" HorizontalAlignment="Left">
                     <Label Content="{SLoc DIYFFBPedalPlugin_TextKFSettingFilterModel, 'Filter type:'}" Height="20" Width="60" FontSize="10" Padding="0,0,0,0" VerticalContentAlignment="Center"/>
-                    <ComboBox x:Name="KF_filter_order"    Width="120" Height="10" FontSize="10" SelectedIndex="0" Margin="0,0,0,0" BorderThickness="0,0,0,0" SelectionChanged="KF_filter_order_SelectionChanged" ToolTip="How the load cell force is denoised before it drives the pedal.&#x0a;Kalman (velocity): Kalman filter, good default, little lag.&#x0a;Kalman (accel.): follows fast force changes a bit better, slightly more noise.&#x0a;Exponential filter: simple smoothing, more lag at the same noise level.&#x0a;None: raw force, fastest but noisiest.&#x0a;IMM adaptive: switches between strong smoothing while holding and fast tracking while pressing.">
+                    <ComboBox x:Name="KF_filter_order"    Width="120" Height="10" FontSize="10" SelectedIndex="0" Margin="0,0,0,0" BorderThickness="0,0,0,0" SelectionChanged="KF_filter_order_SelectionChanged" ToolTip="How the load cell force is denoised before it drives the pedal.&#x0a;Kalman (velocity): Kalman filter, good default, little lag.&#x0a;Kalman (accel.): follows fast force changes a bit better, slightly more noise.&#x0a;Exponential filter: simple smoothing, more lag at the same noise level.&#x0a;None: raw force, fastest but noisiest.">
                         <ComboBoxItem Content="Kalman (velocity)"/>
                         <ComboBoxItem Content="Kalman (accel.)"/>
                         <ComboBoxItem Content="Exponential filter"/>
                         <ComboBoxItem Content="None"/>
-                        <ComboBoxItem Content="IMM adaptive (hold/move)"/>
                     </ComboBox>
                 </StackPanel>
                 <StackPanel Width="510" Margin="12,0,0,0" HorizontalAlignment="Left" Height="50">

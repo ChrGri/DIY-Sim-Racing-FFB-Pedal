@@ -874,8 +874,7 @@ namespace DiyFfbPedal
             bool wirelessBridgeOpen = (_plugin.ESPsync_serialPort != null && _plugin.ESPsync_serialPort.IsOpen) ||
                                       (_plugin.BridgeHidService != null && _plugin.BridgeHidService.IsConnected);
             bool rudderAvailable = wirelessBridgeOpen && wpf != null &&
-                (wpf.Pedal_connect_status == (byte)DIYFFBPedalControlUI.PedalAvailability.TwoPedalConnectBrakeThrottle ||
-                 wpf.Pedal_connect_status == (byte)DIYFFBPedalControlUI.PedalAvailability.ThreePedalConnect);
+                wpf.IsRudderPedalPairAvailable;
 
             return new
             {
@@ -4165,7 +4164,7 @@ namespace DiyFfbPedal
                 },
                 loadCellFilter = new
                 {
-                    filterOrder = p.kf_modelOrder,
+                    filterOrder = p.kf_modelOrder > 3 ? 0 : p.kf_modelOrder, // 4 = removed IMM filter
                     filterSpeed = p.kf_modelNoise,
                     joystickDenoise = p.kf_Joystick_u8 != 0,
                     joystickSmoothing = p.kf_modelNoise_joystick
@@ -4334,7 +4333,7 @@ namespace DiyFfbPedal
             JObject lcf = dto["loadCellFilter"] as JObject;
             if (lcf != null)
             {
-                if (lcf["filterOrder"] != null) p.kf_modelOrder = ClampByte(lcf["filterOrder"].Value<int>(), 0, 4);
+                if (lcf["filterOrder"] != null) p.kf_modelOrder = ClampByte(lcf["filterOrder"].Value<int>(), 0, 3);
                 if (lcf["filterSpeed"] != null) p.kf_modelNoise = ClampByte(lcf["filterSpeed"].Value<int>(), 1, 255);
                 if (lcf["joystickDenoise"] != null) p.kf_Joystick_u8 = (byte)(lcf["joystickDenoise"].Value<bool>() ? 1 : 0);
                 if (lcf["joystickSmoothing"] != null) p.kf_modelNoise_joystick = ClampByte(lcf["joystickSmoothing"].Value<int>(), 1, 255);

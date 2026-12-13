@@ -125,6 +125,12 @@ namespace DiyFfbPedal
         private bool manualDisconnect_b = false;
 
 
+        /// <summary>Rudder needs the throttle plus brake or clutch (with all three pedals, clutch + throttle are used).</summary>
+        internal bool IsRudderPedalPairAvailable =>
+            Pedal_connect_status == (byte)PedalAvailability.TwoPedalConnectBrakeThrottle ||
+            Pedal_connect_status == (byte)PedalAvailability.TwoPedalConnectClutchThrottle ||
+            Pedal_connect_status == (byte)PedalAvailability.ThreePedalConnect;
+
         public enum PedalAvailability        
         {
             NopedalConnect,

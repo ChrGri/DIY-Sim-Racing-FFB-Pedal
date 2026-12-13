@@ -132,7 +132,7 @@ namespace DiyFfbPedal
                         case 2:
                             Textbox_Online_Profile_Description.Text += "KF Model: EXP.\n";
                             break;
-                        case 4:
+                        case 3:
                             Textbox_Online_Profile_Description.Text += "KF Model: None\n";
                             break;
                     }

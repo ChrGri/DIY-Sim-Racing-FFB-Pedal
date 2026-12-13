@@ -17,6 +17,7 @@ namespace DiyFfbPedal.UIFunction
         public SystemDashboardCard()
         {
             InitializeComponent();
+            for (int n = 1; n <= 16; n++) CmbVjoyDevice.Items.Add(n);
         }
 
         public void Initialize(DIY_FFB_Pedal plugin, DIYFFBPedalControlUI parent)
@@ -53,13 +54,13 @@ namespace DiyFfbPedal.UIFunction
                 {
                     TglAutoProfileSwitch.IsChecked = _plugin.Settings.profileAutoChange;
                     TglVjoyOutput.IsChecked = _plugin.Settings.vjoy_output_flag == 1;
-                    LblVjoyOrder.Text = _plugin.Settings.vjoy_order.ToString();
+                    CmbVjoyDevice.SelectedItem = (int)Math.Max(1u, Math.Min(16u, _plugin.Settings.vjoy_order));
+                    RowVjoyDevice.Visibility = _plugin.Settings.vjoy_output_flag == 1 ? Visibility.Visible : Visibility.Collapsed;
                 }
 
                 bool wirelessConnected = (_plugin.ESPsync_serialPort != null && _plugin.ESPsync_serialPort.IsOpen) ||
                                          (_plugin.BridgeHidService != null && _plugin.BridgeHidService.IsConnected);
-                bool twoOrThreeWirelessPedals = _parent.Pedal_connect_status == (byte)DIYFFBPedalControlUI.PedalAvailability.TwoPedalConnectBrakeThrottle ||
-                                                _parent.Pedal_connect_status == (byte)DIYFFBPedalControlUI.PedalAvailability.ThreePedalConnect;
+                bool twoOrThreeWirelessPedals = _parent.IsRudderPedalPairAvailable;
                 BtnRudder.IsEnabled = wirelessConnected && twoOrThreeWirelessPedals;
             }
             finally
@@ -75,39 +76,32 @@ namespace DiyFfbPedal.UIFunction
             var list = _plugin.ProfileServicePlugin.ProfileList;
             if (list == null) return;
 
-            string current = _plugin._calculations?.ProfileEditing;
-            LstProfiles.ItemsSource = list;
-            if (!string.IsNullOrEmpty(current))
+            _isUpdating = true;
+            try
             {
-                ProfileListItem matched = list.FirstOrDefault(p => string.Equals(p.FileName, current, StringComparison.OrdinalIgnoreCase));
-                if (matched != null) LstProfiles.SelectedValue = matched.FullPath;
+                string current = _plugin._calculations?.ProfileEditing;
+                CmbProfiles.ItemsSource = list;
+                CmbProfiles.SelectedItem = null;
+                if (!string.IsNullOrEmpty(current))
+                {
+                    ProfileListItem matched = list.FirstOrDefault(p => string.Equals(p.FileName, current, StringComparison.OrdinalIgnoreCase));
+                    if (matched != null) CmbProfiles.SelectedValue = matched.FullPath;
+                }
             }
-            if (LstProfiles.SelectedItem == null && list.Count > 0)
+            finally
             {
-                LstProfiles.SelectedIndex = 0;
-            }
-        }
-
-        private void LstProfiles_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
-        {
-            DependencyObject dep = e.OriginalSource as DependencyObject;
-            while (dep != null && !(dep is ListBoxItem))
-            {
-                dep = VisualTreeHelper.GetParent(dep);
-            }
-            if (dep is ListBoxItem item)
-            {
-                item.IsSelected = true;
+                _isUpdating = false;
             }
         }
 
-        private void LstProfiles_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+        private void CmbProfiles_DropDownOpened(object sender, EventArgs e)
         {
-            ApplySelectedProfile();
+            RefreshProfileList();
         }
 
-        private void MenuItem_Apply_Click(object sender, RoutedEventArgs e)
+        private void CmbProfiles_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            if (_isUpdating) return;
             ApplySelectedProfile();
         }
 
@@ -116,15 +110,10 @@ namespace DiyFfbPedal.UIFunction
             _parent?.OpenProfileEditor();
         }
 
-        private void MenuItem_Refresh_Click(object sender, RoutedEventArgs e)
-        {
-            RefreshProfileList();
-        }
-
         private void ApplySelectedProfile()
         {
             if (_plugin == null || _parent == null) return;
-            if (!(LstProfiles.SelectedItem is ProfileListItem item) || !File.Exists(item.FullPath)) return;
+            if (!(CmbProfiles.SelectedItem is ProfileListItem item) || !File.Exists(item.FullPath)) return;
 
             try
             {
@@ -183,17 +172,11 @@ namespace DiyFfbPedal.UIFunction
             RefreshSummary();
         }
 
-        private void BtnVjoyPlus_Click(object sender, RoutedEventArgs e)
+        private void CmbVjoyDevice_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (_parent?.SystemSetting_Section == null) return;
-            _parent.SystemSetting_Section.btn_vjoy_plus_Click(sender, e);
-            RefreshSummary();
-        }
-
-        private void BtnVjoyMinus_Click(object sender, RoutedEventArgs e)
-        {
-            if (_parent?.SystemSetting_Section == null) return;
-            _parent.SystemSetting_Section.btn_vjoy_minus_Click(sender, e);
+            if (_isUpdating || _parent?.SystemSetting_Section == null || _plugin?.Settings == null) return;
+            if (!(CmbVjoyDevice.SelectedItem is int order) || order == _plugin.Settings.vjoy_order) return;
+            _parent.SystemSetting_Section.SetVjoyOrder((uint)order);
             RefreshSummary();
         }
 

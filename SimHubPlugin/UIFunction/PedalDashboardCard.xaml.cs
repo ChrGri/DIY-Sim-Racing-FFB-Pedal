@@ -30,6 +30,8 @@ namespace DiyFfbPedal.UIFunction
         private DIYFFBPedalControlUI _parent;
         private bool _isUpdating;
         private bool _comInitialized;
+        private bool _detailsOpen;
+        private bool _showUsbRowWhileWireless;
 
         public int PedalIndex { get; private set; }
 
@@ -88,7 +90,9 @@ namespace DiyFfbPedal.UIFunction
                  (calc.pedalSerialStatus != null && calc.pedalSerialStatus.Length > i && calc.pedalSerialStatus[i] != ConnectStateEnum.PEDAL_DISCONNECT));
 
             bool isConnected = isWirelessReady || isSerialReady || _parent.IsHomePedalConnected(i);
-            string connText = isWirelessReady
+            string connText = isWirelessReady && isSerialReady
+                ? "Connected (USB + Wireless)"
+                : isWirelessReady
                 ? "Connected (Wireless)"
                 : (isSerialReady ? "Connected (USB)" : (isConnecting ? "Connecting..." : (isConnected ? "Connected" : "Disconnected")));
 
@@ -166,6 +170,17 @@ namespace DiyFfbPedal.UIFunction
                 }
                 TxtPedalVersion.Text = pedalVer;
 
+                // Firmware hint: only when the pedal reports a version older than the plugin
+                if (FirmwareVersionCheck.IsPedalOutdated(calc, i, out string pedalVerShort))
+                {
+                    RunFirmwareHint.Text = "⚠ Firmware " + pedalVerShort + " is older than the plugin – update";
+                    TxtFirmwareHint.Visibility = Visibility.Visible;
+                }
+                else
+                {
+                    TxtFirmwareHint.Visibility = Visibility.Collapsed;
+                }
+
                 // COM Port & Connect Button
                 if (!_comInitialized)
                 {
@@ -179,6 +194,14 @@ namespace DiyFfbPedal.UIFunction
                 }
                 bool serialOpen = _plugin._serialPort[i] != null && _plugin._serialPort[i].IsOpen;
                 BtnConnect.Content = serialOpen ? "Disconnect" : "Connect";
+
+                // Running wireless only: hide the USB row (a link brings it back)
+                bool wirelessReady = calc?.pedalWirelessStatus != null && calc.pedalWirelessStatus.Length > i &&
+                                     calc.pedalWirelessStatus[i] == WirelessConnectStateEnum.PEDAL_WIRELESS_IS_READY;
+                if (!wirelessReady) _showUsbRowWhileWireless = false;
+                bool hideUsbRow = wirelessReady && !serialOpen && !_showUsbRowWhileWireless;
+                RowComPort.Visibility = hideUsbRow ? Visibility.Collapsed : Visibility.Visible;
+                TxtWirelessOnly.Visibility = hideUsbRow ? Visibility.Visible : Visibility.Collapsed;
 
                 // Config name & list
                 string cfgEditing = calc?.ConfigEditing != null && calc.ConfigEditing.Length > i ? calc.ConfigEditing[i] : "";
@@ -230,6 +253,11 @@ namespace DiyFfbPedal.UIFunction
                             break;
                         }
                     }
+                    bool hidBridge = _plugin.BridgeHidService != null && _plugin.BridgeHidService.IsConnected;
+                    CmbUpdateRate.IsEnabled = !hidBridge;
+                    CmbUpdateRate.ToolTip = hidBridge
+                        ? "Not used while the bridge is connected over USB HID (effects are sent on every update)."
+                        : "Max. rate of effect packets to this pedal (USB serial / COM bridge). SimHub free is limited to ~10 Hz.";
                     TglAutoConnect.IsChecked = settings.auto_connect_flag != null && settings.auto_connect_flag.Length > i && settings.auto_connect_flag[i] != 0;
                     TglWireless.IsChecked = settings.Pedal_ESPNow_Sync_flag != null && settings.Pedal_ESPNow_Sync_flag.Length > i && settings.Pedal_ESPNow_Sync_flag[i];
                 }
@@ -462,12 +490,92 @@ namespace DiyFfbPedal.UIFunction
             e.Handled = true;
         }
 
+        private void ToggleDetails_Click(object sender, RoutedEventArgs e)
+        {
+            _detailsOpen = !_detailsOpen;
+            Visibility v = _detailsOpen ? Visibility.Visible : Visibility.Collapsed;
+            DetailsArea.Visibility = v;
+            RunDetailsToggle.Text = _detailsOpen ? "▾ Hide details" : "▸ Details";
+        }
+
+        private void ShowUsbRow_Click(object sender, RoutedEventArgs e)
+        {
+            _showUsbRowWhileWireless = true;
+            RefreshSummary();
+        }
+
+        private static void OpenMenuBelow(Button button, ContextMenu menu)
+        {
+            menu.PlacementTarget = button;
+            menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+            menu.IsOpen = true;
+        }
+
+        public void OpenFirmwareMenu() => OpenMenuBelow(BtnFirmware, FirmwareMenu);
+        private void BtnFirmware_Click(object sender, RoutedEventArgs e) => OpenMenuBelow(BtnFirmware, FirmwareMenu);
+        private void FirmwareHint_Click(object sender, RoutedEventArgs e) => OpenMenuBelow(BtnFirmware, FirmwareMenu);
+        private void BtnMore_Click(object sender, RoutedEventArgs e) => OpenMenuBelow(BtnMore, MoreMenu);
+
         private void BtnRestart_Click(object sender, RoutedEventArgs e) => ToolRequested?.Invoke(PedalIndex, "restart");
-        private void BtnPedalInfo_Click(object sender, RoutedEventArgs e) => ToolRequested?.Invoke(PedalIndex, "info");
         private void BtnSerialLogs_Click(object sender, RoutedEventArgs e) => ToolRequested?.Invoke(PedalIndex, "logs");
-        private void BtnBootloader_Click(object sender, RoutedEventArgs e) => ToolRequested?.Invoke(PedalIndex, "bootloader");
-        private void BtnWifiUpdate_Click(object sender, RoutedEventArgs e) => ToolRequested?.Invoke(PedalIndex, "ota");
-        private void BtnUsbFlash_Click(object sender, RoutedEventArgs e) => ToolRequested?.Invoke(PedalIndex, "usb");
-        private void BtnRemovePedal_Click(object sender, RoutedEventArgs e) => RemoveRequested?.Invoke(PedalIndex);
+        private void MenuPedalInfo_Click(object sender, RoutedEventArgs e) => ToolRequested?.Invoke(PedalIndex, "info");
+        private void MenuBootloader_Click(object sender, RoutedEventArgs e) => ToolRequested?.Invoke(PedalIndex, "bootloader");
+        private void MenuWifiUpdate_Click(object sender, RoutedEventArgs e) => ToolRequested?.Invoke(PedalIndex, "ota");
+        private void MenuUsbFlash_Click(object sender, RoutedEventArgs e) => ToolRequested?.Invoke(PedalIndex, "usb");
+        private void MenuRemovePedal_Click(object sender, RoutedEventArgs e) => RemoveRequested?.Invoke(PedalIndex);
+    }
+
+    /// <summary>Compares firmware versions reported by pedals / bridge with the plugin version.</summary>
+    internal static class FirmwareVersionCheck
+    {
+        private static int[] _plugin;
+
+        private static int[] PluginVersion
+        {
+            get
+            {
+                if (_plugin == null)
+                {
+                    var parts = (Constants.pluginVersion ?? "").Split('.');
+                    var v = new int[3];
+                    for (int k = 0; k < 3 && k < parts.Length; k++) int.TryParse(parts[k], out v[k]);
+                    _plugin = v;
+                }
+                return _plugin;
+            }
+        }
+
+        public static string Format(int a, int b, int c) => string.Format("{0}.{1}.{2:D2}", a, b, c);
+
+        /// <summary>True when (a,b,c) is known (c != 0) and older than the plugin version.</summary>
+        public static bool IsOlder(int a, int b, int c)
+        {
+            if (c == 0) return false;
+            int[] p = PluginVersion;
+            if (p[0] == 0) return false;
+            if (a != p[0]) return a < p[0];
+            if (b != p[1]) return b < p[1];
+            return c < p[2];
+        }
+
+        public static bool IsPedalOutdated(CalculationVariables calc, int i, out string version)
+        {
+            version = null;
+            if (calc?.PedalFirmwareVersion == null || i < 0 || i > 2) return false;
+            int a = calc.PedalFirmwareVersion[i, 0], b = calc.PedalFirmwareVersion[i, 1], c = calc.PedalFirmwareVersion[i, 2];
+            if (!IsOlder(a, b, c)) return false;
+            version = Format(a, b, c);
+            return true;
+        }
+
+        public static bool IsBridgeOutdated(CalculationVariables calc, out string version)
+        {
+            version = null;
+            if (calc?.BridgeFirmwareVersion == null || calc.BridgeFirmwareVersion.Length < 3) return false;
+            int a = calc.BridgeFirmwareVersion[0], b = calc.BridgeFirmwareVersion[1], c = calc.BridgeFirmwareVersion[2];
+            if (!IsOlder(a, b, c)) return false;
+            version = Format(a, b, c);
+            return true;
+        }
     }
 }

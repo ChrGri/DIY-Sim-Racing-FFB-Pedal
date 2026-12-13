@@ -13,22 +13,22 @@
 
     <Grid Margin="6,4,6,4">
         <StackPanel VerticalAlignment="Top">
-            <local:SystemDashboardCard x:Name="CardSystem" Height="176"/>
-            <local:BridgeDashboardCard x:Name="CardBridge" Height="176" Visibility="Collapsed"/>
-            <local:PedalDashboardCard x:Name="CardBrake" Height="224" Visibility="Collapsed"/>
-            <local:PedalDashboardCard x:Name="CardThrottle" Height="224" Visibility="Collapsed"/>
-            <local:PedalDashboardCard x:Name="CardClutch" Height="224" Visibility="Collapsed"/>
+            <!-- Attention bar: open issues with a one-click fix, or "all ready" -->
+            <Border x:Name="AttentionBar" Margin="4,2,4,4" Padding="10,5" CornerRadius="5" BorderThickness="1" Visibility="Collapsed">
+                <StackPanel x:Name="AttentionList"/>
+            </Border>
+
+            <local:SystemDashboardCard x:Name="CardSystem" MinHeight="140"/>
+            <local:BridgeDashboardCard x:Name="CardBridge" MinHeight="150" Visibility="Collapsed"/>
+            <local:PedalDashboardCard x:Name="CardBrake" MinHeight="190" Visibility="Collapsed"/>
+            <local:PedalDashboardCard x:Name="CardThrottle" MinHeight="190" Visibility="Collapsed"/>
+            <local:PedalDashboardCard x:Name="CardClutch" MinHeight="190" Visibility="Collapsed"/>
 
             <!-- Add card (shown at bottom while a pedal or the bridge is not registered yet) -->
-            <Border x:Name="EmptyPedalsCard" Height="220" Margin="4,2" CornerRadius="5" Background="#1E1E1E" Visibility="Collapsed">
+            <Border x:Name="EmptyPedalsCard" Height="160" Margin="4,2" CornerRadius="5" Background="#1E1E1E" Visibility="Collapsed">
                 <Grid>
                     <Rectangle RadiusX="5" RadiusY="5" Stroke="{DynamicResource AccentColorBrush}" Opacity="0.6" StrokeThickness="1.5" StrokeDashArray="4,3" IsHitTestVisible="False"/>
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="16,12">
-                        <Grid Width="42" Height="42" HorizontalAlignment="Center" Margin="0,0,0,10">
-                            <Ellipse Fill="{DynamicResource AccentColorBrush}" Opacity="0.2"/>
-                            <Ellipse Stroke="{DynamicResource AccentColorBrush}" StrokeThickness="1.5"/>
-                            <TextBlock Text="+" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="24" Foreground="{DynamicResource AccentColorBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-3,0,0"/>
-                        </Grid>
                         <TextBlock x:Name="TxtAddPedalTitle" Text="Add Pedal or Bridge" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="16" Foreground="#F8FAFC" HorizontalAlignment="Center"/>
                         <TextBlock x:Name="TxtAddDescription" Text="Register a pedal (USB COM Port or Wireless) or the ESP-NOW bridge for wireless pedals." FontFamily="Segoe UI, Arial" FontSize="12" Foreground="#CBD5E1" HorizontalAlignment="Center" Margin="0,4,0,14"/>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
