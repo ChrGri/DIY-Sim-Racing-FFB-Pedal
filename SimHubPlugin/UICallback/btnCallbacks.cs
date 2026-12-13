@@ -1105,7 +1105,7 @@ namespace DiyFfbPedal
             catch { }
         }
 
-object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+        internal void RudderMode_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
         {
             try
             {
