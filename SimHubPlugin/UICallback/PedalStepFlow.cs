@@ -75,8 +75,10 @@ namespace DiyFfbPedal
         private DispatcherTimer _pedalStepTimer;
         private int _currentPedalStep = -1;
         private bool _updatingStepFlowUi = false;
+        // TUNE steps the user went through with Next/Finish (per pedal, this session), shown with a check like the guided pairing
+        private readonly bool[,] _tuneStepDone = new bool[3, PedalStepCount];
 
-        private static readonly Brush StepOkBrush = new SolidColorBrush(Color.FromRgb(0x34, 0xD3, 0x99));
+        private static readonly Brush StepOkBrush = new SolidColorBrush(Color.FromRgb(0x4A, 0xDE, 0x80));
         private static readonly Brush StepWarnBrush = new SolidColorBrush(Color.FromRgb(0xFB, 0xBF, 0x24));
         private static readonly Brush PedalOffBrush = new SolidColorBrush(Color.FromRgb(0x55, 0x55, 0x55));
 
@@ -120,12 +122,11 @@ namespace DiyFfbPedal
             StepTabs.SelectedIndex = step;
 
             PedalStepGuide guide = PedalStepGuides[step];
-            bool isSetup = step < SetupStepCount;
-            GuideStepCaption.Text = $"STEP {step + 1} OF {PedalStepCount} · " + (isSetup ? "SETUP (ONCE PER PEDAL)" : "TUNE (SAVED IN YOUR CONFIG)");
+            GuideStepCaption.Text = $"STEP {step + 1} OF {PedalStepCount}";
             GuideTitle.Text = guide.Title;
             GuideText.Text = guide.Text;
             GuideBackButton.IsEnabled = step > 0;
-            GuideNextButton.IsEnabled = step < PedalStepCount - 1;
+            GuideNextButton.Content = step >= PedalStepCount - 1 ? "Finish" : "Next →";
 
             if (Plugin?.Settings != null && Plugin.Settings.pedal_step_selected != step)
             {
@@ -144,6 +145,18 @@ namespace DiyFfbPedal
 
         internal void GuideNext_Click(object sender, RoutedEventArgs e)
         {
+            uint pedal = indexOfSelectedPedal_u;
+            if (_currentPedalStep >= SetupStepCount && pedal < 3)
+            {
+                _tuneStepDone[pedal, _currentPedalStep] = true;
+                UpdatePedalStepStatus();
+            }
+            if (_currentPedalStep >= PedalStepCount - 1)
+            {
+                // Finish: like the guided pairing, close the editor (it is only hidden; the last step is remembered)
+                _configEditorWindow?.Close();
+                return;
+            }
             SelectPedalStep(_currentPedalStep + 1);
         }
 
@@ -276,6 +289,13 @@ namespace DiyFfbPedal
                 bool servoDone = Plugin.Settings.ServoConfigured != null && Plugin.Settings.ServoConfigured.Length > pedal && Plugin.Settings.ServoConfigured[pedal];
                 if (servoDone) SetStepStatus(StepStatus_1, "✔", StepOkBrush, "Servo registers written and confirmed by the servo");
                 else SetStepStatus(StepStatus_1, "!", StepWarnBrush, "Servo registers not written yet: use 'Flash to servo' in 'Servo Registers'");
+
+                TextBlock[] tuneStatus = { null, null, StepStatus_2, StepStatus_3, StepStatus_4, StepStatus_5 };
+                for (int s = SetupStepCount; s < PedalStepCount; s++)
+                {
+                    bool done = pedal >= 0 && pedal < 3 && _tuneStepDone[pedal, s];
+                    SetStepStatus(tuneStatus[s], done ? "✔" : "", StepOkBrush, done ? "Gone through in this session" : null);
+                }
 
                 _updatingStepFlowUi = true;
                 Toggle_KeepHardware.IsChecked = Plugin.Settings.KeepHardwareOnConfigApply;

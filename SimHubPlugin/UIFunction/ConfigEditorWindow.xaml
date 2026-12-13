@@ -58,26 +58,28 @@
             <!-- Step navigator entry -->
             <Style x:Key="StepNavButton" TargetType="RadioButton">
                 <Setter Property="GroupName" Value="PedalSteps"/>
-                <Setter Property="Height" Value="28"/>
-                <Setter Property="Margin" Value="0,2,0,0"/>
+                <Setter Property="Height" Value="25"/>
+                <Setter Property="Margin" Value="0,0,0,2"/>
                 <Setter Property="Cursor" Value="Hand"/>
-                <Setter Property="Foreground" Value="#D0D0D0"/>
+                <Setter Property="Foreground" Value="#FFFFFF"/>
+                <Setter Property="FontFamily" Value="Segoe UI, Arial"/>
+                <Setter Property="FontSize" Value="12"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
                 <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="RadioButton">
-                            <Border x:Name="Bd" Background="#2A2A2A" BorderBrush="#444444" BorderThickness="1" CornerRadius="3" Padding="8,0,6,0">
+                            <!-- same look as the step list of the guided wireless pairing -->
+                            <Border x:Name="Bd" Background="#1E1E1E" BorderBrush="#2D3545" BorderThickness="1" CornerRadius="4" Padding="8,0,8,0">
                                 <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Stretch"/>
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="Bd" Property="Background" Value="#383838"/>
-                                    <Setter TargetName="Bd" Property="BorderBrush" Value="#666666"/>
+                                    <Setter TargetName="Bd" Property="Background" Value="#262B33"/>
                                 </Trigger>
                                 <Trigger Property="IsChecked" Value="True">
-                                    <Setter TargetName="Bd" Property="Background" Value="#4E4E4E"/>
-                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentColorBrush}"/>
-                                    <Setter Property="Foreground" Value="#FFFFFFFF"/>
+                                    <Setter TargetName="Bd" Property="Background" Value="#263242"/>
+                                    <Setter TargetName="Bd" Property="BorderBrush" Value="#38BDF8"/>
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -130,59 +132,8 @@
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
 
+                <!-- Left: config list + status -->
                 <StackPanel Grid.Column="0" Width="206" HorizontalAlignment="Left">
-                    <!-- 6-step navigator (original Steps 2..7) -->
-                    <Border Style="{StaticResource Card}" Padding="6,4,6,6" Margin="0,0,0,6">
-                        <StackPanel>
-                            <TextBlock Text="SETUP · ONCE PER PEDAL" FontFamily="Arial Black" FontSize="9" Foreground="#FFABB4BE" Margin="2,2,0,2"/>
-                            <RadioButton x:Name="StepNav_0" Tag="0" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked">
-                                <Grid>
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/><ColumnDefinition Width="18"/></Grid.ColumnDefinitions>
-                                    <TextBlock Text="1" FontFamily="Arial Black" FontSize="11" Foreground="#FFABB4BE"/>
-                                    <TextBlock Grid.Column="1" Text="Hardware &amp; kinematics" FontFamily="Arial" FontSize="12"/>
-                                    <TextBlock Grid.Column="2" x:Name="StepStatus_0" Text="" FontSize="12" HorizontalAlignment="Right"/>
-                                </Grid>
-                            </RadioButton>
-                            <RadioButton x:Name="StepNav_1" Tag="1" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked">
-                                <Grid>
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/><ColumnDefinition Width="18"/></Grid.ColumnDefinitions>
-                                    <TextBlock Text="2" FontFamily="Arial Black" FontSize="11" Foreground="#FFABB4BE"/>
-                                    <TextBlock Grid.Column="1" Text="Servo" FontFamily="Arial" FontSize="12"/>
-                                    <TextBlock Grid.Column="2" x:Name="StepStatus_1" Text="" FontSize="12" HorizontalAlignment="Right"/>
-                                </Grid>
-                            </RadioButton>
-                            <TextBlock Text="TUNE · PER PROFILE" FontFamily="Arial Black" FontSize="9" Foreground="#FFABB4BE" Margin="2,8,0,2"/>
-                            <RadioButton x:Name="StepNav_2" Tag="2" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked">
-                                <Grid>
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                    <TextBlock Text="3" FontFamily="Arial Black" FontSize="11" Foreground="#FFABB4BE"/>
-                                    <TextBlock Grid.Column="1" Text="Force curve" FontFamily="Arial" FontSize="12"/>
-                                </Grid>
-                            </RadioButton>
-                            <RadioButton x:Name="StepNav_3" Tag="3" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked">
-                                <Grid>
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                    <TextBlock Text="4" FontFamily="Arial Black" FontSize="11" Foreground="#FFABB4BE"/>
-                                    <TextBlock Grid.Column="1" Text="Dynamics &amp; filter" FontFamily="Arial" FontSize="12"/>
-                                </Grid>
-                            </RadioButton>
-                            <RadioButton x:Name="StepNav_4" Tag="4" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked">
-                                <Grid>
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                    <TextBlock Text="5" FontFamily="Arial Black" FontSize="11" Foreground="#FFABB4BE"/>
-                                    <TextBlock Grid.Column="1" Text="Game output" FontFamily="Arial" FontSize="12"/>
-                                </Grid>
-                            </RadioButton>
-                            <RadioButton x:Name="StepNav_5" Tag="5" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked">
-                                <Grid>
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                    <TextBlock Text="6" FontFamily="Arial Black" FontSize="11" Foreground="#FFABB4BE"/>
-                                    <TextBlock Grid.Column="1" Text="Effects" FontFamily="Arial" FontSize="12"/>
-                                </Grid>
-                            </RadioButton>
-                        </StackPanel>
-                    </Border>
-
                     <!-- Config profiles -->
                     <Border Style="{StaticResource Card}" Padding="0,4,0,6" Margin="0,0,0,6">
                         <StackPanel HorizontalAlignment="Center" Width="192">
@@ -200,32 +151,95 @@
                     </Border>
                 </StackPanel>
 
-                <!-- Guide + Step Content -->
+                <!-- Right: guided setup (same structure as the guided wireless pairing) + step content -->
                 <Grid Grid.Column="2">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
-                    <!-- Guide: what to do on this step -->
-                    <Border Grid.Row="0" Style="{StaticResource Card}" Padding="12,8,12,8" Margin="0,0,0,6" Width="{lay:Layout TileWidth}" HorizontalAlignment="Left">
+                    <Border Grid.Row="0" Style="{StaticResource Card}" Padding="10,8" Margin="0,0,0,6" Width="{lay:Layout TileWidth}" HorizontalAlignment="Left">
                         <Grid>
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="185"/>
                                 <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
+
+                            <!-- Step list -->
                             <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                                <TextBlock x:Name="GuideStepCaption" Text="STEP 1 OF 6 · SETUP" FontFamily="Arial Black" FontSize="9" Foreground="{DynamicResource AccentColorBrush}"/>
-                                <TextBlock x:Name="GuideTitle" Text="Enter your hardware" FontFamily="Arial Black" FontSize="14" Margin="0,2,0,3"/>
-                                <TextBlock x:Name="GuideText" Text="" FontFamily="Arial" FontSize="11" TextWrapping="Wrap" Foreground="#FFD0D0D0" MinHeight="30"/>
+                                <TextBlock Text="GUIDED SETUP" FontSize="10" FontWeight="Bold" Foreground="#94A3B8" FontFamily="Segoe UI, Arial" Margin="0,0,0,4"/>
+                                <TextBlock Text="SETUP · ONCE PER PEDAL" FontSize="9" FontWeight="SemiBold" Foreground="#64748B" FontFamily="Segoe UI, Arial" Margin="2,0,0,3"/>
+                                <RadioButton x:Name="StepNav_0" Tag="0" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="1" Foreground="#94A3B8"/>
+                                        <TextBlock Grid.Column="1" Text="Hardware &amp; kinematics" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="2" x:Name="StepStatus_0" Text="" FontWeight="Bold"/>
+                                    </Grid>
+                                </RadioButton>
+                                <RadioButton x:Name="StepNav_1" Tag="1" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="2" Foreground="#94A3B8"/>
+                                        <TextBlock Grid.Column="1" Text="Servo" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="2" x:Name="StepStatus_1" Text="" FontWeight="Bold"/>
+                                    </Grid>
+                                </RadioButton>
+                                <TextBlock Text="TUNE · SAVED IN YOUR CONFIG" FontSize="9" FontWeight="SemiBold" Foreground="#64748B" FontFamily="Segoe UI, Arial" Margin="2,6,0,3"/>
+                                <RadioButton x:Name="StepNav_2" Tag="2" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="3" Foreground="#94A3B8"/>
+                                        <TextBlock Grid.Column="1" Text="Force curve" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="2" x:Name="StepStatus_2" Text="" FontWeight="Bold"/>
+                                    </Grid>
+                                </RadioButton>
+                                <RadioButton x:Name="StepNav_3" Tag="3" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="4" Foreground="#94A3B8"/>
+                                        <TextBlock Grid.Column="1" Text="Dynamics &amp; filter" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="2" x:Name="StepStatus_3" Text="" FontWeight="Bold"/>
+                                    </Grid>
+                                </RadioButton>
+                                <RadioButton x:Name="StepNav_4" Tag="4" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="5" Foreground="#94A3B8"/>
+                                        <TextBlock Grid.Column="1" Text="Game output" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="2" x:Name="StepStatus_4" Text="" FontWeight="Bold"/>
+                                    </Grid>
+                                </RadioButton>
+                                <RadioButton x:Name="StepNav_5" Tag="5" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="6" Foreground="#94A3B8"/>
+                                        <TextBlock Grid.Column="1" Text="Effects" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="2" x:Name="StepStatus_5" Text="" FontWeight="Bold"/>
+                                    </Grid>
+                                </RadioButton>
                             </StackPanel>
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <Button x:Name="GuideDocsButton" Style="{StaticResource ModernPillButton}" Click="GuideDocs_Click" Width="150" Height="22" Content="📖 Open guide" FontFamily="Arial" FontSize="10" ToolTip="Open the documentation for this step"/>
-                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                    <Button x:Name="GuideBackButton" Style="{StaticResource ModernPillButton}" Click="GuideBack_Click" Width="72" Height="22" Content="← Back" FontFamily="Arial" FontSize="10"/>
-                                    <Button x:Name="GuideNextButton" Style="{StaticResource ModernPillButton}" Click="GuideNext_Click" Width="72" Height="22" Content="Next →" FontFamily="Arial" FontSize="10" Margin="6,0,0,0"/>
+
+                            <!-- Instruction + navigation -->
+                            <Grid Grid.Column="1">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock x:Name="GuideStepCaption" Grid.Row="0" Text="STEP 1 OF 6" FontSize="10" FontWeight="Bold" Foreground="#38BDF8" FontFamily="Segoe UI, Arial"/>
+                                <TextBlock x:Name="GuideTitle" Grid.Row="1" Text="Enter your hardware" FontSize="15" FontWeight="Bold" Foreground="#F8FAFC" FontFamily="Segoe UI, Arial" Margin="0,2,0,4"/>
+                                <TextBlock x:Name="GuideText" Grid.Row="2" Text="" FontSize="11.5" Foreground="#CBD5E1" FontFamily="Segoe UI, Arial" TextWrapping="Wrap"/>
+                                <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,10,0,0">
+                                    <Button x:Name="GuideDocsButton" Style="{StaticResource AccentPillButton}" Content="📖 Open guide" Height="28" Padding="16,0" FontSize="12" FontWeight="SemiBold" Click="GuideDocs_Click" ToolTip="Open the documentation for this step"/>
                                 </StackPanel>
-                            </StackPanel>
+                                <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                                    <Button x:Name="GuideBackButton" Style="{StaticResource ToolActionPillButton}" Content="← Back" Height="28" Width="80" Margin="0,0,6,0" Click="GuideBack_Click"/>
+                                    <Button x:Name="GuideNextButton" Style="{StaticResource ToolActionPillButton}" Content="Next →" Height="28" Width="80" Click="GuideNext_Click"/>
+                                </StackPanel>
+                            </Grid>
                         </Grid>
                     </Border>
 
@@ -265,11 +279,6 @@
                             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                 <StackPanel Width="{lay:Layout TileWidth}" HorizontalAlignment="Left">
                                     <localFunction:GeneralSetting_Servo x:Name="Servo_Tab" HorizontalAlignment="Left" ConfigChanged="Setup_ConfigChanged"
-                                                                        ServoRegisterValueChanged="Servo_Tab_ServoRegisterValueChanged"
-                                                                        ServoModbusReadRequested="Servo_Tab_ServoModbusReadRequested"
-                                                                        ServoModbusBatchReadRequested="Servo_Tab_ServoModbusBatchReadRequested"
-                                                                        FlashToServoRequested="Servo_Tab_FlashToServoRequested"
-                                                                        ResetToFactoryRequested="Servo_Tab_ResetToFactoryRequested"
                                                                         OpenServoRegisterWindowRequested="Servo_Tab_OpenServoRegisterWindowRequested"/>
                                     <!-- Servo register editor (load / recommended / flash), embedded instead of a separate window -->
                                     <Border Style="{StaticResource Card}" Margin="0" Padding="0,6,0,0" Width="{lay:Layout TileWidth}" HorizontalAlignment="Left">

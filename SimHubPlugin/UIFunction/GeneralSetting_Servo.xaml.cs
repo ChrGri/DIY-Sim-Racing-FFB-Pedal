@@ -159,14 +159,6 @@ namespace DiyFfbPedal.UIFunction
         /// </summary>
         public event EventHandler OpenServoRegisterWindowRequested;
 
-        // Legacy event definitions preserved for backwards-compatibility
-        public event EventHandler<ServoRegisterEntry> ServoRegisterValueChanged;
-        public event EventHandler<ServoRegisterEntry[]> ServoBatchWriteRequested;
-        public event EventHandler<ushort> ServoModbusReadRequested;
-        public event EventHandler<List<ushort>> ServoModbusBatchReadRequested;
-        public event EventHandler FlashToServoRequested;
-        public event EventHandler ResetToFactoryRequested;
-
         public void HandleServoModbusAck(ushort addr, short value)
         {
             // Modbus ACKs for registers are now handled by ServoRegisterPanel (Config Editor, Servo step)

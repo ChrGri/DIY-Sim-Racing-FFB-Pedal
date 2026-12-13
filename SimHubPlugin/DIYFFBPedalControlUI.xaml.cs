@@ -225,6 +225,10 @@ namespace DiyFfbPedal
         internal System.Windows.Controls.Button BtnSetStartup => _configEditorWindow.BtnSetStartup;
         internal TextBlock StepStatus_0 => _configEditorWindow.StepStatus_0;
         internal TextBlock StepStatus_1 => _configEditorWindow.StepStatus_1;
+        internal TextBlock StepStatus_2 => _configEditorWindow.StepStatus_2;
+        internal TextBlock StepStatus_3 => _configEditorWindow.StepStatus_3;
+        internal TextBlock StepStatus_4 => _configEditorWindow.StepStatus_4;
+        internal TextBlock StepStatus_5 => _configEditorWindow.StepStatus_5;
 
         unsafe public DIYFFBPedalControlUI()
         {
@@ -435,14 +439,6 @@ namespace DiyFfbPedal
             // damit die UI-Events auch wirklich an die C#-Methoden weitergeleitet werden!
             if (Servo_Tab != null)
             {
-                Servo_Tab.ServoModbusBatchReadRequested -= Servo_Tab_ServoModbusBatchReadRequested;
-                Servo_Tab.ServoModbusBatchReadRequested += Servo_Tab_ServoModbusBatchReadRequested;
-                Servo_Tab.ServoBatchWriteRequested -= Servo_Tab_ServoBatchWriteRequested;
-                Servo_Tab.ServoBatchWriteRequested += Servo_Tab_ServoBatchWriteRequested;
-                Servo_Tab.FlashToServoRequested -= Servo_Tab_FlashToServoRequested;
-                Servo_Tab.FlashToServoRequested += Servo_Tab_FlashToServoRequested;
-                Servo_Tab.ResetToFactoryRequested -= Servo_Tab_ResetToFactoryRequested;
-                Servo_Tab.ResetToFactoryRequested += Servo_Tab_ResetToFactoryRequested;
                 Servo_Tab.OpenServoRegisterWindowRequested -= Servo_Tab_OpenServoRegisterWindowRequested;
                 Servo_Tab.OpenServoRegisterWindowRequested += Servo_Tab_OpenServoRegisterWindowRequested;
             }

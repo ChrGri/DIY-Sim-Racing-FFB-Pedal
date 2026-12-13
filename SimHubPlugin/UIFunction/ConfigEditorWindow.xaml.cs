@@ -26,6 +26,61 @@ namespace DiyFfbPedal.UIFunction
             // Servo register editor lives in the Servo step; the plugin UI forwards Modbus ACKs to it
             ServoRegisterPanel.Attach(owner);
             if (owner != null) owner._servoRegisterPanel = ServoRegisterPanel;
+
+            // Grow the window so the current step fits without scrolling (up to the screen height)
+            IsVisibleChanged += (s, e) =>
+            {
+                if (IsVisible) Dispatcher.BeginInvoke(new Action(FitHeightToContent), System.Windows.Threading.DispatcherPriority.Loaded);
+            };
+            StepTabs.SelectionChanged += (s, e) =>
+            {
+                if (e.OriginalSource == StepTabs && IsVisible)
+                    Dispatcher.BeginInvoke(new Action(FitHeightToContent), System.Windows.Threading.DispatcherPriority.Loaded);
+            };
+        }
+
+        /// <summary>
+        /// Makes the window taller when the content of the current step does not fit, limited to the work area of the
+        /// screen the window is on. Never shrinks the window, so a size chosen by the user is kept.
+        /// </summary>
+        private void FitHeightToContent()
+        {
+            if (!IsVisible || WindowState != WindowState.Normal) return;
+            UpdateLayout();
+            if (!(StepTabs.SelectedContent is ScrollViewer sv)) return;
+
+            double missing = sv.ExtentHeight - sv.ViewportHeight;
+            if (missing <= 1) return;
+
+            Rect work = GetWorkArea();
+            double target = Math.Min(ActualHeight + Math.Ceiling(missing) + 2, work.Height);
+            if (target <= ActualHeight + 1) return;
+
+            Height = target;
+            if (Top + target > work.Bottom) Top = Math.Max(work.Top, work.Bottom - target);
+        }
+
+        /// <summary>Work area (without taskbar) of the screen this window is on, in WPF units.</summary>
+        private Rect GetWorkArea()
+        {
+            try
+            {
+                IntPtr handle = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+                var area = System.Windows.Forms.Screen.FromHandle(handle).WorkingArea;
+                var source = PresentationSource.FromVisual(this);
+                if (source?.CompositionTarget != null)
+                {
+                    var m = source.CompositionTarget.TransformFromDevice;
+                    Point topLeft = m.Transform(new Point(area.Left, area.Top));
+                    Point bottomRight = m.Transform(new Point(area.Right, area.Bottom));
+                    return new Rect(topLeft, bottomRight);
+                }
+            }
+            catch
+            {
+                // fall back to the primary screen
+            }
+            return SystemParameters.WorkArea;
         }
 
         private void EditorBody_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -66,11 +121,6 @@ namespace DiyFfbPedal.UIFunction
         private void GuideBack_Click(object sender, RoutedEventArgs e) => _owner?.GuideBack_Click(sender, e);
         private void GuideNext_Click(object sender, RoutedEventArgs e) => _owner?.GuideNext_Click(sender, e);
 
-        private void Servo_Tab_ServoRegisterValueChanged(object sender, ServoRegisterEntry e) => _owner?.Servo_Tab_ServoRegisterValueChanged(sender, e);
-        private void Servo_Tab_ServoModbusReadRequested(object sender, ushort e) => _owner?.Servo_Tab_ServoModbusReadRequested(sender, e);
-        private void Servo_Tab_ServoModbusBatchReadRequested(object sender, System.Collections.Generic.List<ushort> e) => _owner?.Servo_Tab_ServoModbusBatchReadRequested(sender, e);
-        private void Servo_Tab_FlashToServoRequested(object sender, EventArgs e) => _owner?.Servo_Tab_FlashToServoRequested(sender, e);
-        private void Servo_Tab_ResetToFactoryRequested(object sender, EventArgs e) => _owner?.Servo_Tab_ResetToFactoryRequested(sender, e);
         private void Servo_Tab_OpenServoRegisterWindowRequested(object sender, EventArgs e) => _owner?.Servo_Tab_OpenServoRegisterWindowRequested(sender, e);
     }
 }
