@@ -165,6 +165,94 @@
       gap: 16px;
       align-items: stretch;
     }
+    .card-with-img {
+      display: flex;
+      align-items: stretch;
+      gap: 12px;
+    }
+    .card-with-img > .card-cols {
+      flex: 1;
+      min-width: 0;
+    }
+    .card-img-col {
+      width: 112px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .card-img-col img {
+      max-width: 110px;
+      max-height: 120px;
+      object-fit: contain;
+      display: block;
+    }
+    body.compact-cards .card-img-col {
+      display: none;
+    }
+    @media (max-width: 767px) {
+      .card-img-col { display: none; }
+    }
+    .attention-bar {
+      display: none;
+      margin-bottom: 12px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid #a16207;
+      background: #2e2614;
+      font-size: 0.84rem;
+    }
+    .attention-bar.ready {
+      border-color: #227846;
+      background: #162c22;
+      color: #4ade80;
+      font-weight: 600;
+    }
+    .attention-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 2px 0;
+      color: #fbbf24;
+    }
+    .attention-btn {
+      padding: 3px 10px;
+      font-size: 0.78rem;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .guide-grid {
+      display: grid;
+      grid-template-columns: 195px 1fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 640px) {
+      .guide-grid { grid-template-columns: 1fr; }
+    }
+    .guide-step-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 9px;
+      margin-bottom: 4px;
+      border-radius: 6px;
+      border: 1px solid #2d3545;
+      background: #1e1e1e;
+      color: #fff;
+      font-size: 0.82rem;
+      text-align: left;
+      cursor: pointer;
+    }
+    .guide-step-btn.active {
+      background: #263242;
+      border-color: #38bdf8;
+    }
+    .guide-step-btn .g-num { color: #94a3b8; font-weight: 600; width: 14px; flex-shrink: 0; }
+    .guide-step-btn .g-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .guide-step-btn .g-chk { color: #4ade80; font-weight: 700; }
     .card-col-sep {
       border-right: 1px solid var(--border);
       padding-right: 14px;
@@ -751,13 +839,18 @@
 
     <!-- MAIN DASHBOARD (no top tabs; Rudder, Live Plot, Profile Editor, Bridge Editor, Bridge Logs open as popups) -->
     <section id="tab-dashboard" class="tab active">
+      <!-- ATTENTION BAR (right double-click to dismiss) -->
+      <div id="attentionBar" class="attention-bar" title="Right double-click to dismiss"></div>
+
       <!-- SYSTEM INFO CARD -->
       <div class="card" id="systemCard" style="margin-bottom:12px;">
+        <div class="card-with-img">
+          <div class="card-img-col" aria-hidden="true"></div>
         <div class="card-cols">
           <!-- Col 1: System & Profile List -->
           <div class="card-col-sep" style="display:flex;flex-direction:column;">
             <div class="row" style="justify-content:space-between;margin-bottom:6px;">
-              <strong style="font-size:1.05rem;color:#38bdf8;">System</strong>
+              <strong id="sysTitle" style="font-size:1.05rem;color:#38bdf8;user-select:none;cursor:default;">System</strong>
               <span class="badge">Profile: <strong id="sysActiveProfile">None</strong></span>
             </div>
             <div style="font-size:0.78rem;font-weight:600;color:var(--muted);margin-bottom:4px;">Profile List <span style="font-weight:400;opacity:0.8;">(Right-click: Apply / Editor)</span></div>
@@ -767,12 +860,16 @@
 
           <!-- Col 2: Plugin Version & System Settings -->
           <div class="card-col-sep" style="display:flex;flex-direction:column;justify-content:center;">
-            <div class="kv" style="padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid var(--border);">
+            <div class="kv">
               <span>Plugin Version</span>
               <span>
                 <strong id="sysPluginVer">-</strong>
                 <strong id="sysNewPluginVer" style="display:none;color:#ef4444;margin-left:6px;" title="New version available on GitHub"></strong>
               </span>
+            </div>
+            <div class="kv" style="padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid var(--border);">
+              <span>Protocol Version</span>
+              <strong id="sysProtoVer">-</strong>
             </div>
             <div style="font-size:0.78rem;font-weight:600;color:var(--muted);margin-bottom:4px;">System Settings</div>
             <div class="switch-row" style="padding:3px 0;">
@@ -810,10 +907,15 @@
             </div>
           </div>
         </div>
+        </div>
       </div>
 
       <!-- BRIDGE INFO CARD (hidden by default unless BridgeRegistered == true) -->
       <div class="card" id="bridgeCard" style="display:none;margin-bottom:12px;">
+        <div class="card-with-img">
+          <div class="card-img-col">
+            <img id="bridgeCardImg" src="/assets/cards/card_bridge_off.png" alt="Bridge" />
+          </div>
         <div class="card-cols">
           <!-- Col 1: Bridge Info & COM -->
           <div class="card-col-sep" style="display:flex;flex-direction:column;justify-content:space-between;">
@@ -829,7 +931,6 @@
             </div>
             <div class="row" style="gap:6px;margin-top:6px;">
               <select id="sysBridgeComSelect" style="flex:1;min-width:110px;font-size:0.8rem;"></select>
-              <button id="btnSysBridgeComRefresh" class="btn secondary" style="padding:5px 8px;font-size:0.8rem;" title="Refresh COM Ports">↻</button>
               <button id="btnSysBridgeConnect" class="btn" style="padding:5px 10px;font-size:0.8rem;white-space:nowrap;">Connect</button>
             </div>
           </div>
@@ -867,14 +968,15 @@
               <button id="btnSysRestartBridge" class="btn secondary pedal-tool-btn" title="Restart Bridge">
                 <span class="tool-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12,4C14.1,4 16.1,4.8 17.6,6.3 20.7,9.4 20.7,14.5 17.6,17.6 15.8,19.5 13.3,20.2 10.9,19.9L11.4,17.9C13.1,18.1 14.9,17.5 16.2,16.2 18.5,13.9 18.5,10.1 16.2,7.7 15.1,6.6 13.5,6 12,6L12,10.6 7,5.6 12,0.6 12,4 M6.3,17.6C3.7,15,3.3,11,5.1,7.9L6.6,9.4C5.5,11.6 5.9,14.4 7.8,16.2 8.3,16.7 8.9,17.1 9.6,17.4L9,19.4C8,19,7.1,18.4,6.3,17.6z"/></svg></span><span>Restart</span>
               </button>
-              <button id="btnBridgeUsbFlash" class="btn secondary pedal-tool-btn" title="Flash firmware over USB">
-                <span class="tool-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19,9H15V3H9V9H5L12,16L19,9Z M5,18V20H19V18H5Z"/></svg></span><span>USB Flash</span>
-              </button>
               <button id="btnOpenBridgeLogs" class="btn secondary pedal-tool-btn" title="Open Bridge Log Monitor">
                 <span class="tool-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21,16L3,16 3,4 21,4 M21,2L3,2C1.89,2,1,2.89,1,4L1,16A2,2,0,0,0,3,18L10,18 10,20 8,20 8,22 16,22 16,20 14,20 14,18 21,18A2,2,0,0,0,23,16L23,4C23,2.89,22.1,2,21,2z"/></svg></span><span>Bridge Logs</span>
               </button>
+              <button id="btnBridgeUsbFlash" class="btn secondary pedal-tool-btn" title="Flash firmware over USB">
+                <span class="tool-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19,9H15V3H9V9H5L12,16L19,9Z M5,18V20H19V18H5Z"/></svg></span><span>USB Flash</span>
+              </button>
             </div>
           </div>
+        </div>
         </div>
       </div>
 
@@ -1264,6 +1366,37 @@
         </div>
         <div class="modal-body">
           <div id="syspane-wireless" class="sys-pane active">
+        <!-- GUIDED PAIRING PANEL -->
+        <div class="card" id="wlGuidePanel">
+          <div class="guide-grid">
+            <div>
+              <div style="font-size:0.72rem;font-weight:700;color:#94a3b8;letter-spacing:0.04em;margin-bottom:6px;">GUIDED PAIRING</div>
+              <div id="wlGuideStepList"></div>
+            </div>
+            <div style="display:flex;flex-direction:column;justify-content:space-between;">
+              <div>
+                <div class="row" style="justify-content:space-between;margin-bottom:4px;">
+                  <span id="wlGuideStepLabel" style="font-size:0.72rem;font-weight:700;color:#38bdf8;letter-spacing:0.04em;">STEP 1 OF 5</span>
+                  <a href="#" id="lnkWlGuideShowAll" style="font-size:0.78rem;color:#94a3b8;text-decoration:none;">Show all sections</a>
+                </div>
+                <div id="wlGuideTitle" style="font-size:1.02rem;font-weight:700;color:#f8fafc;margin-bottom:4px;">-</div>
+                <div id="wlGuideText" style="font-size:0.84rem;color:#cbd5e1;line-height:1.45;">-</div>
+                <div id="wlGuideChecklist" style="margin-top:8px;font-size:0.82rem;line-height:1.5;"></div>
+              </div>
+              <div class="row" style="justify-content:space-between;margin-top:12px;">
+                <div class="row" style="gap:8px;">
+                  <button id="btnWlGuideAction" class="btn" style="display:none;">Action</button>
+                  <span id="wlGuideActionDone" style="display:none;color:#4ade80;font-size:0.82rem;font-weight:600;">✔ done</span>
+                </div>
+                <div class="row" style="gap:6px;">
+                  <button id="btnWlGuideBack" class="btn secondary">← Back</button>
+                  <button id="btnWlGuideNext" class="btn secondary">Next →</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div class="card">
           <h3>
             <span>Wireless Management (Unicast)</span>
@@ -1321,7 +1454,7 @@
           </div>
         </div>
 
-        <div class="card">
+        <div class="card" id="wlTelemetryCard">
           <h3>
             <span>ESP-NOW Wireless Telemetry &amp; Sync</span>
             <div class="row" style="gap:6px;">
@@ -1343,7 +1476,7 @@
           <canvas id="wlRssiCanvas" width="900" height="90"></canvas>
         </div>
 
-        <div class="card">
+        <div class="card" id="wlSpectrumCard">
           <h3>
             <span>Wi-Fi Spectrum &amp; Channel Optimizer</span>
             <div class="row" style="gap:8px;">
@@ -2275,6 +2408,10 @@
         card.className = "card";
         card.id = `pedalCard-${i}`;
         card.innerHTML = `
+          <div class="card-with-img">
+            <div class="card-img-col">
+              <img id="pImg-${i}" src="/assets/cards/card_pedal_off.png" alt="${PEDAL_NAMES[i]}" />
+            </div>
           <div class="card-cols">
             <!-- Col 1: Telemetry, Info & COM -->
             <div class="card-col-sep" style="display:flex;flex-direction:column;justify-content:space-between;">
@@ -2296,7 +2433,6 @@
               </div>
               <div style="display:flex;align-items:center;gap:6px;margin-top:6px;">
                 <select id="pComSel-${i}" class="pedal-com-select" data-pedal="${i}" style="flex:1;min-width:0;font-size:0.82rem;"></select>
-                <button class="btn secondary btn-com-refresh" data-pedal="${i}" style="padding:6px 8px;font-size:0.8rem;" title="Refresh COM Ports">↻</button>
                 <button id="pComBtn-${i}" class="btn btn-com-connect" data-pedal="${i}" style="padding:6px 10px;font-size:0.8rem;white-space:nowrap;">Connect</button>
               </div>
             </div>
@@ -2380,6 +2516,7 @@
               </div>
             </div>
           </div>
+          </div>
         `;
         cardsWrap.appendChild(card);
       }
@@ -2440,8 +2577,9 @@
         }
       }
 
-      document.querySelectorAll(".btn-com-refresh").forEach(btn => {
-        btn.addEventListener("click", refreshAllPedalComPorts);
+      document.querySelectorAll(".pedal-com-select").forEach(sel => {
+        sel.addEventListener("mousedown", refreshAllPedalComPorts);
+        sel.addEventListener("focus", refreshAllPedalComPorts);
       });
 
       document.querySelectorAll(".btn-com-connect").forEach(btn => {
@@ -4732,6 +4870,7 @@
 
       function applyStateUpdate(state) {
         latestState = state;
+        document.body.classList.toggle("compact-cards", !!state.hideDashboardCardImages);
         if (state.accentColor) {
           document.documentElement.style.setProperty("--accent", state.accentColor);
         }
@@ -4754,6 +4893,13 @@
           document.getElementById("hdrPlugin").textContent = state.bridge.pluginVersion || "-";
           const sysPv = document.getElementById("sysPluginVer");
           if (sysPv) sysPv.textContent = state.bridge.pluginVersion || "-";
+          const sysProto = document.getElementById("sysProtoVer");
+          if (sysProto) sysProto.textContent = state.bridge.dapProtocol != null ? state.bridge.dapProtocol : "-";
+          const bImg = document.getElementById("bridgeCardImg");
+          if (bImg) {
+            const wantBridgeImg = state.bridge.connected ? "/assets/cards/card_bridge_on.png" : "/assets/cards/card_bridge_off.png";
+            if (!bImg.src.endsWith(wantBridgeImg)) bImg.src = wantBridgeImg;
+          }
           const sysNewPv = document.getElementById("sysNewPluginVer");
           if (sysNewPv) {
             if (state.newPluginVersion) {
@@ -4799,6 +4945,12 @@
             }
             const cardEl = document.getElementById("pedalCard-" + i);
             if (cardEl) cardEl.style.display = isReg ? "" : "none";
+            const pImg = document.getElementById("pImg-" + i);
+            if (pImg) {
+              const onImgs = ["card_clutch_on.png", "card_brake_on.png", "card_throttle_on.png"];
+              const wantPImg = "/assets/cards/" + (p.connected ? onImgs[i] : "card_pedal_off.png");
+              if (!pImg.src.endsWith(wantPImg)) pImg.src = wantPImg;
+            }
 
             const connEl = document.getElementById("pConn-" + i);
             connEl.textContent = p.connectionStatus || "Disconnected";
@@ -4874,6 +5026,121 @@
         if (state.scripts) {
           renderScriptsTable(state.scripts);
         }
+
+        renderAttentionBar(state);
+        if (document.getElementById("bridgeEditorModal")?.classList.contains("open")) {
+          refreshWlGuideChecklist();
+        }
+      }
+
+      let attentionBarDismissed = false;
+      let attentionSignature = "";
+      let attentionLastRightClickMs = 0;
+      document.getElementById("attentionBar")?.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        const now = Date.now();
+        if (now - attentionLastRightClickMs <= 500) {
+          attentionBarDismissed = true;
+          const bar = document.getElementById("attentionBar");
+          if (bar) bar.style.display = "none";
+          attentionLastRightClickMs = 0;
+        } else {
+          attentionLastRightClickMs = now;
+        }
+      });
+
+      function renderAttentionBar(state) {
+        const bar = document.getElementById("attentionBar");
+        if (!bar) return;
+        if (attentionBarDismissed) {
+          bar.style.display = "none";
+          return;
+        }
+        const items = [];
+        if (state.newPluginVersion) {
+          items.push({
+            text: `Plugin update available (${state.newPluginVersion})`,
+            btn: "GitHub",
+            action: () => window.open("https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/releases", "_blank", "noopener")
+          });
+        }
+        const br = state.bridge || {};
+        const bridgeReg = !!br.registered;
+        if (bridgeReg && br.outdated) {
+          items.push({
+            text: `Bridge firmware ${br.bridgeVersion || "?"} is older than the plugin (${br.pluginVersion || ""})`,
+            btn: "Update",
+            action: () => document.getElementById("btnBridgeUsbFlash")?.click()
+          });
+        }
+        let allConnected = true;
+        let anyRegistered = bridgeReg;
+        const pedals = state.pedals || [];
+        pedals.forEach((p, i) => {
+          if (!p.registered) return;
+          anyRegistered = true;
+          if (!p.connected) allConnected = false;
+          if (p.outdated) {
+            items.push({
+              text: `${PEDAL_NAMES[i]} firmware ${p.pedalVersion || "?"} is older than the plugin (${p.pluginVersion || ""})`,
+              btn: "Update",
+              action: () => {
+                const selector = p.wirelessComm ? `.btn-ota[data-pedal="${i}"]` : `.btn-usb-flash[data-pedal="${i}"]`;
+                document.querySelector(selector)?.click();
+              }
+            });
+          }
+          if (p.connected && p.nothingSaved) {
+            items.push({
+              text: `${PEDAL_NAMES[i]}: no config saved on the pedal`,
+              btn: "Save",
+              action: async () => {
+                await openEditModal(i);
+                document.querySelector('#modalSubnav button[data-pane="settings"]')?.click();
+              }
+            });
+          }
+          if (p.wirelessComm && !bridgeReg) {
+            items.push({
+              text: `${PEDAL_NAMES[i]} is set to wireless, but no bridge is added`,
+              btn: "Add bridge",
+              action: () => openAddPedalWizard()
+            });
+          }
+        });
+        if (bridgeReg && !br.connected) allConnected = false;
+
+        const showReady = items.length === 0 && anyRegistered && allConnected;
+        const sig = showReady ? "ready" : items.map(x => x.text).join("|");
+        if (sig === attentionSignature) return;
+        attentionSignature = sig;
+
+        bar.innerHTML = "";
+        if (items.length === 0) {
+          if (!showReady) {
+            bar.style.display = "none";
+            return;
+          }
+          bar.className = "attention-bar ready";
+          bar.textContent = "✔ All devices ready";
+          bar.style.display = "block";
+          return;
+        }
+        bar.className = "attention-bar";
+        items.forEach(item => {
+          const row = document.createElement("div");
+          row.className = "attention-row";
+          const span = document.createElement("span");
+          span.textContent = "⚠ " + item.text;
+          const btn = document.createElement("button");
+          btn.className = "btn secondary attention-btn";
+          btn.textContent = item.btn;
+          btn.addEventListener("click", item.action);
+          row.appendChild(span);
+          row.appendChild(btn);
+          bar.appendChild(row);
+        });
+        bar.style.display = "block";
       }
 
       let editingScriptIndex = -1;
@@ -5784,12 +6051,10 @@
 
       function syncBridgeComControls(serialBridge, serialOpen) {
         const bComSel = document.getElementById("sysBridgeComSelect");
-        const bComRefresh = document.getElementById("btnSysBridgeComRefresh");
         const bComBtn = document.getElementById("btnSysBridgeConnect");
         const bridgeAutoEl = document.getElementById("sysBridgeAuto");
         if (bridgeAutoEl) bridgeAutoEl.disabled = !serialBridge;
         if (bComSel) bComSel.disabled = !serialBridge || !!serialOpen;
-        if (bComRefresh) bComRefresh.disabled = !serialBridge;
         if (bComBtn) {
           bComBtn.dataset.open = serialOpen ? "1" : "0";
           bComBtn.textContent = serialOpen ? "Disconnect" : "Connect";
@@ -5820,6 +6085,8 @@
           if (vjoyLbl) vjoyLbl.textContent = String(vjoyOrderVal);
 
           document.getElementById("sysPluginVer").textContent = inf.pluginVersion || "-";
+          const sysProto = document.getElementById("sysProtoVer");
+          if (sysProto) sysProto.textContent = inf.dapProtocol != null ? inf.dapProtocol : "-";
           document.getElementById("sysDapProto").textContent = inf.dapProtocol != null ? inf.dapProtocol : "-";
           document.getElementById("sysBridgeVer").textContent = inf.bridgeVersion || "-";
           document.getElementById("sysHidRate").textContent = `${inf.hidRxRateHz || 0} / ${inf.hidTxRateHz || 0} Hz`;
@@ -5864,10 +6131,29 @@
       document.getElementById("sysVjoyOut").addEventListener("change", e => postSystemSettings({ vjoyOutput: e.target.checked }));
       document.getElementById("sysVjoyOrder").addEventListener("change", e => postSystemSettings({ vjoyOrder: parseInt(e.target.value, 10) || 1 }));
       document.getElementById("btnSysRefresh")?.addEventListener("click", loadSystemData);
-      document.getElementById("btnSysBridgeComRefresh").addEventListener("click", async () => {
+      const refreshBridgeComPorts = async () => {
         const bComSel = document.getElementById("sysBridgeComSelect");
+        if (!bComSel) return;
         const ports = await fetchPresentPorts();
         fillComPortSelect(bComSel, ports);
+      };
+      document.getElementById("sysBridgeComSelect")?.addEventListener("mousedown", refreshBridgeComPorts);
+      document.getElementById("sysBridgeComSelect")?.addEventListener("focus", refreshBridgeComPorts);
+
+      // 5-click on System title toggles compact card mode (hiding left-side card images)
+      let sysTitleClickCount = 0;
+      let sysTitleLastClickMs = 0;
+      document.getElementById("sysTitle")?.addEventListener("click", () => {
+        const now = Date.now();
+        if (now - sysTitleLastClickMs > 2000) sysTitleClickCount = 0;
+        sysTitleLastClickMs = now;
+        sysTitleClickCount++;
+        if (sysTitleClickCount >= 5) {
+          sysTitleClickCount = 0;
+          const nextHide = !document.body.classList.contains("compact-cards");
+          document.body.classList.toggle("compact-cards", nextHide);
+          postSystemSettings({ hideDashboardCardImages: nextHide });
+        }
       });
       document.getElementById("btnSysBridgeConnect").addEventListener("click", async () => {
         const bComSel = document.getElementById("sysBridgeComSelect");
@@ -6387,6 +6673,7 @@
 
       let wifiScanPollTimer = null;
       document.getElementById("btnWifiScan").addEventListener("click", async () => {
+        markWlGuideStepDone(3);
         if (wifiScanPollTimer) { clearInterval(wifiScanPollTimer); wifiScanPollTimer = null; }
         const btn = document.getElementById("btnWifiScan");
         const statusEl = document.getElementById("wifiScanStatus");
@@ -6428,7 +6715,148 @@
         }
       });
 
+      // Guided Wireless Pairing (mirrors BridgeEditorWindow)
+      const WL_GUIDE_STEPS = [
+        {
+          listTitle: "Connect via USB",
+          title: "Connect the bridge and the pedals via USB",
+          text: "Plug the bridge and every pedal you want to pair into this PC with a USB cable. Connect each pedal on HOME (select its COM port, then Connect) and switch its 'Wireless Communication' OFF for now, so the pairing data goes over the USB cable. Switch it back ON after the last step.",
+          actionLabel: null
+        },
+        {
+          listTitle: "Clear MAC list",
+          title: "Clear the old pairing",
+          text: "Erases the stored MAC address table in the bridge and in all connected pedals, so no old or wrong pedal stays paired. You can skip this on a brand-new setup.",
+          actionLabel: "Clear MAC list"
+        },
+        {
+          listTitle: "Detect devices",
+          title: "Detect the devices",
+          text: "Reads the MAC address of the bridge and of every connected pedal. Afterwards each role in the table below should show a MAC address.",
+          actionLabel: "Auto-detect"
+        },
+        {
+          listTitle: "Choose Wi-Fi channel",
+          title: "Choose a quiet Wi-Fi channel",
+          text: "Scan the 2.4 GHz spectrum, then pick a channel with little traffic: click its bar or select it in 'Wi-Fi Ch' at the top of the table. 'Rec' shows the recommended channel.",
+          actionLabel: "Scan spectrum"
+        },
+        {
+          listTitle: "Sync to all devices",
+          title: "Write the pairing to all devices",
+          text: "Writes the MAC table and the Wi-Fi channel into the bridge and all connected pedals. Then switch 'Wireless Communication' back ON on each pedal card and restart the pedals: the 'Wireless' column should show a signal (dBm). Once that works, the pedal USB cables can be unplugged.",
+          actionLabel: "Sync to all devices"
+        }
+      ];
+      let wlGuideStep = 0;
+      let wlGuideShowAll = false;
+      const wlGuideDone = [false, false, false, false, false];
+
+      function renderWlGuideStepList() {
+        const wrap = document.getElementById("wlGuideStepList");
+        if (!wrap) return;
+        wrap.innerHTML = "";
+        WL_GUIDE_STEPS.forEach((s, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "guide-step-btn" + (idx === wlGuideStep ? " active" : "");
+          btn.innerHTML = `<span class="g-num">${idx + 1}</span><span class="g-title">${escapeHtml(s.listTitle)}</span><span class="g-chk">${wlGuideDone[idx] ? "✔" : ""}</span>`;
+          btn.addEventListener("click", () => showWlGuideStep(idx));
+          wrap.appendChild(btn);
+        });
+      }
+
+      function refreshWlGuideChecklist() {
+        const el = document.getElementById("wlGuideChecklist");
+        if (!el) return;
+        if (wlGuideStep !== 0 || !latestState) {
+          el.innerHTML = "";
+          return;
+        }
+        const rows = [];
+        const br = latestState.bridge || {};
+        const bridgeUsb = !!br.connected || !!br.serialOpen;
+        rows.push({ ok: bridgeUsb, text: bridgeUsb ? "Bridge connected" : "Bridge not connected" });
+        (latestState.pedals || []).forEach((p, i) => {
+          if (!p.registered && !p.serialOpen) return;
+          rows.push({
+            ok: !!p.serialOpen,
+            text: p.serialOpen ? `${PEDAL_NAMES[i]} connected (${p.comPort || "USB"})` : `${PEDAL_NAMES[i]} not connected via USB`
+          });
+        });
+        el.innerHTML = rows.map(r => `<div style="color:${r.ok ? "#4ade80" : "#94a3b8"}">${r.ok ? "✔  " : "○  "}${escapeHtml(r.text)}</div>`).join("");
+      }
+
+      function showWlGuideStep(step) {
+        wlGuideStep = Math.max(0, Math.min(WL_GUIDE_STEPS.length - 1, step));
+        const def = WL_GUIDE_STEPS[wlGuideStep];
+        const lbl = document.getElementById("wlGuideStepLabel");
+        const title = document.getElementById("wlGuideTitle");
+        const text = document.getElementById("wlGuideText");
+        const actBtn = document.getElementById("btnWlGuideAction");
+        const doneEl = document.getElementById("wlGuideActionDone");
+        const backBtn = document.getElementById("btnWlGuideBack");
+        const nextBtn = document.getElementById("btnWlGuideNext");
+        const specCard = document.getElementById("wlSpectrumCard");
+        const telCard = document.getElementById("wlTelemetryCard");
+        const showAllLnk = document.getElementById("lnkWlGuideShowAll");
+
+        if (lbl) lbl.textContent = `STEP ${wlGuideStep + 1} OF ${WL_GUIDE_STEPS.length}`;
+        if (title) title.textContent = def.title;
+        if (text) text.textContent = def.text;
+        if (actBtn) {
+          if (def.actionLabel) {
+            actBtn.textContent = def.actionLabel;
+            actBtn.style.display = "inline-flex";
+          } else {
+            actBtn.style.display = "none";
+          }
+        }
+        if (doneEl) doneEl.style.display = (wlGuideDone[wlGuideStep] && def.actionLabel) ? "inline" : "none";
+        if (backBtn) backBtn.disabled = wlGuideStep <= 0;
+        if (nextBtn) nextBtn.textContent = wlGuideStep >= WL_GUIDE_STEPS.length - 1 ? "Finish" : "Next →";
+
+        if (specCard) specCard.style.display = (wlGuideShowAll || wlGuideStep === 3) ? "" : "none";
+        if (telCard) telCard.style.display = (wlGuideShowAll || wlGuideStep === 4) ? "" : "none";
+        if (showAllLnk) showAllLnk.textContent = wlGuideShowAll ? "Show only this step" : "Show all sections";
+
+        refreshWlGuideChecklist();
+        renderWlGuideStepList();
+      }
+
+      function markWlGuideStepDone(step) {
+        wlGuideDone[step] = true;
+        if (step === wlGuideStep && WL_GUIDE_STEPS[step].actionLabel) {
+          const doneEl = document.getElementById("wlGuideActionDone");
+          if (doneEl) doneEl.style.display = "inline";
+        }
+        renderWlGuideStepList();
+      }
+
+      document.getElementById("lnkWlGuideShowAll")?.addEventListener("click", (e) => {
+        e.preventDefault();
+        wlGuideShowAll = !wlGuideShowAll;
+        showWlGuideStep(wlGuideStep);
+      });
+      document.getElementById("btnWlGuideBack")?.addEventListener("click", () => showWlGuideStep(wlGuideStep - 1));
+      document.getElementById("btnWlGuideNext")?.addEventListener("click", () => {
+        if (wlGuideStep === 0) wlGuideDone[0] = true;
+        if (wlGuideStep >= WL_GUIDE_STEPS.length - 1) {
+          closeModal("bridgeEditorModal");
+          showWlGuideStep(0);
+          return;
+        }
+        showWlGuideStep(wlGuideStep + 1);
+      });
+      document.getElementById("btnWlGuideAction")?.addEventListener("click", () => {
+        if (wlGuideStep === 1) document.getElementById("btnWirelessClear")?.click();
+        else if (wlGuideStep === 2) document.getElementById("btnWirelessDetect")?.click();
+        else if (wlGuideStep === 3) document.getElementById("btnWifiScan")?.click();
+        else if (wlGuideStep === 4) document.getElementById("btnWirelessSync")?.click();
+      });
+
       async function loadWireless() {
+        showWlGuideStep(wlGuideStep);
         try {
           const res = await fetch("/api/wireless");
           if (res.ok) renderWirelessTable(await res.json());
@@ -6440,6 +6868,7 @@
 
       document.getElementById("btnWirelessRefresh").addEventListener("click", loadWireless);
       document.getElementById("btnWirelessDetect").addEventListener("click", async () => {
+        markWlGuideStepDone(2);
         const banner = document.getElementById("wirelessStatusBanner");
         banner.textContent = "Querying connected USB devices for hardware MACs...";
         try {
@@ -6452,6 +6881,7 @@
         } catch { banner.textContent = "Network error during Auto-Detect."; }
       });
       document.getElementById("btnWirelessSync").addEventListener("click", async () => {
+        markWlGuideStepDone(4);
         const ch = parseInt(document.getElementById("wirelessChannel").value, 10) || 11;
         const macs = {};
         document.querySelectorAll(".wl-mac").forEach(inp => { macs[inp.dataset.node] = inp.value.trim(); });
@@ -6473,6 +6903,7 @@
       });
       document.getElementById("btnWirelessClear").addEventListener("click", async () => {
         if (!confirm("Erase the MAC address table on all USB-connected devices?")) return;
+        markWlGuideStepDone(1);
         const ch = parseInt(document.getElementById("wirelessChannel").value, 10) || 11;
         const banner = document.getElementById("wirelessStatusBanner");
         banner.textContent = "Clearing MAC address table on connected USB devices...";

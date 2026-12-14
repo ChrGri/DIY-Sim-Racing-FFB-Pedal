@@ -239,6 +239,20 @@ namespace DiyFfbPedal
                         await WriteHttpResponseAsync(stream, 200, "OK", "text/html; charset=utf-8", htmlBytes).ConfigureAwait(false);
                         return;
                     }
+                    if (req.Path != null && req.Path.StartsWith("/assets/cards/", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string cardFile = req.Path.Substring("/assets/cards/".Length);
+                        byte[] imgBytes = LoadDashboardCardImage(cardFile);
+                        if (imgBytes != null)
+                        {
+                            await WriteHttpResponseAsync(stream, 200, "OK", "image/png", imgBytes).ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            await WriteHttpResponseAsync(stream, 404, "Not Found", "text/plain; charset=utf-8", Encoding.UTF8.GetBytes("Not Found")).ConfigureAwait(false);
+                        }
+                        return;
+                    }
                     if (string.Equals(req.Path, "/manifest.webmanifest", StringComparison.OrdinalIgnoreCase))
                     {
                         byte[] manifestBytes = Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(new
@@ -814,6 +828,8 @@ namespace DiyFfbPedal
                     servoLevel = servoLevel,
                     dapProtocol = Constants.pedalConfigPayload_version,
                     pedalVersion = pedalVersion,
+                    outdated = FirmwareVersionCheck.IsPedalOutdated(calc, i, out _),
+                    nothingSaved = PedalSaveStatus.NothingSaved(settings, i),
                     pluginVersion = Constants.pluginVersion,
                     forcePercent = status?.PedalForceInPercent != null && status.PedalForceInPercent.Length > i ? status.PedalForceInPercent[i] : 0.0,
                     forceKg = status?.PedalForceInKg != null && status.PedalForceInKg.Length > i ? status.PedalForceInKg[i] : 0.0,
@@ -887,6 +903,7 @@ namespace DiyFfbPedal
                 rudderMode = _plugin.Rudder_status,
                 rudderAvailable = rudderAvailable,
                 newPluginVersion = newPluginVersion,
+                hideDashboardCardImages = settings != null && settings.HideDashboardCardImages,
                 bridge = new
                 {
                     registered = settings != null && settings.BridgeRegistered,
@@ -895,6 +912,7 @@ namespace DiyFfbPedal
                     dapProtocol = Constants.pedalConfigPayload_version,
                     pluginVersion = Constants.pluginVersion,
                     bridgeVersion = bridgeVersion,
+                    outdated = FirmwareVersionCheck.IsBridgeOutdated(calc, out _),
                     hidRxRateHz = calc != null ? calc.HidRxRateHz : 0,
                     hidTxRateHz = calc != null ? calc.HidTxRateHz : 0,
                     isFanatecAndPicoSupport = settings != null && settings.IsFanatecAndPicoSupport,
@@ -2854,7 +2872,8 @@ namespace DiyFfbPedal
                     profileAutoChange = s != null && s.profileAutoChange,
                     vjoyOutput = s != null && s.vjoy_output_flag != 0,
                     vjoyOrder = s != null ? (int)s.vjoy_order : 1,
-                    activeWifiChannel = s != null ? (int)s.ActiveWifiChannel : 11
+                    activeWifiChannel = s != null ? (int)s.ActiveWifiChannel : 11,
+                    hideDashboardCardImages = s != null && s.HideDashboardCardImages
                 },
                 info = new
                 {
@@ -2932,6 +2951,11 @@ namespace DiyFfbPedal
             if (payload["bridgePort"] != null)
             {
                 s.ESPNow_port = payload["bridgePort"].Value<string>() ?? "";
+            }
+            if (payload["hideDashboardCardImages"] != null)
+            {
+                s.HideDashboardCardImages = payload["hideDashboardCardImages"].Value<bool>();
+                _plugin.SavePluginSettings();
             }
 
             DIYFFBPedalControlUI wpf = _plugin.wpfHandle;
@@ -4448,6 +4472,80 @@ namespace DiyFfbPedal
             if (!req.Query.TryGetValue("pedal", out raw) || string.IsNullOrEmpty(raw)) return true;
             if (!int.TryParse(raw, out pedal)) return false;
             return pedal >= 0 && pedal <= 2;
+        }
+
+        private static readonly ConcurrentDictionary<string, byte[]> DashboardCardImageCache =
+            new ConcurrentDictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+
+        private static readonly HashSet<string> AllowedCardImages = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "card_bridge_on.png",
+            "card_bridge_off.png",
+            "card_clutch_on.png",
+            "card_brake_on.png",
+            "card_throttle_on.png",
+            "card_pedal_off.png"
+        };
+
+        private static byte[] LoadDashboardCardImage(string fileName)
+        {
+            if (string.IsNullOrWhiteSpace(fileName) || !AllowedCardImages.Contains(fileName))
+                return null;
+
+            return DashboardCardImageCache.GetOrAdd(fileName, name =>
+            {
+                try
+                {
+                    string asmDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
+                    if (!string.IsNullOrEmpty(asmDir))
+                    {
+                        string diskPath = Path.Combine(asmDir, "Images", "DashboardCards", name);
+                        if (File.Exists(diskPath))
+                            return File.ReadAllBytes(diskPath);
+                    }
+                }
+                catch { }
+
+                try
+                {
+                    Assembly asm = Assembly.GetExecutingAssembly();
+                    string gResName = asm.GetManifestResourceNames()
+                        .FirstOrDefault(n => n.EndsWith(".g.resources", StringComparison.OrdinalIgnoreCase));
+                    if (!string.IsNullOrEmpty(gResName))
+                    {
+                        string targetKey = "images/dashboardcards/" + name.ToLowerInvariant();
+                        using (Stream s = asm.GetManifestResourceStream(gResName))
+                        {
+                            if (s != null)
+                            {
+                                using (var rs = new System.Resources.ResourceSet(s))
+                                {
+                                    foreach (System.Collections.DictionaryEntry entry in rs)
+                                    {
+                                        if (string.Equals(entry.Key as string, targetKey, StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            if (entry.Value is Stream resStream)
+                                            {
+                                                using (resStream)
+                                                using (var ms = new MemoryStream())
+                                                {
+                                                    resStream.CopyTo(ms);
+                                                    return ms.ToArray();
+                                                }
+                                            }
+                                            if (entry.Value is byte[] rawBytes)
+                                                return rawBytes;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                catch { }
+
+                return null;
+            });
         }
 
         private static string LoadIndexHtml()
