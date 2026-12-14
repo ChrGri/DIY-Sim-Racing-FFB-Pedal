@@ -47,10 +47,11 @@ The log on the left shows what the pedals report.
 
 **"⚠ No pedal sync" in the rudder log / pedals not coupled**
 
-The two rudder pedals exchange their position directly over ESP-NOW. If a pedal gets no data from its partner for more than 100 ms, it runs uncoupled, like a single pedal with centering spring, and the log shows *No pedal sync*. Check:
+The two rudder pedals exchange their position directly over ESP-NOW, pedal to pedal (not via the bridge). Coupling needs both directions: if a pedal gets no data from its partner, or the partner does not get its data, for more than 100 ms, both pedals run uncoupled, like single pedals with centering spring, and the log shows *No pedal sync*. Check:
 
 - Both pedals run the **same firmware version** (if OTA fails, flash via USB).
 - Both pedals are [paired](Wireless-pairing.md) with the bridge and show *Connected (Wireless)*.
-- The pedals are not too far from each other or shielded (metal rig parts).
+- The radio link **between the two pedals** is good. The pedal serial monitor shows the RSSI of the other pedals; values around -75 dBm or worse are too weak. Use external antennas and keep metal rig parts out of the line of sight, see [ESP-NOW PCB and bridge placement](../espnow_pcb_and_bridge_placement_guide.md).
+- In the bridge log, `[ESPNOW TX] Unhealthy` lines of a pedal show `lastErr` (why sending failed) and `rudderPartner` (4 = no partner resolved, re-enable rudder).
 
-Older firmware without this check kept the coupling running against a partner that never answered. The pedal was then pulled deep into its travel and only a little travel was left, and a lower max force made it worse.
+Older firmware kept the coupling running against a partner that never answered (pedal pulled deep into its travel, little travel left) or, with a one-way link, coupled one pedal to a partner that did not follow (one pedal very stiff).

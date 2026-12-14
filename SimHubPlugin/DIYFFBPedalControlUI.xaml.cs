@@ -1034,7 +1034,7 @@ namespace DiyFfbPedal
             {
                 text_rudder_log.Visibility = System.Windows.Visibility.Visible;
                 text_rudder_log.Text += "\u26A0 No pedal sync: " + Rudder_Pedal_idx_Name[pedalIdx]
-                    + " gets no data from its partner pedal, the pedals are not coupled. Check that both pedals run the same firmware version and are paired.\n";
+                    + " has no two-way link to its partner pedal, the pedals are not coupled. Check that both pedals run the same firmware version and are paired, and check the radio link between the two pedals (antennas, placement).\n";
             }
             else if (hadState)
             {

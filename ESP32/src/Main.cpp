@@ -4772,10 +4772,13 @@ void IRAM_ATTR_FLAG espNowCommunicationTaskTx(void *pvParameters) {
                   txFail - lastTxFail_u32, txErr, txErr - lastTxErr_u32);
               wirelessComm.sendLogToBridge(
                   "Pedal:%d [ESPNOW TX] Unhealthy: ch=%d Sent=%u Fail=%u(+%u) "
-                  "Err=%u(+%u)",
+                  "Err=%u(+%u) lastErr=%s rudderPartner=%u peerAddFail=%u",
                   pedalId, wirelessComm.getChannel(),
                   wirelessComm.getTxSuccessCount(), txFail,
-                  txFail - lastTxFail_u32, txErr, txErr - lastTxErr_u32);
+                  txFail - lastTxFail_u32, txErr, txErr - lastTxErr_u32,
+                  wirelessComm.getLastTxErrName(),
+                  wirelessComm.getRudderPartnerId(),
+                  wirelessComm.getRudderTxPeerAddFailCount());
             }
             lastTxFail_u32 = txFail;
             lastTxErr_u32 = txErr;
@@ -5022,7 +5025,8 @@ void IRAM_ATTR_FLAG espNowCommunicationTaskTx(void *pvParameters) {
                 packetSentThisCycle = true;
               }
             }
-            if (g_espNowRudderUpdate_b) {
+            if (g_espNowRudderUpdate_b &&
+                millis() - g_lastRudderEchoOk_ms < RUDDER_SYNC_TIMEOUT_MS) {
               const DapRudder_t &rudderRx = wirelessComm.getRudderRx();
               dap_calculationVariables_st.syncPedalPosition_u32 =
                   rudderRx.payloadRudderState_st.pedalPosition_u16;
@@ -5041,7 +5045,12 @@ void IRAM_ATTR_FLAG espNowCommunicationTaskTx(void *pvParameters) {
             // phantom partner (e.g. 0 = released -> this pedal driven deep,
             // little travel left). rudderSyncDelay_ms = 255 tells the
             // plugin that the sync is missing.
-            if (millis() - g_lastRudderSyncRx_ms > RUDDER_SYNC_TIMEOUT_MS) {
+            // Same when only one direction works (partner does not echo our
+            // packets): both pedals must decouple, otherwise this pedal
+            // fights a partner that does not follow and feels very stiff.
+            g_espNowRudderUpdate_b = false;
+            if (millis() - g_lastRudderSyncRx_ms > RUDDER_SYNC_TIMEOUT_MS ||
+                millis() - g_lastRudderEchoOk_ms > RUDDER_SYNC_TIMEOUT_MS) {
               dap_calculationVariables_st.syncPedalPositionRatio_fl32 = -1.0f;
               dap_calculationVariables_st.syncPedalForce_N_fl32 = 0.0f;
               g_currentSyncDelay_ms = RUDDER_SYNC_LOST_DELAY_MS;

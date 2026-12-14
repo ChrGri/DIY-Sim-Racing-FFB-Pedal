@@ -60,6 +60,12 @@ volatile uint8_t g_currentSyncDelay_ms = 0;
 // RUDDER_SYNC_TIMEOUT_MS, so the coupling never acts on a stale/phantom
 // partner position.
 volatile uint32_t g_lastRudderSyncRx_ms = 0;
+// millis() of the last rudder sync packet whose echo shows that the partner
+// also receives OUR packets (echo of our own send time, younger than
+// RUDDER_SYNC_TIMEOUT_MS). Coupling needs both directions: if only one
+// direction works, the receiving pedal would couple to a partner that runs
+// uncoupled and does not follow - that pedal then feels very stiff.
+volatile uint32_t g_lastRudderEchoOk_ms = 0;
 volatile uint32_t g_lastMasterHeartbeat_ms = 0;
 volatile bool g_saveWifiChannelDeferred_b = false;
 
@@ -254,6 +260,8 @@ public:
   uint32_t getTxSuccessCount() const { return _txSuccessCount; }
   uint32_t getTxFailCount() const { return _txFailCount; }
   uint32_t getTxErrCount() const { return _txErrCount; }
+  const char *getLastTxErrName() const { return _lastTxErr == ESP_OK ? "-" : esp_err_to_name(_lastTxErr); }
+  uint32_t getRudderTxPeerAddFailCount() const { return _rudderTxPeerAddFail_u32; }
   uint32_t getTxNoMemCount() const { return _txNoMemCount_u32; }
   uint32_t getTxBusySkipCount() const { return _txBusySkipCount_u32; }
 
@@ -356,6 +364,13 @@ public:
       _rudderTxSkipNoPartner_u32++;
       return ESP_ERR_INVALID_ARG;
     }
+    // Self-heal the peer table: if adding the sibling failed when the MAC
+    // table arrived, every unicast to it fails locally with
+    // ESP_ERR_ESPNOW_NOT_FOUND (counted as TX Err) and the partner never
+    // gets our data.
+    if (!ensurePeer(_pedalMac[_rudderPartnerId_u8])) {
+      _rudderTxPeerAddFail_u32++;
+    }
     _rudderTx = pkt;
     logDebug("TX RudderSync len=%u", (unsigned)sizeof(pkt));
     esp_err_t res = sendTo(_pedalMac[_rudderPartnerId_u8], (const uint8_t *)&pkt, sizeof(pkt));
@@ -448,30 +463,38 @@ public:
         ok = (crc == rudderLocal.payloadFooter_st.checkSum_u16);
       }
       if (ok) {
+        uint32_t now_ms = millis();
         _rudderRx = rudderLocal;
         g_espNowRudderUpdate_b = true;
-        g_lastRudderSyncRx_ms = millis();
-
-        dap_calculationVariables_st.syncPedalPosition_u32 =
-            rudderLocal.payloadRudderState_st.pedalPosition_u16;
-        dap_calculationVariables_st.syncPedalPositionRatio_fl32 =
-            rudderLocal.payloadRudderState_st.pedalPositionRatio_fl32;
-        dap_calculationVariables_st.syncPedalForce_N_fl32 =
-            rudderLocal.payloadRudderState_st.pedalForce_N_fl32;
+        g_lastRudderSyncRx_ms = now_ms;
 
         uint32_t incomingSendTime =
             rudderLocal.payloadRudderState_st.sendTimestamp_ms;
         uint32_t incomingEchoTime =
             rudderLocal.payloadRudderState_st.echoTimestamp_ms;
         g_lastPartnerTimestamp_ms = incomingSendTime;
-        if (incomingEchoTime > 0) {
-          uint32_t now_ms = millis();
-          if (now_ms >= incomingEchoTime) {
-            uint32_t rtt = now_ms - incomingEchoTime;
-            if (rtt < 255) {
-              g_currentSyncDelay_ms = (uint8_t)(rtt / 2);
-            }
+        // The echo is our own send time as last seen by the partner (our
+        // clock). Fresh echo = the partner receives us too.
+        if (incomingEchoTime > 0 && now_ms >= incomingEchoTime &&
+            now_ms - incomingEchoTime < RUDDER_SYNC_TIMEOUT_MS) {
+          g_lastRudderEchoOk_ms = now_ms;
+          uint32_t rtt = now_ms - incomingEchoTime;
+          if (rtt < RUDDER_SYNC_LOST_DELAY_MS) {
+            g_currentSyncDelay_ms = (uint8_t)(rtt / 2);
           }
+        }
+
+        if (now_ms - g_lastRudderEchoOk_ms < RUDDER_SYNC_TIMEOUT_MS) {
+          dap_calculationVariables_st.syncPedalPosition_u32 =
+              rudderLocal.payloadRudderState_st.pedalPosition_u16;
+          dap_calculationVariables_st.syncPedalPositionRatio_fl32 =
+              rudderLocal.payloadRudderState_st.pedalPositionRatio_fl32;
+          dap_calculationVariables_st.syncPedalForce_N_fl32 =
+              rudderLocal.payloadRudderState_st.pedalForce_N_fl32;
+        } else {
+          // one-way link: stay uncoupled like the partner
+          dap_calculationVariables_st.syncPedalPositionRatio_fl32 = -1.0f;
+          dap_calculationVariables_st.syncPedalForce_N_fl32 = 0.0f;
         }
         _rudderRxAccepted_u32++;
         logDebug("RX RudderSync accepted");
@@ -566,6 +589,8 @@ private:
   uint32_t _txSuccessCount = 0;
   uint32_t _txFailCount = 0;
   uint32_t _txErrCount = 0;
+  esp_err_t _lastTxErr = ESP_OK;
+  uint32_t _rudderTxPeerAddFail_u32 = 0;
   uint32_t _lastTxTime = 0;
   uint32_t _lastRxTime = 0;
   bool _lastSendOk = true;
@@ -630,6 +655,7 @@ private:
     if (res != ESP_OK) {
       _txInFlight_b = false;
       _txErrCount++;
+      _lastTxErr = res;
       if (res == ESP_ERR_ESPNOW_NO_MEM) {
         _noMemBackoffUntil_ms = now + 15;
         _txNoMemCount_u32++;
@@ -1222,6 +1248,7 @@ static unsigned long g_rudderInitializedTime_u32 = 0;
 static uint32_t g_lastPartnerTimestamp_ms = 0;
 static uint8_t g_currentSyncDelay_ms = 0;
 static uint32_t g_lastRudderSyncRx_ms = 0;
+static uint32_t g_lastRudderEchoOk_ms = 0;
 static volatile bool g_rudderInitializing_b = false;
 static volatile bool g_rudderDeinitializing_b = false;
 static volatile bool g_heliRudderInitializing_b = false;
@@ -1242,6 +1269,8 @@ public:
   uint32_t getTxSuccessCount() const { return 0; }
   uint32_t getTxFailCount() const { return 0; }
   uint32_t getTxErrCount() const { return 0; }
+  const char *getLastTxErrName() const { return "-"; }
+  uint32_t getRudderTxPeerAddFailCount() const { return 0; }
   void sendLogToBridge(const char *, ...) {}
 };
 static WirelessCommunicationPedal wirelessComm;
