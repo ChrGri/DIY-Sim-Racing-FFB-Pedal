@@ -4749,7 +4749,7 @@ void IRAM_ATTR_FLAG espNowCommunicationTaskTx(void *pvParameters) {
           static uint32_t lastTxFail_u32 = 0;
           static uint32_t lastTxErr_u32 = 0;
           static uint32_t lastHeapLog_u32 = 0;
-          if (millis() - lastTxHealthCheck_u32 > 5000) {
+          if (!packetSentThisCycle && millis() - lastTxHealthCheck_u32 > 5000) {
             lastTxHealthCheck_u32 = millis();
             // Heap state, to tell a leak (free/min falling over the session)
             // from fragmentation (free fine, largest block small) - both make
@@ -4794,6 +4794,7 @@ void IRAM_ATTR_FLAG espNowCommunicationTaskTx(void *pvParameters) {
                   wirelessComm.getRudderTxPeerAddFailCount(), heapFree,
                   heapMin, heapBlock);
               lastHeapLog_u32 = millis();
+              packetSentThisCycle = true;
             } else if (millis() - lastHeapLog_u32 > 60000) {
               // healthy: heap once a minute, so a slow leak shows up in the
               // bridge log before sending starts to fail
@@ -4802,6 +4803,7 @@ void IRAM_ATTR_FLAG espNowCommunicationTaskTx(void *pvParameters) {
                   "Pedal:%d [HEAP] free=%u min=%u blk=%u Sent=%u", pedalId,
                   heapFree, heapMin, heapBlock,
                   wirelessComm.getTxSuccessCount());
+              packetSentThisCycle = true;
             }
             lastTxFail_u32 = txFail;
             lastTxErr_u32 = txErr;

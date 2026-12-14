@@ -155,6 +155,9 @@ namespace DiyFfbPedal
         public bool WebServerLocalhostOnly = false;
         public string WebServerMdnsHost = "pedal.local";
 
+        // Hide left-side device images on Home dashboard cards for a more compact layout
+        public bool HideDashboardCardImages = false;
+
     }
         
 

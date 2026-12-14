@@ -51,6 +51,11 @@ namespace DiyFfbPedal.UIFunction
             InitializeComponent();
         }
 
+        public void SetCompactMode(bool hideImages)
+        {
+            ImgCard.Visibility = hideImages ? Visibility.Collapsed : Visibility.Visible;
+        }
+
         public void Initialize(DIY_FFB_Pedal plugin, DIYFFBPedalControlUI parent, int pedalIndex)
         {
             _plugin = plugin;

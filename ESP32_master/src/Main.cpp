@@ -901,6 +901,101 @@ bool PedalUpdateIntervalPrint_b=false;
 unsigned long PedalUpdateLast=0;
 unsigned long UARTJoystickUpdateLast=0;
 bool isBridgeInDebugMode_b=false;
+struct PedalHeapStats
+{
+  uint32_t count;
+  double meanFree;
+  double m2Free;
+  uint32_t firstFree;
+  uint32_t lastFree;
+  uint32_t minFree;
+  uint32_t maxFree;
+  uint32_t pedalMinEver;
+  uint32_t lastBlk;
+  uint32_t lastSent;
+};
+static PedalHeapStats g_pedalHeapStats[3] = {};
+
+static int updatePedalHeapStatsFromLog(const char* text)
+{
+  int pedalId = -1;
+  unsigned int freeVal = 0;
+  unsigned int minVal = 0;
+  unsigned int blkVal = 0;
+  unsigned int sentVal = 0;
+  if (sscanf(text, "Pedal:%d [HEAP] free=%u min=%u blk=%u Sent=%u",
+             &pedalId, &freeVal, &minVal, &blkVal, &sentVal) == 5 &&
+      pedalId >= 0 && pedalId < 3)
+  {
+    PedalHeapStats& s = g_pedalHeapStats[pedalId];
+    if (s.count == 0)
+    {
+      s.firstFree = freeVal;
+      s.minFree = freeVal;
+      s.maxFree = freeVal;
+    }
+    else
+    {
+      if (freeVal < s.minFree) s.minFree = freeVal;
+      if (freeVal > s.maxFree) s.maxFree = freeVal;
+    }
+    s.count++;
+    double delta = (double)freeVal - s.meanFree;
+    s.meanFree += delta / (double)s.count;
+    double delta2 = (double)freeVal - s.meanFree;
+    s.m2Free += delta * delta2;
+    s.lastFree = freeVal;
+    s.pedalMinEver = minVal;
+    s.lastBlk = blkVal;
+    s.lastSent = sentVal;
+    return pedalId;
+  }
+  return -1;
+}
+
+static void printPedalHeapStatsForPedal(int i)
+{
+  if (i < 0 || i >= 3) return;
+  const PedalHeapStats& s = g_pedalHeapStats[i];
+  if (s.count == 0) return;
+  double varFree = (s.count > 1) ? (s.m2Free / (double)(s.count - 1)) : 0.0;
+  double stdFree = (varFree > 0.0) ? sqrt(varFree) : 0.0;
+  int32_t netDelta = (int32_t)s.lastFree - (int32_t)s.firstFree;
+#ifdef USB_JOYSTICK
+  tinyusbJoystick_.printf(
+      "Pedal:%d [HEAP STATS] n=%u avg=%.1f std=%.1f min=%u max=%u hwMin=%u blk=%u delta=%d Sent=%u",
+      i, s.count, s.meanFree, stdFree, s.minFree, s.maxFree,
+      s.pedalMinEver, s.lastBlk, netDelta, s.lastSent);
+#else
+  Serial.printf(
+      "[L]Pedal:%d [HEAP STATS] n=%u avg=%.1f std=%.1f min=%u max=%u hwMin=%u blk=%u delta=%d Sent=%u\n",
+      i, s.count, s.meanFree, stdFree, s.minFree, s.maxFree,
+      s.pedalMinEver, s.lastBlk, netDelta, s.lastSent);
+#endif
+}
+
+static void printPedalHeapStats()
+{
+  for (int i = 0; i < 3; i++)
+  {
+    printPedalHeapStatsForPedal(i);
+  }
+}
+
+static bool shouldForwardBridgeLog(const PayloadHidMessage_t& msg, int* outHeapPedalId = nullptr)
+{
+  if (outHeapPedalId) *outHeapPedalId = -1;
+  char buf[sizeof(msg.text_ac)];
+  memcpy(buf, msg.text_ac, sizeof(msg.text_ac) - 1);
+  buf[sizeof(msg.text_ac) - 1] = '\0';
+  if (strstr(buf, "[HEAP]") != nullptr)
+  {
+    int pedalId = updatePedalHeapStatsFromLog(buf);
+    if (outHeapPedalId) *outHeapPedalId = pedalId;
+    return isBridgeInDebugMode_b;
+  }
+  return true;
+}
 bool UARTJoystickUpdate_b=false;
 int joystick_fake_value=0;
 
@@ -1821,9 +1916,17 @@ void serialCommunicationTxTask( void * pvParameters)
         PayloadHidMessage_t receivedMsg;
         if (xQueueReceive(g_messageQueueHandle_pv, &receivedMsg, (TickType_t)0) == pdTRUE)
         {
-          Serial.print("[L]");
-          Serial.println(receivedMsg.text_ac);
-          Serial.println("");
+          int heapPedalId = -1;
+          if (shouldForwardBridgeLog(receivedMsg, &heapPedalId))
+          {
+            Serial.print("[L]");
+            Serial.println(receivedMsg.text_ac);
+            Serial.println("");
+            if (heapPedalId >= 0)
+            {
+              printPedalHeapStatsForPedal(heapPedalId);
+            }
+          }
         }
       #endif
       /*
@@ -1841,6 +1944,11 @@ void serialCommunicationTxTask( void * pvParameters)
         {
           if(isBridgeInDebugMode_b)
           {
+            if(firstDebugMessage_b)
+            {
+              firstDebugMessage_b = false;
+              printPedalHeapStats();
+            }
             for(pedalIDX=0;pedalIDX<3;pedalIDX++)
             {
               if(dap_bridge_state_st.payloadBridgeState_st.pedalAvailability_au8[pedalIDX]==1)
@@ -2605,7 +2713,15 @@ void hidCommunicaitonTxTask(void *pvParameters)
         PayloadHidMessage_t receivedMsg;
         while (xQueueReceive(g_messageQueueHandle_pv, &receivedMsg, (TickType_t)0) == pdTRUE)
         {
-          tinyusbJoystick_.sendData((uint8_t*)&receivedMsg, sizeof(PayloadHidMessage_t));
+          int heapPedalId = -1;
+          if (shouldForwardBridgeLog(receivedMsg, &heapPedalId))
+          {
+            tinyusbJoystick_.sendData((uint8_t*)&receivedMsg, sizeof(PayloadHidMessage_t));
+            if (heapPedalId >= 0)
+            {
+              printPedalHeapStatsForPedal(heapPedalId);
+            }
+          }
         }
         //
         if(PedalUpdateIntervalPrint_b)
@@ -2620,6 +2736,7 @@ void hidCommunicaitonTxTask(void *pvParameters)
               uint8_t espMac_au8[] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
               WiFi.macAddress(espMac_au8);  
               tinyusbJoystick_.printf("Bridge Mac OverWritted: %02X:%02X:%02X:%02X:%02X:%02X", espMac_au8[0], espMac_au8[1], espMac_au8[2], espMac_au8[3], espMac_au8[4], espMac_au8[5]);
+              printPedalHeapStats();
               
             }
             for(int pedalIDX=0;pedalIDX<3;pedalIDX++)

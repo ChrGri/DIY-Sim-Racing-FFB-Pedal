@@ -13,6 +13,10 @@ namespace DiyFfbPedal.UIFunction
         private DIY_FFB_Pedal _plugin;
         private DIYFFBPedalControlUI _parent;
         private bool _isUpdating;
+        private int _titleClickCount;
+        private DateTime _lastTitleClickUtc;
+
+        public event Action ToggleCompactImagesRequested;
 
         public SystemDashboardCard()
         {
@@ -28,6 +32,27 @@ namespace DiyFfbPedal.UIFunction
             RefreshSummary();
         }
 
+        public void SetCompactMode(bool hideImages)
+        {
+            SpacerLeft.Visibility = hideImages ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        private void TxtSystemTitle_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            var now = DateTime.UtcNow;
+            if ((now - _lastTitleClickUtc).TotalSeconds > 2.0)
+            {
+                _titleClickCount = 0;
+            }
+            _lastTitleClickUtc = now;
+            _titleClickCount++;
+            if (_titleClickCount >= 5)
+            {
+                _titleClickCount = 0;
+                ToggleCompactImagesRequested?.Invoke();
+            }
+        }
+
         public void RefreshSummary()
         {
             if (_plugin == null || _parent == null) return;
@@ -40,6 +65,7 @@ namespace DiyFfbPedal.UIFunction
                 ActiveProfile.Text = string.IsNullOrWhiteSpace(profile) ? "None" : profile;
 
                 TxtPluginVersion.Text = Constants.pluginVersion;
+                TxtProtocolVersion.Text = Constants.pedalConfigPayload_version.ToString();
                 if (_parent.TryGetNewPluginVersion(out string latestPluginVer))
                 {
                     TxtPluginNewVersion.Text = $"({latestPluginVer})";

@@ -17,6 +17,7 @@ namespace DiyFfbPedal.UIFunction
         private DIYFFBPedalControlUI parent;
         private int refreshTicks;
         private string attentionSignature;
+        private bool attentionBarDismissed;
 
         public HomeDashboard()
         {
@@ -45,6 +46,8 @@ namespace DiyFfbPedal.UIFunction
             WireCardEvents(CardClutch);
 
             CardSystem.Initialize(plugin, parent);
+            CardSystem.ToggleCompactImagesRequested -= System_ToggleCompactImagesRequested;
+            CardSystem.ToggleCompactImagesRequested += System_ToggleCompactImagesRequested;
             CardBridge.Initialize(plugin, parent);
             CardBridge.EditRequested -= Bridge_EditRequested;
             CardBridge.EditRequested += Bridge_EditRequested;
@@ -55,10 +58,28 @@ namespace DiyFfbPedal.UIFunction
 
             MigratePedalRegistration();
             MigrateBridgeRegistration();
+            ApplyCompactCardMode();
             UpdateCardVisibility();
             RefreshProfileList();
             UpdateDashboard(true);
             refreshTimer.Start();
+        }
+
+        private void System_ToggleCompactImagesRequested()
+        {
+            if (plugin?.Settings == null) return;
+            plugin.Settings.HideDashboardCardImages = !plugin.Settings.HideDashboardCardImages;
+            ApplyCompactCardMode();
+        }
+
+        private void ApplyCompactCardMode()
+        {
+            bool hide = plugin?.Settings?.HideDashboardCardImages ?? false;
+            CardSystem.SetCompactMode(hide);
+            CardBridge.SetCompactMode(hide);
+            CardClutch.SetCompactMode(hide);
+            CardBrake.SetCompactMode(hide);
+            CardThrottle.SetCompactMode(hide);
         }
 
         private void WireCardEvents(PedalDashboardCard card)
@@ -268,9 +289,24 @@ namespace DiyFfbPedal.UIFunction
         /// and shows each with a one-click fix. Shows "All devices ready" when nothing is open
         /// and every registered device is connected.
         /// </summary>
+        private void AttentionBar_MouseRightButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            if (e.ClickCount >= 2)
+            {
+                attentionBarDismissed = true;
+                AttentionBar.Visibility = Visibility.Collapsed;
+                e.Handled = true;
+            }
+        }
+
         private void UpdateAttention()
         {
             if (plugin?.Settings == null || parent == null) return;
+            if (attentionBarDismissed)
+            {
+                AttentionBar.Visibility = Visibility.Collapsed;
+                return;
+            }
             DIYFFBPedalSettings settings = plugin.Settings;
             CalculationVariables calc = plugin._calculations;
             string[] names = { "Clutch", "Brake", "Throttle" };

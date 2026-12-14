@@ -129,8 +129,6 @@
                             Click="BtnMore_Click" ToolTip="More actions">
                         <Button.ContextMenu>
                             <ContextMenu x:Name="MoreMenu">
-                                <MenuItem Header="Print bridge debug info" Click="BtnDebug_Click"/>
-                                <Separator/>
                                 <MenuItem Header="Remove bridge from dashboard…" Click="BtnRemove_Click"/>
                             </ContextMenu>
                         </Button.ContextMenu>

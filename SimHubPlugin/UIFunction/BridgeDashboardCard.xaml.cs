@@ -53,6 +53,11 @@ namespace DiyFfbPedal.UIFunction
             RefreshSummary();
         }
 
+        public void SetCompactMode(bool hideImages)
+        {
+            ImgCard.Visibility = hideImages ? Visibility.Collapsed : Visibility.Visible;
+        }
+
         public void RefreshSummary()
         {
             if (_plugin == null || _plugin.Settings == null) return;
@@ -259,7 +264,6 @@ namespace DiyFfbPedal.UIFunction
 
         private void BtnEdit_Click(object sender, RoutedEventArgs e) => EditRequested?.Invoke();
         private void BtnRestart_Click(object sender, RoutedEventArgs e) => ToolRequested?.Invoke("restart");
-        private void BtnDebug_Click(object sender, RoutedEventArgs e) => ToolRequested?.Invoke("debug");
         private void BtnLogs_Click(object sender, RoutedEventArgs e) => ToolRequested?.Invoke("logs");
         private void BtnUsbFlash_Click(object sender, RoutedEventArgs e) => ToolRequested?.Invoke("usb");
         private void BtnRemove_Click(object sender, RoutedEventArgs e) => RemoveRequested?.Invoke();

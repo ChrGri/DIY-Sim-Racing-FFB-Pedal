@@ -17,7 +17,7 @@
     <Border Style="{StaticResource WebCard}" Margin="4,2" Padding="10,6">
         <DockPanel LastChildFill="True">
             <!-- same width as the device pictures of the other cards, keeps the columns aligned -->
-            <Border DockPanel.Dock="Left" Width="120" Margin="0,0,10,0"/>
+            <Border x:Name="SpacerLeft" DockPanel.Dock="Left" Width="120" Margin="0,0,10,0"/>
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="1.25*"/>
@@ -36,7 +36,8 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,4">
-                        <TextBlock Text="System" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="15" Foreground="#38BDF8" VerticalAlignment="Center"/>
+                        <TextBlock Text="System" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="15" Foreground="#38BDF8" VerticalAlignment="Center"
+                                   Background="Transparent" MouseLeftButtonDown="TxtSystemTitle_MouseLeftButtonDown"/>
                         <Border Style="{StaticResource WebBadge}" Margin="8,0,0,0">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="Profile: " FontSize="10" Foreground="#94A3B8"/>
@@ -83,6 +84,11 @@
                                        MouseLeftButtonUp="TxtPluginNewVersion_MouseLeftButtonUp"/>
                         </StackPanel>
                     </Grid>
+                    <Grid Margin="0,0,0,4">
+                        <TextBlock Text="Protocol Version" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
+                        <TextBlock x:Name="TxtProtocolVersion" Text="-" FontSize="10.5" FontWeight="SemiBold" Foreground="#E2E8F0" FontFamily="Segoe UI, Arial"
+                                   HorizontalAlignment="Right"/>
+                    </Grid>
 
                     <Border BorderBrush="#2D3545" BorderThickness="0,1,0,0" Margin="0,4,0,6" Padding="0,6,0,0">
                         <StackPanel>
@@ -118,7 +124,7 @@
                 <Grid Grid.Row="0" Margin="0,0,0,4">
                     <TextBlock Text="System Tools" FontSize="11" FontWeight="SemiBold" Foreground="#94A3B8" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
                 </Grid>
-                <WrapPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <UniformGrid Grid.Row="1" Columns="3" Rows="2" VerticalAlignment="Center" HorizontalAlignment="Center">
                     <Button Style="{StaticResource WebToolButton}" Click="BtnLivePlot_Click" ToolTip="Open Live Telemetry Plotter">
                         <StackPanel>
                             <Image Width="22" Height="22" Source="{StaticResource Chart}" />
@@ -149,7 +155,7 @@
                             <Label Content="WebUI" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
-                </WrapPanel>
+                </UniformGrid>
             </Grid>
         </Grid>
         </DockPanel>
