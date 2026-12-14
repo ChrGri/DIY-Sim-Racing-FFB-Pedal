@@ -89,6 +89,7 @@ All remaining fields currently in `Common_Libs/DiyActivePedal_types/src/PayloadP
      - Do **not** hot-apply boot-only fields mid-run; require/trigger a reboot (`ESP.restart()` or UI reboot prompt) so the pedal cleanly re-initializes USB, stepper, loadcell, and homing.
    - *(Optional telemetry bit)*: Expose an unconfigured flag bit in `PayloadPedalStateBasic_t::pedalStatus_u8` when `isConfigured_u8 == 0` so the plugin detects it immediately from state packets.
    - Split `isPedalConfigPlausible()` in `Main.cpp` into `isHardwareConfigPlausible()` (checking `spindlePitch_mmPerRev_u8`, `lengthPedal*`, `loadcellRating_u8`, `endstopDetectionThreshold_u8`, etc.) and `isPedalConfigPlausible()` (checking runtime forces, curves, etc.).
+   - Retain the existing `DapConfig_t` runtime update and **Set as Startup** (`storeToEeprom_u8`) flow: runtime changes apply immediately, and when `storeToEeprom_u8` is set, `DapConfig_t` is persisted to EEPROM (`DAP_CONFIG_EEPROM_OFFSET_U32`) as the startup profile without affecting `DapHardwareConfig_t`.
    - Update role assignment (`miscTask`, `WirelessCommunication_pedal.h`) to persist `pedalType_u8` in `DapHardwareConfig_t` instead of `DapConfig_t`.
 
 ### Phase 3: Bridge Firmware (`ESP32_master/`)
@@ -111,7 +112,9 @@ All remaining fields currently in `Common_Libs/DiyActivePedal_types/src/PayloadP
    - Add **Export HW Config** and **Load HW Config** UI actions in `ConfigEditorWindow` (reading/writing `.json` files in `hw_config\`).
    - Separate UI save actions:
      - **Hardware Settings** (`StoreHardwareOnPedal_Click`, `CopyHardwareToOtherPedals_Click`) → Saving sets `isConfigured_u8 = 1`, writes `DapHardwareConfig_t` to EEPROM, and prompts/triggers a **Pedal Reboot** so changes take effect.
-     - **Pedal / Profile Settings** (Travel %, Force, Curves, Effects, Filters, Brake Resistor) → Sending updates `DapConfig_t` live without rebooting (and optionally saves to EEPROM via "Save to pedal").
+     - **Pedal / Profile Settings** (Travel %, Force, Curves, Effects, Filters, Brake Resistor) →
+       - **Config List Apply / Save into RAM** (`storeToEeprom_u8 = false`): Retain the existing Config List Apply action so users can apply any Runtime Config profile from the list directly into pedal RAM for immediate live use without writing to EEPROM or rebooting.
+       - **Set as Startup / Save to pedal** (`storeToEeprom_u8 = true`, `BtnSetStartup_Click`): Retain the existing action to persist the active Runtime Config (`DapConfig_t`) to EEPROM (`DAP_CONFIG_EEPROM_OFFSET_U32`) for subsequent boots.
    - **Unconfigured Prompt / Guided Setup**: When a pedal connects, check `DapHardwareConfig_t.isConfigured_u8 == 0` (via initial config readback or the `pedalStatus_u8` flag) and automatically open the Guided Setup / Hardware Config prompt in `ConfigEditorWindow` so the user confirms and saves the correct hardware settings.
 
 ---
