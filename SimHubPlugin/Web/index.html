@@ -2270,7 +2270,7 @@
 
       // Build Dashboard Pedal Cards (Brake, Throttle, Clutch)
       const cardsWrap = document.getElementById("pedalCards");
-      for (const i of [1, 2, 0]) {
+      for (const i of [0, 1, 2]) {
         const card = document.createElement("div");
         card.className = "card";
         card.id = `pedalCard-${i}`;
@@ -2563,7 +2563,7 @@
         wizPedalSelect.innerHTML = "";
         let firstUnreg = -1;
         const pedals = (latestState && latestState.pedals) ? latestState.pedals : [];
-        [1, 2, 0].forEach((pid, idx) => {
+        [0, 1, 2].forEach((pid, idx) => {
           const p = pedals[pid];
           const reg = p && p.registered;
           const opt = document.createElement("option");

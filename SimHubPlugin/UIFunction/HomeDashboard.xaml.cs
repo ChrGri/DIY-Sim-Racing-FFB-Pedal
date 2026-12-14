@@ -290,7 +290,7 @@ namespace DiyFfbPedal.UIFunction
 
             bool allConnected = true;
             bool anyRegistered = bridgeRegistered;
-            foreach (int i in new[] { 1, 2, 0 })
+            foreach (int i in new[] { 0, 1, 2 })
             {
                 bool registered = settings.PedalRegistered != null && settings.PedalRegistered.Length > i && settings.PedalRegistered[i];
                 if (!registered) continue;

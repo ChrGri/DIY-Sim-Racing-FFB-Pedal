@@ -10,7 +10,7 @@ namespace DiyFfbPedal.UIFunction
     {
         private const int BridgeRoleId = -1;
         private static readonly string[] PedalNames = { "Clutch", "Brake", "Throttle" };
-        private static readonly int[] DisplayOrder = { 1, 2, 0 }; // Brake, Throttle, Clutch
+        private static readonly int[] DisplayOrder = { 0, 1, 2 }; // Clutch, Brake, Throttle
 
         private readonly DIY_FFB_Pedal _plugin;
         private readonly DIYFFBPedalControlUI _parent;

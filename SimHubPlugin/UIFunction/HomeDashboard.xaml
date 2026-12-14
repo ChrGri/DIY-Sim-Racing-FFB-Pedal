@@ -20,9 +20,9 @@
 
             <local:SystemDashboardCard x:Name="CardSystem" MinHeight="140"/>
             <local:BridgeDashboardCard x:Name="CardBridge" MinHeight="150" Visibility="Collapsed"/>
+            <local:PedalDashboardCard x:Name="CardClutch" MinHeight="190" Visibility="Collapsed"/>
             <local:PedalDashboardCard x:Name="CardBrake" MinHeight="190" Visibility="Collapsed"/>
             <local:PedalDashboardCard x:Name="CardThrottle" MinHeight="190" Visibility="Collapsed"/>
-            <local:PedalDashboardCard x:Name="CardClutch" MinHeight="190" Visibility="Collapsed"/>
 
             <!-- Add card (shown at bottom while a pedal or the bridge is not registered yet) -->
             <Border x:Name="EmptyPedalsCard" Height="160" Margin="4,2" CornerRadius="5" Background="#1E1E1E" Visibility="Collapsed">

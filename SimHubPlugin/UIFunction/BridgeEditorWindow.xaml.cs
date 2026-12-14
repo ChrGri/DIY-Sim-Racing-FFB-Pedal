@@ -224,7 +224,7 @@ namespace DiyFfbPedal.UIFunction
             AddChecklistRow(bridgeUsb, bridgeUsb ? "Bridge connected" : "Bridge not connected");
 
             bool[] registered = plugin.Settings?.PedalRegistered;
-            foreach (int i in new[] { 1, 2, 0 })
+            foreach (int i in new[] { 0, 1, 2 })
             {
                 bool isRegistered = registered != null && registered.Length > i && registered[i];
                 bool open = plugin._serialPort != null && plugin._serialPort.Length > i &&
