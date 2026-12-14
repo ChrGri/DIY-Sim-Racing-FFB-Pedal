@@ -4748,8 +4748,16 @@ void IRAM_ATTR_FLAG espNowCommunicationTaskTx(void *pvParameters) {
           static uint32_t lastTxHealthCheck_u32 = 0;
           static uint32_t lastTxFail_u32 = 0;
           static uint32_t lastTxErr_u32 = 0;
+          static uint32_t lastHeapLog_u32 = 0;
           if (millis() - lastTxHealthCheck_u32 > 5000) {
             lastTxHealthCheck_u32 = millis();
+            // Heap state, to tell a leak (free/min falling over the session)
+            // from fragmentation (free fine, largest block small) - both make
+            // esp_now_send() fail with ESP_ERR_ESPNOW_NO_MEM.
+            uint32_t heapFree = esp_get_free_heap_size();
+            uint32_t heapMin = esp_get_minimum_free_heap_size();
+            uint32_t heapBlock =
+                heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
             const uint8_t *hostMac = wirelessComm.getHostMac();
             bool hostMacEmpty = true;
             for (int i = 0; i < 6; i++) {
@@ -4764,21 +4772,36 @@ void IRAM_ATTR_FLAG espNowCommunicationTaskTx(void *pvParameters) {
                 txErr != lastTxErr_u32) {
               ActiveSerial->printf(
                   "[ESPNOW TX] Unhealthy: host=%02X:%02X:%02X:%02X:%02X:%02X%s "
-                  "ch=%d role=%d Sent=%u Fail=%u(+%u) Err=%u(+%u)\n",
+                  "ch=%d role=%d Sent=%u Fail=%u(+%u) Err=%u(+%u) lastErr=%s "
+                  "noMem=%u heap=%u min=%u blk=%u\n",
                   hostMac[0], hostMac[1], hostMac[2], hostMac[3], hostMac[4],
                   hostMac[5], hostMacEmpty ? " (EMPTY)" : "",
                   wirelessComm.getChannel(), pedalId,
                   wirelessComm.getTxSuccessCount(), txFail,
-                  txFail - lastTxFail_u32, txErr, txErr - lastTxErr_u32);
+                  txFail - lastTxFail_u32, txErr, txErr - lastTxErr_u32,
+                  wirelessComm.getLastTxErrName(),
+                  wirelessComm.getTxNoMemCount(), heapFree, heapMin, heapBlock);
               wirelessComm.sendLogToBridge(
                   "Pedal:%d [ESPNOW TX] Unhealthy: ch=%d Sent=%u Fail=%u(+%u) "
-                  "Err=%u(+%u) lastErr=%s rudderPartner=%u peerAddFail=%u",
+                  "Err=%u(+%u) lastErr=%s noMem=%u rudderPartner=%u "
+                  "peerAddFail=%u heap=%u min=%u blk=%u",
                   pedalId, wirelessComm.getChannel(),
                   wirelessComm.getTxSuccessCount(), txFail,
                   txFail - lastTxFail_u32, txErr, txErr - lastTxErr_u32,
                   wirelessComm.getLastTxErrName(),
+                  wirelessComm.getTxNoMemCount(),
                   wirelessComm.getRudderPartnerId(),
-                  wirelessComm.getRudderTxPeerAddFailCount());
+                  wirelessComm.getRudderTxPeerAddFailCount(), heapFree,
+                  heapMin, heapBlock);
+              lastHeapLog_u32 = millis();
+            } else if (millis() - lastHeapLog_u32 > 60000) {
+              // healthy: heap once a minute, so a slow leak shows up in the
+              // bridge log before sending starts to fail
+              lastHeapLog_u32 = millis();
+              wirelessComm.sendLogToBridge(
+                  "Pedal:%d [HEAP] free=%u min=%u blk=%u Sent=%u", pedalId,
+                  heapFree, heapMin, heapBlock,
+                  wirelessComm.getTxSuccessCount());
             }
             lastTxFail_u32 = txFail;
             lastTxErr_u32 = txErr;

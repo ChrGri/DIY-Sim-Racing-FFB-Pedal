@@ -79,6 +79,20 @@ The bridge and the pedals must always use the same channel.
 - Same Wi-Fi channel on the bridge and the pedal?
 - Signal too weak? See [bridge placement](../espnow_pcb_and_bridge_placement_guide.md).
 
+**The pedal drops out during a session ("Pedal:N Disconnected" in the bridge log)**
+
+A pedal reports `[ESPNOW TX] Unhealthy` in the bridge log whenever sending had problems in the last 5 s:
+
+| Field | Meaning |
+|---|---|
+| `Fail` | Packets sent but not acknowledged: radio problem (signal, channel, distance). |
+| `Err` | Packets the pedal could not even hand to the radio. |
+| `lastErr` | Reason of the last `Err`, e.g. `ESP_ERR_ESPNOW_NO_MEM` (radio send buffers full). |
+| `noMem` | How many `Err` were `ESP_ERR_ESPNOW_NO_MEM`. |
+| `heap` / `min` / `blk` | Free memory now, lowest free memory since boot, largest free block (bytes). |
+
+`Fail` rising means the radio link is the problem. `Err` rising while `Fail` stays at 0 means the pedal itself cannot send, so the radio is not the cause. Without problems the pedal logs `[HEAP] free=… min=… blk=…` once a minute. If `free`/`min` keep falling over a session, memory is leaking. If `free` stays fine but `blk` gets small, memory is fragmented. Please post these lines when you report a drop-out.
+
 ## How it works (background)
 
 - ESP-NOW in pure **unicast** mode, no broadcast frames. Each device uses its factory MAC address (eFuse).
