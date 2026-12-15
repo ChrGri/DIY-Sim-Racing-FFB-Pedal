@@ -538,6 +538,7 @@ namespace DiyFfbPedal
 										
                                         // write vJoy data
                                         Pedal_position_reading[pedalSelectedFromPacket_u16] = pedalState_read_st.payloadPedalBasicState_.joystickOutput_u16;
+                                        Plugin.rawGameOutput[pedalSelectedFromPacket_u16] = pedalState_read_st.payloadPedalBasicState_.joystickOutput_u16;
                                         //if (Plugin.Rudder_enable_flag == false)
                                         //{
                                         if (Plugin.Settings.vjoy_output_flag == 1)

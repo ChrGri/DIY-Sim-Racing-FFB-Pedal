@@ -836,7 +836,7 @@ namespace DiyFfbPedal
                     minForce = status?.PedalMinForce != null && status.PedalMinForce.Length > i ? status.PedalMinForce[i] : 0.0,
                     maxForce = status?.PedalMaxForce != null && status.PedalMaxForce.Length > i ? status.PedalMaxForce[i] : 0.0,
                     travelPercent = status?.PedalTravelInPercent != null && status.PedalTravelInPercent.Length > i ? status.PedalTravelInPercent[i] : 0.0,
-                    joystickPercent = _plugin.rawPedalPos != null && _plugin.rawPedalPos.Length > i ? (_plugin.rawPedalPos[i] * 100.0 / UInt16.MaxValue) : 0.0,
+                    joystickPercent = _plugin.rawGameOutput != null && _plugin.rawGameOutput.Length > i ? (_plugin.rawGameOutput[i] * 100.0 / UInt16.MaxValue) : 0.0,
                     angleDeg = status?.PedalAngleDeg != null && status.PedalAngleDeg.Length > i ? status.PedalAngleDeg[i] : 0.0,
                     registered = settings?.PedalRegistered != null && settings.PedalRegistered.Length > i && settings.PedalRegistered[i],
                     hardwareLocked = settings?.HardwareLocked != null && settings.HardwareLocked.Length > i && settings.HardwareLocked[i],

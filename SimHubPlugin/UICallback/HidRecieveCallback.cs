@@ -218,6 +218,7 @@ namespace DiyFfbPedal
                         }
                         // write vJoy data immediately on ReadLoop thread (no UI dispatcher latency)
                         Pedal_position_reading[pedalSelected] = pedalState_read_st.payloadPedalBasicState_.joystickOutput_u16;
+                        Plugin.rawGameOutput[pedalSelected] = pedalState_read_st.payloadPedalBasicState_.joystickOutput_u16;
                         if (Plugin._calculations.pedalWirelessStatus[pedalSelected] == WirelessConnectStateEnum.PEDAL_BRIDGE_ENTRY_CONNECT
                             || Plugin._calculations.pedalWirelessStatus[pedalSelected] == WirelessConnectStateEnum.PEDAL_DISCONNECT)
                         {

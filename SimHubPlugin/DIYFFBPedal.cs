@@ -74,7 +74,10 @@ namespace DiyFfbPedal
         public bool Rudder_brake_enable_flag = false;
         public bool Rudder_brake_status = false;
         public byte pedal_state_in_ratio = 0;
+        /// <summary>Pedal travel of each pedal (0..65535). The game output is in rawGameOutput.</summary>
         public ushort[] rawPedalPos = new ushort[3] { 0, 0, 0 };
+        /// <summary>Value each pedal sends to the game, after max output and output curve (0..65535).</summary>
+        public ushort[] rawGameOutput = new ushort[3] { 0, 0, 0 };
         //public bool Sync_esp_connection_flag=false;
         public byte PedalErrorCode = 0;
         public byte PedalErrorIndex = 0;

@@ -501,10 +501,10 @@ namespace DiyFfbPedal
                  Plugin._calculations.pedalSerialStatus[pedal] == ConnectStateEnum.PEDAL_IS_READY);
         }
 
-        public double GetHomePedalPercent(int pedal)
+        public double GetHomeGameOutputPercent(int pedal)
         {
-            if (Plugin == null || pedal < 0 || pedal >= Plugin.rawPedalPos.Length) return 0;
-            return Plugin.rawPedalPos[pedal] * 100.0 / UInt16.MaxValue;
+            if (Plugin == null || pedal < 0 || pedal >= Plugin.rawGameOutput.Length) return 0;
+            return Plugin.rawGameOutput[pedal] * 100.0 / UInt16.MaxValue;
         }
 
         public void ShowHomeTarget(bool system)
@@ -842,6 +842,7 @@ namespace DiyFfbPedal
             if (Plugin != null)
             {
                 dap_config_st[indexOfSelectedPedal_u] = e;
+                SyncControlsOnSamePage(sender, e);
                 if (Plugin._calculations.IsUIRefreshNeeded)
                 {
                     updateTheGuiFromConfig();
@@ -853,6 +854,35 @@ namespace DiyFfbPedal
                 }
             }
             
+        }
+
+        /// <summary>
+        /// Each control of the Config Editor holds its own copy of the whole config. Pass an edit on to the other
+        /// controls on the same page, so their next edit does not bring back the old value.
+        /// Other pages are refilled when the step changes.
+        /// </summary>
+        private void SyncControlsOnSamePage(object sender, DAP_config_st config)
+        {
+            _isUpdatingUiFromConfig = true;
+            try
+            {
+                if (ReferenceEquals(sender, Misc_Tab)) PedalKinematics_Tab.dap_config_st = config;
+                else if (ReferenceEquals(sender, PedalKinematics_Tab)) Misc_Tab.dap_config_st = config;
+                else if (ReferenceEquals(sender, Dynamics_Tab)) KF_Tab.dap_config_st = config;
+                else if (ReferenceEquals(sender, KF_Tab)) Dynamics_Tab.dap_config_st = config;
+                else if (ReferenceEquals(sender, PedalJoystick_Tab)) GameOutput_Tab.dap_config_st = config;
+                else if (ReferenceEquals(sender, GameOutput_Tab)) PedalJoystick_Tab.dap_config_st = config;
+                else if (ReferenceEquals(sender, EffectsABS_Tab) || ReferenceEquals(sender, EffectsBitePoint_Tab) || ReferenceEquals(sender, GlobalEffects_Tab))
+                {
+                    if (!ReferenceEquals(sender, EffectsABS_Tab)) EffectsABS_Tab.dap_config_st = config;
+                    if (!ReferenceEquals(sender, EffectsBitePoint_Tab)) EffectsBitePoint_Tab.dap_config_st = config;
+                    if (!ReferenceEquals(sender, GlobalEffects_Tab)) GlobalEffects_Tab.dap_config_st = config;
+                }
+            }
+            finally
+            {
+                _isUpdatingUiFromConfig = false;
+            }
         }
 
         internal void Tab_SettingsChanged(object sender, DIYFFBPedalSettings e)

@@ -135,7 +135,7 @@ namespace DiyFfbPedal.UIFunction
 
             double travelPct = status?.PedalTravelInPercent != null && status.PedalTravelInPercent.Length > i
                 ? status.PedalTravelInPercent[i]
-                : _parent.GetHomePedalPercent(i);
+                : 0.0;
             travelPct = Math.Max(0.0, Math.Min(100.0, travelPct));
 
             double forcePct = status?.PedalForceInPercent != null && status.PedalForceInPercent.Length > i ? status.PedalForceInPercent[i] : 0.0;
@@ -143,7 +143,7 @@ namespace DiyFfbPedal.UIFunction
             forcePct = Math.Max(0.0, Math.Min(100.0, forcePct));
 
             double angleDeg = status?.PedalAngleDeg != null && status.PedalAngleDeg.Length > i ? status.PedalAngleDeg[i] : 0.0;
-            double joystickPct = Math.Max(0.0, Math.Min(100.0, _parent.GetHomePedalPercent(i)));
+            double joystickPct = Math.Max(0.0, Math.Min(100.0, _parent.GetHomeGameOutputPercent(i)));
 
             TxtTravel.Text = string.Format("{0:0.0} %", travelPct);
             BarTravel.Value = travelPct;

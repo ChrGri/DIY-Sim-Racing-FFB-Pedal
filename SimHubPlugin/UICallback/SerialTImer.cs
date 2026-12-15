@@ -636,6 +636,7 @@ namespace DiyFfbPedal
                                         Plugin._calculations.pedalSerialConnetionlastTime[pedalSelected]=DateTime.Now;
                                         // write vJoy data
                                         Pedal_position_reading[pedalSelected] = pedalState_read_st.payloadPedalBasicState_.joystickOutput_u16;
+                                        Plugin.rawGameOutput[pedalSelected] = pedalState_read_st.payloadPedalBasicState_.joystickOutput_u16;
                                         //if (Plugin.Rudder_enable_flag == false)
                                         //{
                                         if (Plugin.Settings.vjoy_output_flag == 1)
