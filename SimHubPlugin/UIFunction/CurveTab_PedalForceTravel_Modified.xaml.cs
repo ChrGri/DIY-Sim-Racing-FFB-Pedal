@@ -753,9 +753,9 @@ namespace DiyFfbPedal.UIFunction
             for (int i = 0; i < rectCount; i++)
             {
                 x[i]=rectPositionX[i];
-                travel[i] = (byte)(((rectPositionX[i]) / mainCanvas.Width )* 100);
+                travel[i] = CurvePointTip.ToPercent(rectPositionX[i] / mainCanvas.Width);
                 y[i]=rectPositionY[i];
-                force[i] = (byte)(((mainCanvas.Height- rectPositionY[i] ) / mainCanvas.Height) * 100);
+                force[i] = CurvePointTip.ToPercent((mainCanvas.Height - rectPositionY[i]) / mainCanvas.Height);
             }
             /*
             x[0] = 0;

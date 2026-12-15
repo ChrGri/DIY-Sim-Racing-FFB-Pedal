@@ -3109,16 +3109,12 @@ void IRAM_ATTR_FLAG pedalUpdateTask(void *pvParameters) {
                  dap_calculationVariables_st.stepperPosRange_fl32 / 2),
                 dap_calculationVariables_st.softEndstopMinStepperPos_i32,
                 dap_calculationVariables_st.softEndstopMinStepperPos_i32 +
-                    dap_calculationVariables_st.stepperPosRange_fl32 / 2.0f,
-                dap_config_pedalUpdateTask_st.payloadPedalConfig_st
-                    .maxGameOutput_u8);
+                    dap_calculationVariables_st.stepperPosRange_fl32 / 2.0f);
           } else {
             joystickNormalizedToInt32_orig = NormalizeControllerOutputValue(
                 filteredReading,
                 dap_calculationVariables_st.forceMin_fl32,
-                dap_calculationVariables_st.forceMax_fl32,
-                dap_config_pedalUpdateTask_st.payloadPedalConfig_st
-                    .maxGameOutput_u8);
+                dap_calculationVariables_st.forceMax_fl32);
           }
         } else {
           if (1 == dap_config_pedalUpdateTask_st.payloadPedalConfig_st
@@ -3127,7 +3123,7 @@ void IRAM_ATTR_FLAG pedalUpdateTask(void *pvParameters) {
             // hunting/vibration from real pedal input, so the travel output
             // stays a clean 0 until the force has reached forceMin once.
             // Latched, i.e. it only closes again once the pedal is back in
-            // the 0.5% start deadzone of NormalizeConam lautesten trollerOutputValue():
+            // the 0.5% start deadzone of NormalizeControllerOutputValue():
             // just above preload the expected force rises by only
             // range/100 per % travel (0.03kg for a 3kg range), well below
             // the loadcell noise (~0.1kg), so a force-based close made the
@@ -3143,16 +3139,12 @@ void IRAM_ATTR_FLAG pedalUpdateTask(void *pvParameters) {
               travelJoystick_01 = 0.0f;
             }
             joystickNormalizedToInt32_orig = NormalizeControllerOutputValue(
-                travelJoystick_01, 0.0f, 1.0f,
-                dap_config_pedalUpdateTask_st.payloadPedalConfig_st
-                    .maxGameOutput_u8);
+                travelJoystick_01, 0.0f, 1.0f);
           } else {
             joystickNormalizedToInt32_orig = NormalizeControllerOutputValue(
                 filteredReading,
                 dap_calculationVariables_st.forceMin_fl32,
-                dap_calculationVariables_st.forceMax_fl32,
-                dap_config_pedalUpdateTask_st.payloadPedalConfig_st
-                    .maxGameOutput_u8);
+                dap_calculationVariables_st.forceMax_fl32);
           }
         }
         if ((dap_calculationVariables_st.rudderStatus_b ||
@@ -3179,6 +3171,12 @@ void IRAM_ATTR_FLAG pedalUpdateTask(void *pvParameters) {
           joystickNormalizedToInt32_eval = forceCurve.EvalJoystickCubicSpline(
               &dap_config_pedalUpdateTask_st, &dap_calculationVariables_st,
               joystickfrac);
+          // Limit after the curve: max game output is the highest value the game
+          // ever sees, whatever the shape of the curve.
+          joystickNormalizedToInt32_eval =
+              fminf(joystickNormalizedToInt32_eval,
+                    (float)dap_config_pedalUpdateTask_st.payloadPedalConfig_st
+                        .maxGameOutput_u8);
         }
 
         // Clamp before anything else touches this value: the cubic-spline

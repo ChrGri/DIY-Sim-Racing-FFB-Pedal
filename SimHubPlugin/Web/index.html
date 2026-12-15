@@ -4731,6 +4731,9 @@
           const oldCount = Math.max(2, Math.min(11, jm.count || 6));
           let minX = Math.max(0, Math.min(94, Math.round(jm.orig[0] || 0)));
           let maxX = Math.max(minX + 5, Math.min(100, Math.round(jm.orig[oldCount - 1] != null ? jm.orig[oldCount - 1] : 100)));
+          // an end point 1 % off the edge is an accident, not a deadzone (same as WPF SnapToEdge)
+          if (minX <= 1) minX = 0;
+          if (maxX >= 99) maxX = 100;
           if (maxX - minX < 5) { minX = 0; maxX = 100; }
           const count = 6;
           const preset = btn.dataset.preset;
