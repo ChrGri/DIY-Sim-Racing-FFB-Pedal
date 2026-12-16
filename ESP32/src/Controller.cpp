@@ -98,6 +98,11 @@ bool IsControllerReady()
   return joystick_.IsReady();
 }
 
+bool RecoverControllerUsbIfStuck()
+{
+  return joystick_.recoverUsbIfStuck();
+}
+
 void SetControllerOutputValue(uint16_t value)
 {
   /*  

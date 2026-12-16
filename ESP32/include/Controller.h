@@ -14,6 +14,7 @@ uint16_t NormalizeControllerOutputValue(float value, float minVal, float maxVal)
 #ifdef USB_JOYSTICK
   void SetupController_USB(uint8_t pedal_ID);
   bool IsControllerReady();
+  bool RecoverControllerUsbIfStuck();
   void SetControllerOutputValue(uint16_t value);
   void SetupController();
 #endif

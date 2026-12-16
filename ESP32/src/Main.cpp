@@ -3603,6 +3603,9 @@ void IRAM_ATTR_FLAG joystickOutputTask(void *pvParameters) {
       (REPETITION_INTERVAL_JOYSTICKOUTPUT_TASK_IN_US_I64 / 1000) * 3);
 
   for (;;) {
+    // Host lost the joystick (port reset / glitch, "device descriptor
+    // request failed")? Re-enumerate instead of staying gone until replug.
+    RecoverControllerUsbIfStuck();
     bool isReady_b = usbManager.isJoystickReady();
 
     // If USB just transitioned to ready (e.g. host enumeration completed),

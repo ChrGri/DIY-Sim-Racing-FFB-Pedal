@@ -95,6 +95,10 @@ class Joystick_ : public USBHIDDevice {
     uint8_t   _hidReportId;
     uint8_t   _hidReportSize; 
     int32_t   _reportFailCount = 0; 
+    uint32_t  _firstReportFailMs = 0;     // millis() of the first failure in a row
+    uint32_t  _unmountedSinceMs = 0;      // millis() since when the device is not mounted (0 = mounted)
+    uint32_t  _lastUsbRecoveryMs = 0;     // millis() of the last forced re-enumeration
+    bool      _wasEverMounted = false;    // host enumerated us at least once since boot
 
   protected:
     int buildAndSet16BitValue(bool includeValue, int32_t value, int32_t valueMinimum, int32_t valueMaximum, int32_t actualMinimum, int32_t actualMaximum, uint8_t dataLocation[]);
@@ -166,6 +170,9 @@ class Joystick_ : public USBHIDDevice {
     void setHatSwitch(int8_t hatSwitch, int16_t value);
 
     void sendState();
+    // Re-enumerates the native USB device when the host lost it (see .cpp).
+    // Call periodically from the joystick task. Returns true if it did.
+    bool recoverUsbIfStuck();
     void setVidPidProductVendorDescriptor(int vid, int pid, const char *ProductString, const char *VendorString);
     bool IsReady();
 };
