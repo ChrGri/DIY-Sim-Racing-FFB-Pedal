@@ -42,6 +42,7 @@ A "⚠ Firmware update available" hint on a card links there directly.
 1. Select the device (Clutch, Brake, Throttle or Bridge).
 2. Choose the connection:
    - **USB (COM Port)**: for a wired connection, and always for the first wireless pairing. Pick the COM port (the list refreshes when you open it).
+     DIY control boards V4–V8 talk to the plugin over the ESP32's **native USB port** (the one that also carries the joystick), not over the UART/programming port. After updating a V4, V5 or V6 board to this firmware, move the cable to the native USB port; the COM port number changes.
    - **Wireless (ESP-NOW Bridge)**: only if the pedal is already paired. New pedals are paired in the [Wireless pairing](Wireless-pairing.md) window.
 3. **Connect & Add Pedal**. Tick *Auto-connect this pedal on startup* to connect automatically when SimHub starts.
 
