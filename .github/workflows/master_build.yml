@@ -143,9 +143,9 @@ jobs:
             elseif ($folderName -eq 'fw-Bridge-ESP-IDF') {
               $bridgeBuild = "Bridge-ESP-IDF/build"
               New-Item -ItemType Directory -Force -Path "$bridgeBuild/bootloader", "$bridgeBuild/partition_table" | Out-Null
-              Copy-Item -Path "$($_.FullName)/bootloader.bin" -Destination "$bridgeBuild/bootloader/bootloader.bin" -Force
-              Copy-Item -Path "$($_.FullName)/partition-table.bin" -Destination "$bridgeBuild/partition_table/partition-table.bin" -Force
-              Copy-Item -Path "$($_.FullName)/bridge_esp_idf.bin" -Destination "$bridgeBuild/bridge_esp_idf.bin" -Force
+              Get-ChildItem -Path $_.FullName -Recurse -File -Filter "bootloader.bin" | Select-Object -First 1 | Copy-Item -Destination "$bridgeBuild/bootloader/bootloader.bin" -Force
+              Get-ChildItem -Path $_.FullName -Recurse -File -Filter "partition-table.bin" | Select-Object -First 1 | Copy-Item -Destination "$bridgeBuild/partition_table/partition-table.bin" -Force
+              Get-ChildItem -Path $_.FullName -Recurse -File -Filter "bridge_esp_idf.bin" | Select-Object -First 1 | Copy-Item -Destination "$bridgeBuild/bridge_esp_idf.bin" -Force
               Write-Host "Placed Bridge-ESP-IDF firmware into $bridgeBuild"
             }
           }
