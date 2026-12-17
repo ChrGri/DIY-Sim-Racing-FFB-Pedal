@@ -7,7 +7,7 @@
 // Hardware / Board configuration: strictly esp32s3usbotg (PCB_VERSION == 6)
 #define PCB_VERSION 6
 #ifndef BRIDGE_FIRMWARE_VERSION
-#define BRIDGE_FIRMWARE_VERSION "26.51.03"
+#define BRIDGE_FIRMWARE_VERSION "26.51.04"
 #endif
 #define BRIDGE_BOARD "DevKit"
 

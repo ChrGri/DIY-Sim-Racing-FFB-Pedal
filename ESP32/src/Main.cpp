@@ -79,6 +79,9 @@ DapActionOta_t dap_action_ota_st;   // OTA command(do not check version)
 volatile uint8_t g_pedalOperationalState_u8 = (uint8_t)PEDAL_STATE_ACTIVE_E;
 // Set at boot when the servo was not found: home as soon as it shows up
 volatile bool g_homingAfterServoFound_b = false;
+#ifdef SERVO_POWER_PIN
+uint32_t g_servoPowerOnMs_u32 = 0; // millis() of the one-time servo switch-on in setup()
+#endif
 
 /**********************************************************************************************/
 /*                                                                                            */
@@ -1006,10 +1009,15 @@ void setup() {
 #endif
 #endif
 #ifdef SERVO_POWER_PIN
-  // Keep the servo off until StepperWithLimits powers it up from a defined
-  // state (UART idle level first, then power, see powerCycleServo())
+  // Boards with a servo power switch (PCBA V2): switch the servo on once,
+  // here, and leave it on - like the self-solder boards, which have no switch.
+  // No power cycling: every switch-on hard-charges the servo's bulk caps
+  // (inrush through the board ground, suspected in burned USB hub ICs).
+  // StepperWithLimits waits SERVO_BOOT_TIME_MS from this point before the
+  // UART starts; TX/RX stay released until then.
   pinMode(SERVO_POWER_PIN, OUTPUT);
-  digitalWrite(SERVO_POWER_PIN, LOW);
+  digitalWrite(SERVO_POWER_PIN, HIGH);
+  g_servoPowerOnMs_u32 = millis();
 #endif
 #if defined(ISV57_RXPIN) && (ISV57_RXPIN >= 0)
   pinMode(ISV57_RXPIN, INPUT);
