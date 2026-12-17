@@ -3576,7 +3576,11 @@ void IRAM_ATTR_FLAG pedalUpdateTask(void *pvParameters) {
 // USB state/recovery lines of the joystick also go to the bridge log, so they
 // are visible even when the pedal's own USB (CDC) is the thing that dropped.
 static void usbDiagToBridgeLog(const char *msg) {
+#ifdef ESPNOW_Enable
   wirelessComm.sendLogToBridge("Pedal:%d %s", (int)s_usbInitPedalId_u8, msg);
+#else
+  (void)msg; // no bridge without ESP-NOW; the line already went to serial
+#endif
 }
 
 void IRAM_ATTR_FLAG joystickOutputTask(void *pvParameters) {
