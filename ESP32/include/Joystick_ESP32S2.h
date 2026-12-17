@@ -99,6 +99,10 @@ class Joystick_ : public USBHIDDevice {
     uint32_t  _unmountedSinceMs = 0;      // millis() since when the device is not mounted (0 = mounted)
     uint32_t  _lastUsbRecoveryMs = 0;     // millis() of the last forced re-enumeration
     bool      _wasEverMounted = false;    // host enumerated us at least once since boot
+    // last USB state reported by the diagnostics (log on change only)
+    bool      _diagMounted = false;
+    bool      _diagSuspended = false;
+    bool      _diagReportsFailing = false;
 
   protected:
     int buildAndSet16BitValue(bool includeValue, int32_t value, int32_t valueMinimum, int32_t valueMaximum, int32_t actualMinimum, int32_t actualMaximum, uint8_t dataLocation[]);
@@ -173,6 +177,8 @@ class Joystick_ : public USBHIDDevice {
     // Re-enumerates the native USB device when the host lost it (see .cpp).
     // Call periodically from the joystick task. Returns true if it did.
     bool recoverUsbIfStuck();
+    // Optional sink for USB state/recovery log lines (in addition to ActiveSerial).
+    static void setUsbLogHook(void (*hook)(const char *msg));
     void setVidPidProductVendorDescriptor(int vid, int pid, const char *ProductString, const char *VendorString);
     bool IsReady();
 };

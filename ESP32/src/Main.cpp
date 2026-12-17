@@ -3573,7 +3573,14 @@ void IRAM_ATTR_FLAG pedalUpdateTask(void *pvParameters) {
 /**********************************************************************************************/
 
 #ifdef USB_JOYSTICK
+// USB state/recovery lines of the joystick also go to the bridge log, so they
+// are visible even when the pedal's own USB (CDC) is the thing that dropped.
+static void usbDiagToBridgeLog(const char *msg) {
+  wirelessComm.sendLogToBridge("Pedal:%d %s", (int)s_usbInitPedalId_u8, msg);
+}
+
 void IRAM_ATTR_FLAG joystickOutputTask(void *pvParameters) {
+  SetControllerUsbLogHook(usbDiagToBridgeLog);
 
   // Ensure HID gamepad is immediately initialized to 0% as soon as task starts
   if (usbManager.isJoystickReady()) {

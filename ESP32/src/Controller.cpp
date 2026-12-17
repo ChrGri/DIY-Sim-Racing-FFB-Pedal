@@ -103,6 +103,11 @@ bool RecoverControllerUsbIfStuck()
   return joystick_.recoverUsbIfStuck();
 }
 
+void SetControllerUsbLogHook(void (*hook)(const char *msg))
+{
+  Joystick_::setUsbLogHook(hook);
+}
+
 void SetControllerOutputValue(uint16_t value)
 {
   /*  
