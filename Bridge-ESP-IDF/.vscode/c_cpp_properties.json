@@ -1,0 +1,29 @@
+{
+    "configurations": [
+        {
+            "name": "ESP-IDF",
+            "compileCommands": "${workspaceFolder}/build/compile_commands.json",
+            "compilerPath": "C:/Espressif/tools/xtensa-esp-elf/esp-15.2.0_20251204/xtensa-esp-elf/bin/xtensa-esp32s3-elf-g++.exe",
+            "includePath": [
+                "${workspaceFolder}/main/include",
+                "${workspaceFolder}/main/compat",
+                "${workspaceFolder}/../Common_Libs/DiyActivePedal_types/src",
+                "${workspaceFolder}/../Common_Libs/TaskScheduler/src",
+                "${workspaceFolder}/../Common_Libs/CubicInterpolatorFloat/src",
+                "${workspaceFolder}/../Common_Libs/MovingAverageFilter/src",
+                "C:/esp/v6.1.1/esp-idf/components/**"
+            ],
+            "cStandard": "c17",
+            "cppStandard": "c++20",
+            "intelliSenseMode": "gcc-x64",
+            "browse": {
+                "path": [
+                    "${workspaceFolder}/main",
+                    "C:/esp/v6.1.1/esp-idf/components"
+                ],
+                "limitSymbolsToIncludedHeaders": true
+            }
+        }
+    ],
+    "version": 4
+}
