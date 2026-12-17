@@ -7,7 +7,7 @@ on:
 
 jobs:
   # ============================================================================
-  # Stage 1: Build all ESP32 and ESP32_master firmware variants in parallel
+  # Stage 1a: Build all ESP32 (Pedal) firmware variants in parallel
   # ============================================================================
   build-firmware:
     name: Build ${{ matrix.env }}
@@ -41,18 +41,6 @@ jobs:
             env: ControlBoard_PCBA_V2X
           - project: ESP32
             env: ControlBoard_PCBA_V2X_without_espnow
-
-          # --- ESP32_master Environments ---
-          - project: ESP32_master
-            env: Bridge_esp32s3usbotg
-          - project: ESP32_master
-            env: Bridge_esp32s3usbotg_lowTxPower
-          - project: ESP32_master
-            env: Bridge_Fanatec
-          - project: ESP32_master
-            env: Bridge_Dongle_V1
-          - project: ESP32_master
-            env: Bridge_esp32s3_external_joystick
 
     steps:
       - name: Checkout repository
@@ -93,11 +81,38 @@ jobs:
           retention-days: 1
 
   # ============================================================================
+  # Stage 1b: Build Bridge-ESP-IDF firmware (esp32s3usbotg)
+  # ============================================================================
+  build-bridge-idf:
+    name: Build Bridge-ESP-IDF
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Bridge-ESP-IDF (esp32s3)
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.4
+          target: esp32s3
+          path: Bridge-ESP-IDF
+
+      - name: Upload Bridge-ESP-IDF Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: fw-Bridge-ESP-IDF
+          path: |
+            Bridge-ESP-IDF/build/bootloader/bootloader.bin
+            Bridge-ESP-IDF/build/partition_table/partition-table.bin
+            Bridge-ESP-IDF/build/bridge_esp_idf.bin
+          retention-days: 1
+
+  # ============================================================================
   # Stage 2: Collect firmware binaries, build SimHub Plugin DLL & Release
   # ============================================================================
   build-and-release:
     name: Build SimHub Plugin & Release
-    needs: build-firmware
+    needs: [build-firmware, build-bridge-idf]
     runs-on: windows-latest
 
     steps:
@@ -117,13 +132,21 @@ jobs:
         run: |
           Get-ChildItem -Path artifacts_temp -Directory | ForEach-Object {
             $folderName = $_.Name
-            if ($folderName -match '^fw-(ESP32|ESP32_master)-(.*)$') {
+            if ($folderName -match '^fw-(ESP32)-(.*)$') {
               $project = $Matches[1]
               $envName = $Matches[2]
               $targetDir = "$project/.pio/build/$envName"
               New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
               Copy-Item -Path "$($_.FullName)/*" -Destination $targetDir -Force
               Write-Host "Placed firmware for $envName into $targetDir"
+            }
+            elseif ($folderName -eq 'fw-Bridge-ESP-IDF') {
+              $bridgeBuild = "Bridge-ESP-IDF/build"
+              New-Item -ItemType Directory -Force -Path "$bridgeBuild/bootloader", "$bridgeBuild/partition_table" | Out-Null
+              Copy-Item -Path "$($_.FullName)/bootloader.bin" -Destination "$bridgeBuild/bootloader/bootloader.bin" -Force
+              Copy-Item -Path "$($_.FullName)/partition-table.bin" -Destination "$bridgeBuild/partition_table/partition-table.bin" -Force
+              Copy-Item -Path "$($_.FullName)/bridge_esp_idf.bin" -Destination "$bridgeBuild/bridge_esp_idf.bin" -Force
+              Write-Host "Placed Bridge-ESP-IDF firmware into $bridgeBuild"
             }
           }
 

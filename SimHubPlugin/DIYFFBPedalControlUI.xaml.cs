@@ -709,7 +709,7 @@ namespace DiyFfbPedal
                     OpenBridgeLogMonitor();
                     break;
                 case "usb":
-                    btn_USB_Flash_Click(null, null);
+                    btn_Bridge_Flash_Click(null, null);
                     break;
             }
         }

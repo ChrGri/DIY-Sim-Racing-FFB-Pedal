@@ -1790,6 +1790,12 @@ namespace DiyFfbPedal
             flasherWindow.ShowDialog();
         }
 
+        internal void btn_Bridge_Flash_Click(object sender, RoutedEventArgs e)
+        {
+            var bridgeFlasher = new DiyFfbPedal.UIFunction.BridgeFlasherWindow(Plugin);
+            bridgeFlasher.ShowDialog();
+        }
+
         internal void btn_PluginUpdate_Click(object sender, RoutedEventArgs e)
         {
             var updaterWindow = new DiyFfbPedal.UIFunction.PluginUpdaterWindow(Plugin);
