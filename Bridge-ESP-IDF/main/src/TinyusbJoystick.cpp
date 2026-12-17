@@ -1,5 +1,5 @@
 #include "TinyusbJoystick.h"
-#include "UartBridge.h"
+#include "UartSerial.h"
 
 #include <cstdarg>
 #include <cstdio>
@@ -429,10 +429,10 @@ void TinyusbJoystick::ProcessFullData(uint8_t *buf, uint8_t totalLen)
                 memcpy(&dap_servo_config_st[pedalTag], &tmp, totalLen);
                 update_servo_config[pedalTag] = true;
                 packetQueued = true;
-                UartBridge::printf("[L][DIAG] ServoConfig RX from host for Pedal #%d\n", pedalTag);
+                Serial.printf("[L][DIAG] ServoConfig RX from host for Pedal #%d\n", pedalTag);
             }
         } else {
-            UartBridge::println("[L][DIAG] ServoConfig RX from host: structChecker FAILED");
+            Serial.println("[L][DIAG] ServoConfig RX from host: structChecker FAILED");
         }
     }
 

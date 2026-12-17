@@ -1,5 +1,5 @@
 #include "WirelessCommunication_bridge.h"
-#include "UartBridge.h"
+#include "UartSerial.h"
 
 #include <cstdio>
 #include "esp_event.h"
@@ -65,14 +65,14 @@ void WirelessCommunicationBridge::begin(const DapMacAddresses_t &macCfg)
     ESP_ERROR_CHECK(esp_wifi_start());
     ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_NONE));
 
-    UartBridge::println("[L]Initializing Wifi.");
+    Serial.println("[L]Initializing Wifi.");
     vTaskDelay(pdMS_TO_TICKS(100));
 
     ESP_ERROR_CHECK(esp_read_mac(_ownMac, ESP_MAC_WIFI_STA));
-    UartBridge::printf("[L]Bridge Factory Hardware Mac: %02X:%02X:%02X:%02X:%02X:%02X\n",
-                       _ownMac[0], _ownMac[1], _ownMac[2], _ownMac[3], _ownMac[4], _ownMac[5]);
+    Serial.printf("[L]Bridge Factory Hardware Mac: %02X:%02X:%02X:%02X:%02X:%02X\n",
+                  _ownMac[0], _ownMac[1], _ownMac[2], _ownMac[3], _ownMac[4], _ownMac[5]);
 
-    UartBridge::println("[L]Initializing ESP-NOW");
+    Serial.println("[L]Initializing ESP-NOW");
     ESP_ERROR_CHECK(esp_now_init());
 #if ESP_IDF_VERSION < ESP_IDF_VERSION_VAL(6, 0, 0)
     ESP_ERROR_CHECK(esp_wifi_config_espnow_rate(WIFI_IF_STA, WIFI_PHY_RATE_11M_L));
@@ -80,9 +80,9 @@ void WirelessCommunicationBridge::begin(const DapMacAddresses_t &macCfg)
 
     applyMacConfig(macCfg);
     for (int i = 0; i < 3; i++) {
-        UartBridge::printf("[L]Configured Pedal #%d Mac: %02X:%02X:%02X:%02X:%02X:%02X\n",
-                           i, _pedalMac[i][0], _pedalMac[i][1], _pedalMac[i][2],
-                           _pedalMac[i][3], _pedalMac[i][4], _pedalMac[i][5]);
+        Serial.printf("[L]Configured Pedal #%d Mac: %02X:%02X:%02X:%02X:%02X:%02X\n",
+                      i, _pedalMac[i][0], _pedalMac[i][1], _pedalMac[i][2],
+                      _pedalMac[i][3], _pedalMac[i][4], _pedalMac[i][5]);
         tinyusbJoystick_.printf("Configured Pedal #%d Mac: %02X:%02X:%02X:%02X:%02X:%02X",
                                 i, _pedalMac[i][0], _pedalMac[i][1], _pedalMac[i][2],
                                 _pedalMac[i][3], _pedalMac[i][4], _pedalMac[i][5]);
@@ -100,7 +100,7 @@ void WirelessCommunicationBridge::begin(const DapMacAddresses_t &macCfg)
         }
     }
     if (peerOk) {
-        UartBridge::println("[L]Peers added successfully.");
+        Serial.println("[L]Peers added successfully.");
         tinyusbJoystick_.printf("Peers added successfully.");
     }
 
@@ -114,11 +114,11 @@ void WirelessCommunicationBridge::begin(const DapMacAddresses_t &macCfg)
     ESP_ERROR_CHECK(esp_now_register_recv_cb(sWirelessCommRecvTrampoline));
     ESP_ERROR_CHECK(esp_now_register_send_cb(sWirelessCommSentTrampoline));
 
-    UartBridge::printf("[L]ESPNow Channel: %d\n", _currentChannel);
+    Serial.printf("[L]ESPNow Channel: %d\n", _currentChannel);
     tinyusbJoystick_.printf("ESPNow Channel: %d", _currentChannel);
 
     _started = true;
-    UartBridge::println("[L]ESPNow Initialized");
+    Serial.println("[L]ESPNow Initialized");
 }
 
 void WirelessCommunicationBridge::applyMacConfig(const DapMacAddresses_t &macCfg)
@@ -148,7 +148,7 @@ bool WirelessCommunicationBridge::isTxBusy() const
 
 void WirelessCommunicationBridge::emitDiagLine(const char *line)
 {
-    UartBridge::printf("[L]%s\n", line);
+    Serial.printf("[L]%s\n", line);
     tinyusbJoystick_.printf("%s", line);
 }
 
@@ -374,8 +374,8 @@ void WirelessCommunicationBridge::handleRecv(const esp_now_recv_info_t *info, co
             lastRejectPrint_u32 = getMillis();
             const uint8_t *m = info->src_addr;
             uint8_t pktType = (len > 2) ? data[2] : 0;
-            UartBridge::printf("[ESPNOW RX] Rejected unknown sender %02X:%02X:%02X:%02X:%02X:%02X (len=%d, type=%u)\n",
-                               m[0], m[1], m[2], m[3], m[4], m[5], len, pktType);
+            Serial.printf("[ESPNOW RX] Rejected unknown sender %02X:%02X:%02X:%02X:%02X:%02X (len=%d, type=%u)\n",
+                          m[0], m[1], m[2], m[3], m[4], m[5], len, pktType);
             tinyusbJoystick_.printf("[ESPNOW RX] Rejected unknown sender %02X:%02X:%02X:%02X:%02X:%02X (len=%d, type=%u)\n",
                                     m[0], m[1], m[2], m[3], m[4], m[5], len, pktType);
         }
@@ -519,8 +519,8 @@ void WirelessCommunicationBridge::handleStateExtendedPacket(const uint8_t *data,
 
 void WirelessCommunicationBridge::handleConfigEchoPacket(const uint8_t *data, uint8_t pedalTag)
 {
-    UartBridge::printf("[L][DIAG] ConfigEcho RX from pedal=%u, syncEnabled=%u\n",
-                       pedalTag, (unsigned)_pedalWirelessSyncEnabled[pedalTag]);
+    Serial.printf("[L][DIAG] ConfigEcho RX from pedal=%u, syncEnabled=%u\n",
+                  pedalTag, (unsigned)_pedalWirelessSyncEnabled[pedalTag]);
     tinyusbJoystick_.printf("[DIAG] ConfigEcho RX from pedal=%u, syncEnabled=%u",
                             pedalTag, (unsigned)_pedalWirelessSyncEnabled[pedalTag]);
 
@@ -550,8 +550,8 @@ void WirelessCommunicationBridge::handleServoConfigPacket(const uint8_t *data, u
     DAP_servo_config_st_t received_servo_config;
     memcpy(&received_servo_config, data, sizeof(DAP_servo_config_st_t));
 
-    UartBridge::printf("[L][DIAG] ServoConfig response RX from pedal=%u, syncEnabled=%u\n",
-                       pedalTag, (unsigned)_pedalWirelessSyncEnabled[pedalTag]);
+    Serial.printf("[L][DIAG] ServoConfig response RX from pedal=%u, syncEnabled=%u\n",
+                  pedalTag, (unsigned)_pedalWirelessSyncEnabled[pedalTag]);
     tinyusbJoystick_.printf("[DIAG] ServoConfig response RX from pedal=%u, syncEnabled=%u",
                             pedalTag, (unsigned)_pedalWirelessSyncEnabled[pedalTag]);
 

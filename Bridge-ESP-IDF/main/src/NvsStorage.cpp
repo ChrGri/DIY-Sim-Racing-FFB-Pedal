@@ -9,7 +9,9 @@ static const char *NVS_NAMESPACE = "bridge_cfg";
 static const char *KEY_MAC_CFG = "mac_cfg";
 static const char *KEY_PAIR_REG = "pair_reg";
 
-void NvsStorage::init()
+NvsStorage nvsStorage;
+
+void NvsStorage::begin()
 {
     esp_err_t err = nvs_flash_init();
     if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {

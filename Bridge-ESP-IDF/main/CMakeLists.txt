@@ -3,9 +3,12 @@ set(COMMON_LIBS_DIR "${CMAKE_CURRENT_LIST_DIR}/../../Common_Libs")
 idf_component_register(
     SRCS
         "src/main.cpp"
+        "src/BridgeShared.cpp"
         "src/NvsStorage.cpp"
-        "src/UartBridge.cpp"
+        "src/UartSerial.cpp"
         "src/LedStatus.cpp"
+        "src/PedalDiagnostics.cpp"
+        "src/WifiChannelManager.cpp"
         "src/TinyusbJoystick.cpp"
         "src/JoystickController.cpp"
         "src/WirelessCommunication_bridge.cpp"
