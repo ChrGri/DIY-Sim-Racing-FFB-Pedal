@@ -81,14 +81,30 @@ jobs:
           retention-days: 1
 
   # ============================================================================
-  # Stage 1b: Build Bridge-ESP-IDF firmware (esp32s3usbotg)
+  # Stage 1b: Build Bridge-ESP-IDF firmware (DevKit & pcbaV2.x-as-Bridge)
   # ============================================================================
   build-bridge-idf:
-    name: Build Bridge-ESP-IDF
+    name: Build Bridge-ESP-IDF (${{ matrix.variant }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: devkit
+            artifact: fw-Bridge-ESP-IDF
+            append_defaults: ""
+          - variant: pcba_v2
+            artifact: fw-Bridge-ESP-IDF-PCBA-V2
+            append_defaults: sdkconfig.defaults.pcba_v2
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Apply board sdkconfig defaults
+        if: matrix.append_defaults != ''
+        run: |
+          echo "" >> Bridge-ESP-IDF/sdkconfig.defaults
+          cat "Bridge-ESP-IDF/${{ matrix.append_defaults }}" >> Bridge-ESP-IDF/sdkconfig.defaults
 
       - name: Build Bridge-ESP-IDF (esp32s3)
         uses: espressif/esp-idf-ci-action@v1
@@ -100,7 +116,7 @@ jobs:
       - name: Upload Bridge-ESP-IDF Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: fw-Bridge-ESP-IDF
+          name: ${{ matrix.artifact }}
           path: |
             Bridge-ESP-IDF/build/bootloader/bootloader.bin
             Bridge-ESP-IDF/build/partition_table/partition-table.bin
@@ -147,6 +163,14 @@ jobs:
               Get-ChildItem -Path $_.FullName -Recurse -File -Filter "partition-table.bin" | Select-Object -First 1 | Copy-Item -Destination "$bridgeBuild/partition_table/partition-table.bin" -Force
               Get-ChildItem -Path $_.FullName -Recurse -File -Filter "bridge_esp_idf.bin" | Select-Object -First 1 | Copy-Item -Destination "$bridgeBuild/bridge_esp_idf.bin" -Force
               Write-Host "Placed Bridge-ESP-IDF firmware into $bridgeBuild"
+            }
+            elseif ($folderName -eq 'fw-Bridge-ESP-IDF-PCBA-V2') {
+              $bridgeBuild = "Bridge-ESP-IDF/build_pcba_v2"
+              New-Item -ItemType Directory -Force -Path "$bridgeBuild/bootloader", "$bridgeBuild/partition_table" | Out-Null
+              Get-ChildItem -Path $_.FullName -Recurse -File -Filter "bootloader.bin" | Select-Object -First 1 | Copy-Item -Destination "$bridgeBuild/bootloader/bootloader.bin" -Force
+              Get-ChildItem -Path $_.FullName -Recurse -File -Filter "partition-table.bin" | Select-Object -First 1 | Copy-Item -Destination "$bridgeBuild/partition_table/partition-table.bin" -Force
+              Get-ChildItem -Path $_.FullName -Recurse -File -Filter "bridge_esp_idf.bin" | Select-Object -First 1 | Copy-Item -Destination "$bridgeBuild/bridge_esp_idf.bin" -Force
+              Write-Host "Placed Bridge-ESP-IDF pcbaV2.x-as-Bridge firmware into $bridgeBuild"
             }
           }
 

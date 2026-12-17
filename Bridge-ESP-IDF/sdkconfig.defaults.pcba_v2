@@ -1,0 +1,10 @@
+# Target override: pcbaV2.x-as-Bridge (ESP32-S3FH4R2, PCB_VERSION == 9)
+# Build with:
+#   idf.py -B build_pcba_v2 -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.pcba_v2" build
+
+CONFIG_BRIDGE_BOARD_PCBA_V2=y
+CONFIG_BRIDGE_LOWER_WIFI_TX_POWER=y
+
+# ESP32-S3FH4R2 integrates 4MB Quad SPI flash
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y

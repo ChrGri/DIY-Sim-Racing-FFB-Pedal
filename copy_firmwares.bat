@@ -60,5 +60,18 @@ if exist "%BRIDGE_IDF_DIR%\bridge_esp_idf.bin" (
 )
 
 echo.
+echo --- Checking directory: Bridge-ESP-IDF\build_pcba_v2 ---
+set "BRIDGE_IDF_PCBA_V2_DIR=Bridge-ESP-IDF\build_pcba_v2"
+if exist "%BRIDGE_IDF_PCBA_V2_DIR%\bridge_esp_idf.bin" (
+    echo Found ESP-IDF firmware for: BridgeESP32S3_PCBA_V2
+    mkdir "%DEST_DIR%\BridgeESP32S3_PCBA_V2"
+    copy /y "%BRIDGE_IDF_PCBA_V2_DIR%\bootloader\bootloader.bin" "%DEST_DIR%\BridgeESP32S3_PCBA_V2\bootloader.bin" >nul
+    copy /y "%BRIDGE_IDF_PCBA_V2_DIR%\partition_table\partition-table.bin" "%DEST_DIR%\BridgeESP32S3_PCBA_V2\partitions.bin" >nul
+    copy /y "%BRIDGE_IDF_PCBA_V2_DIR%\bridge_esp_idf.bin" "%DEST_DIR%\BridgeESP32S3_PCBA_V2\firmware.bin" >nul
+) else (
+    echo ESP-IDF Bridge pcbaV2.x-as-Bridge firmware not found in: %BRIDGE_IDF_PCBA_V2_DIR%
+)
+
+echo.
 echo Firmware extraction complete! Manifest updated.
 if not defined CI pause

@@ -1,0 +1,24 @@
+menu "Bridge Hardware Configuration"
+
+    choice BRIDGE_BOARD_TARGET
+        prompt "Bridge Target Board"
+        default BRIDGE_BOARD_DEVKIT
+        help
+            Select the hardware board target for the Bridge firmware.
+
+        config BRIDGE_BOARD_DEVKIT
+            bool "ESP32-S3 DevKit (PCB_VERSION=6)"
+
+        config BRIDGE_BOARD_PCBA_V2
+            bool "pcbaV2.x-as-Bridge (ESP32-S3FH4R2, PCB_VERSION=9)"
+    endchoice
+
+    config BRIDGE_LOWER_WIFI_TX_POWER
+        bool "Lower Wi-Fi TX power to 8.5 dBm"
+        default y if BRIDGE_BOARD_PCBA_V2
+        default n
+        help
+            Caps Wi-Fi / ESP-NOW maximum TX power to 8.5 dBm (34 * 0.25 dBm).
+            Required on PCBA V2.x hardware where 20 dBm distorts 11 Mbit/s ESP-NOW.
+
+endmenu

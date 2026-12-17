@@ -10,6 +10,7 @@ namespace DiyFfbPedal.UIFunction
     public partial class BridgeFlasherWindow : Window
     {
         private const string BridgeBoardFolder = "BridgeESP32S3";
+        private const string BridgePcbaV2Folder = "BridgeESP32S3_PCBA_V2";
         private const string BridgeNvsSizeHex = "0x6000";
 
         private readonly DIY_FFB_Pedal _plugin;
@@ -38,7 +39,8 @@ namespace DiyFfbPedal.UIFunction
         {
             var firmwareOptions = new Dictionary<string, string>
             {
-                { "Bridge ESP32-S3 (ESP-IDF)", BridgeBoardFolder },
+                { "Bridge ESP32-S3 DevKit (ESP-IDF)", BridgeBoardFolder },
+                { "Bridge pcbaV2.x-as-Bridge (ESP32-S3FH4R2)", BridgePcbaV2Folder },
                 { "Custom Local Firmware...", "CUSTOM_LOCAL" }
             };
 

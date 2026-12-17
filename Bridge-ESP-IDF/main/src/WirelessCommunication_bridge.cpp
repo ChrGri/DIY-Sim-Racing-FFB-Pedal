@@ -2,6 +2,7 @@
 #include "UartSerial.h"
 
 #include <cstdio>
+#include "sdkconfig.h"
 #include "esp_event.h"
 #include "esp_mac.h"
 #include "esp_netif.h"
@@ -76,6 +77,12 @@ void WirelessCommunicationBridge::begin(const DapMacAddresses_t &macCfg)
     ESP_ERROR_CHECK(esp_now_init());
 #if ESP_IDF_VERSION < ESP_IDF_VERSION_VAL(6, 0, 0)
     ESP_ERROR_CHECK(esp_wifi_config_espnow_rate(WIFI_IF_STA, WIFI_PHY_RATE_11M_L));
+#endif
+#ifdef CONFIG_BRIDGE_LOWER_WIFI_TX_POWER
+    // 34 * 0.25 dBm = 8.5 dBm (matches Arduino WIFI_POWER_8_5dBm)
+    ESP_ERROR_CHECK(esp_wifi_set_max_tx_power(34));
+    Serial.println("[L]Setting Wifi strength to 8.5dBm");
+    tinyusbJoystick_.printf("Setting Wifi strength to 8.5dBm");
 #endif
 
     applyMacConfig(macCfg);

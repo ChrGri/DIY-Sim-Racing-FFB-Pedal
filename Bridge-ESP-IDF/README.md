@@ -16,11 +16,23 @@ Pure ESP-IDF rewrite of the Bridge firmware, scoped strictly to the **`esp32s3us
 - Dongle 3-LED mode (`PCB_VERSION == 7`)
 - Analog DAC / MCP4728 / Bluetooth gamepad / Arduino framework dependencies
 
+## Supported Hardware Targets
+- **`DevKit`** (`PCB_VERSION == 6`, default): ESP32-S3 DevKit, WS2812 RGB LED on `GPIO 38`, standard Wi-Fi TX power.
+- **`pcbaV2.x-as-Bridge`** (`PCB_VERSION == 9`): ESP32-S3FH4R2 (PCBA V2.x), WS2812 RGB LED on `GPIO 12`, Wi-Fi TX power capped at `8.5 dBm` (`CONFIG_BRIDGE_LOWER_WIFI_TX_POWER=y`).
+
 ## Build & Flash (ESP-IDF >= 5.1)
 
+### Default (`DevKit`)
 ```bash
-cd Bridge-ESP-IDF
+cd bridge-esp-idf
 idf.py set-target esp32s3
 idf.py build
 idf.py -p COMx flash monitor
+```
+
+### `pcbaV2.x-as-Bridge` (ESP32-S3FH4R2)
+```bash
+cd bridge-esp-idf
+idf.py -B build_pcba_v2 -DIDF_TARGET=esp32s3 -DSDKCONFIG=build_pcba_v2/sdkconfig -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.pcba_v2" build
+idf.py -B build_pcba_v2 -p COMx flash monitor
 ```

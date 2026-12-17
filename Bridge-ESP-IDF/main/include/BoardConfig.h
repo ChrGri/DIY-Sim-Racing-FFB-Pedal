@@ -3,8 +3,21 @@
 #include <cstdint>
 #include <cstdio>
 #include "freertos/FreeRTOS.h"
+#include "sdkconfig.h"
 
-// Hardware / Board configuration: strictly esp32s3usbotg (PCB_VERSION == 6)
+#if defined(CONFIG_BRIDGE_BOARD_PCBA_V2)
+// Hardware / Board configuration: pcbaV2.x-as-Bridge (ESP32-S3FH4R2, PCB_VERSION == 9)
+#define PCB_VERSION 9
+#ifndef BRIDGE_FIRMWARE_VERSION
+#define BRIDGE_FIRMWARE_VERSION "26.51.04"
+#endif
+#define BRIDGE_BOARD "pcbaV2.x-as-Bridge"
+
+#define DEVICE_ID 99
+#define LED_GPIO 12
+#define PAIRING_GPIO 33
+#else
+// Hardware / Board configuration: esp32s3usbotg (PCB_VERSION == 6)
 #define PCB_VERSION 6
 #ifndef BRIDGE_FIRMWARE_VERSION
 #define BRIDGE_FIRMWARE_VERSION "26.51.04"
@@ -14,6 +27,7 @@
 #define DEVICE_ID 99
 #define LED_GPIO 38
 #define PAIRING_GPIO 12
+#endif
 #define UART_BAUD_RATE 3000000
 
 // USB VID / PID for DIY FFB Pedal Joystick
