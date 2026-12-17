@@ -149,12 +149,6 @@
                             <Label Content="Language" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
-                    <Button x:Name="BtnOpenWebUi" Style="{StaticResource WebToolButton}" Click="OpenWebUi_Click" ToolTip="Open WebUI / QR Code">
-                        <StackPanel>
-                            <Image Width="22" Height="22" Source="{StaticResource CommunityConfig}" />
-                            <Label Content="WebUI" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
                 </UniformGrid>
             </Grid>
         </Grid>

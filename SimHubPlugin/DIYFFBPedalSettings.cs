@@ -149,12 +149,6 @@ namespace DiyFfbPedal
         // User confirmed the hardware values of a pedal; locks the hardware inputs against accidental edits
         public bool[] HardwareLocked = new bool[3] { false, false, false };
 
-        // Embedded Web UI & HTTP/WebSocket API server
-        public bool WebServerEnabled = true;
-        public int WebServerPort = 8085;
-        public bool WebServerLocalhostOnly = false;
-        public string WebServerMdnsHost = "pedal.local";
-
         // Hide left-side device images on Home dashboard cards for a more compact layout
         public bool HideDashboardCardImages = false;
 

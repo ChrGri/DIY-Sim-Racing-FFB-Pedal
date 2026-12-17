@@ -161,30 +161,6 @@ namespace DiyFfbPedal.UIFunction
             }
         }
 
-        private void OpenWebUi_Click(object sender, RoutedEventArgs e)
-        {
-            int port = (_plugin != null && _plugin.WebServer != null && _plugin.WebServer.Port > 0)
-                ? _plugin.WebServer.Port
-                : 8085;
-            string mdnsHost = (_plugin != null && _plugin.Settings != null && !string.IsNullOrWhiteSpace(_plugin.Settings.WebServerMdnsHost))
-                ? _plugin.Settings.WebServerMdnsHost.Trim()
-                : "pedal.local";
-            string mdnsUrl = string.Format("http://{0}:{1}/", mdnsHost, port);
-            string localUrl = string.Format("http://localhost:{0}/", port);
-            try
-            {
-                var win = new WebUiQrWindow(mdnsUrl, localUrl)
-                {
-                    Owner = Window.GetWindow(this)
-                };
-                win.ShowDialog();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Could not open WebUI: " + ex.Message, "Open WebUI", MessageBoxButton.OK, MessageBoxImage.Warning);
-            }
-        }
-
         private void TglAutoProfileSwitch_Changed(object sender, RoutedEventArgs e)
         {
             if (_isUpdating || _parent?.SystemSetting_Section == null) return;
