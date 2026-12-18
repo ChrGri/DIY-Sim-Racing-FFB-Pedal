@@ -128,21 +128,77 @@ jobs:
   # ============================================================================
   build-and-release:
     name: Build SimHub Plugin & Release
-    needs: [build-firmware, build-bridge-idf]
+    # No "needs": SimHub install and NuGet restore run while the firmware is still
+    # building; "Wait for firmware builds" blocks before the binaries are used.
     runs-on: windows-latest
+    permissions:
+      actions: read     # job states of this run
+      contents: write   # release on main
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # --- 1. Download all parallel firmware artifacts ---
+      # --- 1. MSBuild & NuGet Setup ---
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Setup NuGet
+        uses: NuGet/setup-nuget@v2
+
+      # --- 2. SimHub Cache & Requirements Setup ---
+      - name: Cache SimHub Installation
+        id: cache-simhub
+        uses: actions/cache@v4
+        with:
+          path: C:\Program Files (x86)\SimHub
+          key: simhub-9.11.12-windows
+
+      - name: Download & Extract SimHub Requirements
+        if: steps.cache-simhub.outputs.cache-hit != 'true'
+        run: |
+          aria2c -j1 -o SimHub.zip "https://github.com/SHWotever/SimHub/releases/download/9.11.12/SimHub.9.11.12.zip"
+          7z x SimHub.zip
+          $installer = Get-ChildItem -Filter SimHubSetup_*.exe | Select-Object -First 1
+          Write-Host "Found installer: $($installer.Name)"
+          Write-Host "Installing SimHub silently..."
+          Start-Process -FilePath $installer.FullName -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /DIR=`"C:\Program Files (x86)\SimHub`"" -Wait -NoNewWindow
+          Write-Host "Installation complete!"
+
+      - name: Restore NuGet Packages
+        run: nuget restore "SimHubPlugin/DiyFfbPedal.sln"
+
+      # --- 3. Wait for the firmware jobs of this run (they build in parallel) ---
+      - name: Wait for firmware builds
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $url = "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs?per_page=100"
+          $filter = '[.jobs[] | select((.name | startswith("Build ControlBoard")) or (.name | startswith("Build Bridge-ESP-IDF"))) | {name, status, conclusion}]'
+          $deadline = (Get-Date).AddMinutes(45)
+          while ($true) {
+            $jobs = @(gh api $url --jq $filter | ConvertFrom-Json)
+            $open = @($jobs | Where-Object { $_.status -ne 'completed' })
+            $failed = @($jobs | Where-Object { $_.status -eq 'completed' -and $_.conclusion -ne 'success' })
+            if ($failed.Count -gt 0) {
+              $failed | ForEach-Object { Write-Host "::error::$($_.name): $($_.conclusion)" }
+              exit 1
+            }
+            if ($jobs.Count -gt 0 -and $open.Count -eq 0) { Write-Host "All $($jobs.Count) firmware jobs done"; break }
+            if ((Get-Date) -gt $deadline) { Write-Host "::error::Timed out waiting for the firmware jobs"; exit 1 }
+            Write-Host "Waiting for $($open.Count) of $($jobs.Count) firmware jobs..."
+            Start-Sleep -Seconds 15
+          }
+
+      # --- 4. Download all parallel firmware artifacts ---
       - name: Download all firmware artifacts
         uses: actions/download-artifact@v4
         with:
           pattern: fw-*
           path: artifacts_temp
 
-      # --- 2. Move firmware files into expected .pio/build locations ---
+      # --- 5. Move firmware files into expected .pio/build locations ---
       - name: Organize Firmware Binaries
         shell: pwsh
         run: |
@@ -174,36 +230,7 @@ jobs:
             }
           }
 
-      # --- 3. MSBuild & NuGet Setup ---
-      - name: Setup MSBuild
-        uses: microsoft/setup-msbuild@v2
-
-      - name: Setup NuGet
-        uses: NuGet/setup-nuget@v2
-
-      # --- 4. SimHub Cache & Requirements Setup ---
-      - name: Cache SimHub Installation
-        id: cache-simhub
-        uses: actions/cache@v4
-        with:
-          path: C:\Program Files (x86)\SimHub
-          key: simhub-9.11.12-windows
-
-      - name: Download & Extract SimHub Requirements
-        if: steps.cache-simhub.outputs.cache-hit != 'true'
-        run: |
-          aria2c -j1 -o SimHub.zip "https://github.com/SHWotever/SimHub/releases/download/9.11.12/SimHub.9.11.12.zip"
-          7z x SimHub.zip
-          $installer = Get-ChildItem -Filter SimHubSetup_*.exe | Select-Object -First 1
-          Write-Host "Found installer: $($installer.Name)"
-          Write-Host "Installing SimHub silently..."
-          Start-Process -FilePath $installer.FullName -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /DIR=`"C:\Program Files (x86)\SimHub`"" -Wait -NoNewWindow
-          Write-Host "Installation complete!"
-
-      - name: Restore NuGet Packages
-        run: nuget restore "SimHubPlugin/DiyFfbPedal.sln"
-
-      # --- 5. Generate Version Strings & Build Plugin DLL ---
+      # --- 6. Generate Version Strings & Build Plugin DLL ---
       - name: Update Version Strings
         shell: cmd
         run: |
@@ -214,7 +241,7 @@ jobs:
       - name: Build SimHub Plugin DLL
         run: msbuild "SimHubPlugin\DIYFFBPedalUI.csproj" -p:Configuration=Release -t:Rebuild
 
-      # --- 6. Extract Release Version ---
+      # --- 7. Extract Release Version ---
       - name: Extract Version
         id: version
         shell: pwsh
@@ -223,21 +250,21 @@ jobs:
           Write-Host "Extracted version: $ver"
           "version=$ver" >> $env:GITHUB_OUTPUT
 
-      # --- 7. Prepare Artifact Folder ---
+      # --- 8. Prepare Artifact Folder ---
       - name: Prepare Artifact Folder
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path Staging | Out-Null
           Get-ChildItem -Path SimHubPlugin -Filter DiyFfbPedal.dll -Recurse | Select-Object -First 1 | Copy-Item -Destination Staging\
 
-      # --- 8. Upload DLL as Build Artifact ---
+      # --- 9. Upload DLL as Build Artifact ---
       - name: Upload DLL as Artifact
         uses: actions/upload-artifact@v4
         with:
           name: DiyFfbPedal-DLL
           path: Staging/
 
-      # --- 9. Create Public Release (main branch only) ---
+      # --- 10. Create Public Release (main branch only) ---
       - name: Create Public Release
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
