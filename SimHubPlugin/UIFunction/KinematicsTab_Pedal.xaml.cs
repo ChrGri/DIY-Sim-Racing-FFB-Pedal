@@ -177,6 +177,14 @@ namespace DiyFfbPedal.UIFunction
             CanvasDraw(liveRatio);
         }
 
+        private static double ComputePedalAngleRad(double oa, double obX, double bc, double ca)
+        {
+            double oc = Math.Sqrt(obX * obX + bc * bc);
+            double cosAngle1 = (oa * oa + oc * oc - ca * ca) / (2.0 * oa * oc);
+            cosAngle1 = Math.Max(-1.0, Math.Min(1.0, cosAngle1));
+            return Math.Acos(cosAngle1) + Math.Atan2(bc, obX);
+        }
+
         private void CanvasDraw(double? livePositionRatio = null)
         {
             // Only update text input fields when NOT receiving live pedal movement updates
@@ -208,44 +216,37 @@ namespace DiyFfbPedal.UIFunction
                 OD_length = OA_length + dap_config_st.payloadPedalConfig_.lengthPedal_d;
             }
 
+            double startRatio = Math.Max(0.0, Math.Min(1.0, dap_config_st.payloadPedalConfig_.pedalStartPosition / 100.0));
+            double endRatio = Math.Max(0.0, Math.Min(1.0, dap_config_st.payloadPedalConfig_.pedalEndPosition / 100.0));
+            if (endRatio <= startRatio) endRatio = 1.0;
+
             double Current_travel_position;
             if (livePositionRatio.HasValue)
             {
-                double startRatio = (double)dap_config_st.payloadPedalConfig_.pedalStartPosition / 100.0;
-                double endRatio = (double)dap_config_st.payloadPedalConfig_.pedalEndPosition / 100.0;
-                if (endRatio <= startRatio) endRatio = 1.0;
                 double effectiveRatio = startRatio + livePositionRatio.Value * (endRatio - startRatio);
                 Current_travel_position = Travel_length * effectiveRatio;
             }
             else
             {
-                Current_travel_position = Travel_length / 100.0 * dap_config_st.payloadPedalConfig_.pedalStartPosition;
+                Current_travel_position = Travel_length * startRatio;
             }
 
-            double OC_length = Math.Sqrt((OB_length + Current_travel_position) * (OB_length + Current_travel_position) + BC_length * BC_length);
-            double cosAngle1 = (OA_length * OA_length + OC_length * OC_length - CA_length * CA_length) / (2 * OA_length * OC_length);
-            cosAngle1 = Math.Max(-1.0, Math.Min(1.0, cosAngle1));
-            double pedal_angle_1 = Math.Acos(cosAngle1);
-            double pedal_angle_2 = Math.Atan2(BC_length, (OB_length + Current_travel_position));
-            double pedal_angle = pedal_angle_1 + pedal_angle_2;
+            double pedal_angle = ComputePedalAngleRad(OA_length, OB_length + Current_travel_position, BC_length, CA_length);
 
-            double OB_Max = OB_length + Travel_length;
-            double OC_Max = Math.Sqrt((OB_Max) * (OB_Max) + BC_length * BC_length);
-            double cosMin1 = (OA_length * OA_length + OC_Max * OC_Max - CA_length * CA_length) / (2 * OA_length * OC_Max);
-            cosMin1 = Math.Max(-1.0, Math.Min(1.0, cosMin1));
-            double min_angle_1 = Math.Acos(cosMin1);
-            double min_angle_2 = Math.Atan2(BC_length, OB_Max);
+            const double dxMm = 0.01;
+            double anglePlus = ComputePedalAngleRad(OA_length, OB_length + Current_travel_position + dxMm, BC_length, CA_length);
+            double angleMinus = ComputePedalAngleRad(OA_length, OB_length + Current_travel_position - dxMm, BC_length, CA_length);
+            double dDeg = Math.Abs(anglePlus - angleMinus) * (180.0 / Math.PI);
+            double mmPer01Deg = dDeg > 1e-9 ? (2.0 * dxMm / dDeg) * 0.1 : 0.0;
 
-            double OC_Min = Math.Sqrt((OB_length) * (OB_length) + BC_length * BC_length);
-            double cosMax1 = (OA_length * OA_length + OC_Min * OC_Min - CA_length * CA_length) / (2 * OA_length * OC_Min);
-            cosMax1 = Math.Max(-1.0, Math.Min(1.0, cosMax1));
-            double max_angle_1 = Math.Acos(cosMax1);
-            double max_angle_2 = Math.Atan2(BC_length, OB_length);
+            double min_angle = ComputePedalAngleRad(OA_length, OB_length + Travel_length * endRatio, BC_length, CA_length);
+            double max_angle = ComputePedalAngleRad(OA_length, OB_length + Travel_length * startRatio, BC_length, CA_length);
 
-            Label_kinematic_pedal_angle.Content = "Current Pedal Angle: " + Math.Round(pedal_angle / Math.PI * 180) + "°,";
-            Label_kinematic_pedal_angle.Content = Label_kinematic_pedal_angle.Content + " Max Pedal Angle:" + Math.Round((max_angle_1 + max_angle_2) / Math.PI * 180) + "°,";
-            Label_kinematic_pedal_angle.Content = Label_kinematic_pedal_angle.Content + " Min Pedal Angle:" + Math.Round((min_angle_1 + min_angle_2) / Math.PI * 180) + "°,";
-            Label_kinematic_pedal_angle.Content = Label_kinematic_pedal_angle.Content + " Angle Travel:" + Math.Round((max_angle_1 + max_angle_2 - min_angle_1 - min_angle_2) / Math.PI * 180) + "°";
+            Label_kinematic_pedal_angle.Content = "Current Pedal Angle: " + Math.Round(pedal_angle / Math.PI * 180) + "°,"
+                + " Max Pedal Angle:" + Math.Round(max_angle / Math.PI * 180) + "°,"
+                + " Min Pedal Angle:" + Math.Round(min_angle / Math.PI * 180) + "°,"
+                + " Angle Travel:" + Math.Round((max_angle - min_angle) / Math.PI * 180) + "°,"
+                + $" 0.1°:{mmPer01Deg:F3}mm";
 
             double A_X = OA_length * Math.Cos(pedal_angle);
             double A_Y = OA_length * Math.Sin(pedal_angle);

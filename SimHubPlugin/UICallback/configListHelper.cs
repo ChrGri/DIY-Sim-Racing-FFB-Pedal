@@ -51,7 +51,7 @@ namespace DiyFfbPedal
             
             else if (isDefault)
             {
-                result += " (Startup)";
+                result += " (on pedal)";
             }
 
             return result;

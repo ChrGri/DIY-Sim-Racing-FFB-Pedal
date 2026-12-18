@@ -74,7 +74,10 @@ namespace DiyFfbPedal
         public bool Rudder_brake_enable_flag = false;
         public bool Rudder_brake_status = false;
         public byte pedal_state_in_ratio = 0;
+        /// <summary>Pedal travel of each pedal (0..65535). The game output is in rawGameOutput.</summary>
         public ushort[] rawPedalPos = new ushort[3] { 0, 0, 0 };
+        /// <summary>Value each pedal sends to the game, after max output and output curve (0..65535).</summary>
+        public ushort[] rawGameOutput = new ushort[3] { 0, 0, 0 };
         //public bool Sync_esp_connection_flag=false;
         public byte PedalErrorCode = 0;
         public byte PedalErrorIndex = 0;
@@ -87,6 +90,42 @@ namespace DiyFfbPedal
         public string Simhub_version = "";
         public bool Version_Check_Simhub_MSFS = false;
         public byte[] Rudder_Pedal_idx = new byte[2] { 1, 2 };
+
+        /// <summary>
+        /// Resolves the rudder pedal pair (left = lower pedal id, right = higher id) from the
+        /// rudderPedalPair setting and the connected pedals (index 0 clutch, 1 brake, 2 throttle).
+        /// Returns false if the chosen pair is not connected.
+        /// </summary>
+        public static bool ResolveRudderPedalPair(uint pairSetting, bool[] connected, out byte left, out byte right)
+        {
+            left = 1; right = 2;
+            bool c = connected != null && connected.Length > 0 && connected[0];
+            bool b = connected != null && connected.Length > 1 && connected[1];
+            bool t = connected != null && connected.Length > 2 && connected[2];
+            switch (pairSetting)
+            {
+                case 1: left = 0; right = 2; return c && t;
+                case 2: left = 1; right = 2; return b && t;
+                case 3: left = 0; right = 1; return c && b;
+                default:
+                    if (c && t) { left = 0; right = 2; return true; }
+                    if (b && t) { left = 1; right = 2; return true; }
+                    if (c && b) { left = 0; right = 1; return true; }
+                    return false;
+            }
+        }
+
+        /// <summary>Rudder enable action code for the current Rudder_Pedal_idx pair.</summary>
+        public byte RudderEnableActionCode(bool helicopter)
+        {
+            byte left = Rudder_Pedal_idx[0];
+            byte right = Rudder_Pedal_idx[1];
+            if (right == 2 && left == 0)
+                return (byte)(helicopter ? RudderAction.EnableHeliRudderThreePedals : RudderAction.EnableRudderThreePedals);
+            if (right == 2 && left == 1)
+                return (byte)(helicopter ? RudderAction.EnableHeliRudderTwoPedals : RudderAction.EnableRudderTwoPedals);
+            return (byte)(helicopter ? RudderAction.EnableHeliRudderBrakeClutch : RudderAction.EnableRudderBrakeClutch);
+        }
         public string Current_Game = "";
         public string Current_Car = "";
         private DateTime lastRunningGameSeenUtc = DateTime.MinValue;
@@ -101,15 +140,16 @@ namespace DiyFfbPedal
         public bool IsGameChanged = true;
         public ProfileService ProfileServicePlugin;
         public ConfigListService ConfigService;
+        public ConfigLiveService ConfigLiveService;
+        public HardwareGuardService HardwareGuard;
+        public ServoService ServoService;
         public HidDeviceController BridgeHidService;
         // user effect scripts streamed as offset samples to the pedals
         public EffectPipelineEngine EffectPipelines;
         public string currentGame= null;
-        public bool[] IsGetConfigSendRequest = new bool[3] { false, false, false };
-        public DAP_config_st[] BufferConfig_st = new DAP_config_st[3] { new DAP_config_st(), new DAP_config_st(), new DAP_config_st() };
-        public int ConfigSendInterval_ms = 100;
-        public DateTime[] ConfigBufferGet_lastTime = new DateTime[3] { DateTime.UtcNow, DateTime.UtcNow, DateTime.UtcNow };
         public PedalStatus PedalStatusInstance = new PedalStatus();
+        public DAP_config_st[] dap_config_st = new DAP_config_st[3];
+        public bool[] dap_config_initialized = new bool[3];
         //public vJoyInterfaceWrap.vJoy joystick;
 
         //effect trigger timer
@@ -331,8 +371,6 @@ namespace DiyFfbPedal
             byte Road_impact_value = 0;
             double CV1_value = 0;
             double CV2_value = 0;
-            double CV3_value = 0;
-            double CV4_value = 0;
             double MSFS_RPM_Value_Simhub = 0;
             double RUDDER_DEFLECTION_Simhub = 0;
             double RELATIVE_WIND_VELOCITY_BODY_Z_Simhub = 0;
@@ -810,28 +848,7 @@ namespace DiyFfbPedal
                 }
                 else
                 {
-                    if (Settings.rudderMode == 0 || Settings.rudderMode == 2 || Settings.rudderMode == 3)
-                    {
-                        if (Rudder_Pedal_idx[0] == 0)
-                        {
-                            tmp.payloadPedalAction_.Rudder_action = (byte)RudderAction.EnableRudderThreePedals;
-                        }
-                        else
-                        {
-                            tmp.payloadPedalAction_.Rudder_action = (byte)RudderAction.EnableRudderTwoPedals;
-                        }
-                    }
-                    else if (Settings.rudderMode == 1)
-                    {
-                        if (Rudder_Pedal_idx[0] == 0)
-                        {
-                            tmp.payloadPedalAction_.Rudder_action = (byte)RudderAction.EnableHeliRudderThreePedals;
-                        }
-                        else
-                        {
-                            tmp.payloadPedalAction_.Rudder_action = (byte)RudderAction.EnableHeliRudderTwoPedals;
-                        }
-                    }
+                    tmp.payloadPedalAction_.Rudder_action = RudderEnableActionCode(Settings.rudderMode == 1);
                 }
 
                 
@@ -1138,9 +1155,7 @@ namespace DiyFfbPedal
             }
 
             //config sending queue function
-            if (data.GameRunning) ConfigSendInterval_ms = 100;
-            else ConfigSendInterval_ms = 30;
-            ConfigSendingQueue();
+            ConfigLiveService?.ProcessQueue(data.GameRunning);
             
             this.AttachDelegate("CurrentProfile", () => _calculations.ProfileSelected);
             pluginManager.SetPropertyValue("SelectedPedal", this.GetType(), current_pedal);
@@ -1320,9 +1335,23 @@ namespace DiyFfbPedal
 
             ProfileServicePlugin = new ProfileService(this);
             ConfigService = new ConfigListService(this);
+            ConfigLiveService = new ConfigLiveService(this);
+            HardwareGuard = new HardwareGuardService(this);
+            ServoService = new ServoService(this);
             BridgeHidService = new HidDeviceController(Constants.VendorId, Constants.BridgePid, Constants.TargetUsagePage);
             EnsureFolderExistsAndProcess();
             DefaultConfigInitializing();
+            for (uint pedalIdx = 0; pedalIdx < 3; pedalIdx++)
+            {
+                dap_config_st[pedalIdx] = DefaultConfig;
+                dap_config_st[pedalIdx].payloadPedalConfig_.pedal_type = (byte)pedalIdx;
+                dap_config_st[pedalIdx].payloadHeader_.PedalTag = (byte)pedalIdx;
+                if (HardwareGuard != null)
+                {
+                    dap_config_st[pedalIdx] = HardwareGuard.Protect((int)pedalIdx, dap_config_st[pedalIdx], notify: false);
+                }
+                dap_config_initialized[pedalIdx] = true;
+            }
             DefaultProfile = new DAP_system_profile_cls();
 
             for (uint pedali = 0; pedali < 3; pedali++)

@@ -195,6 +195,7 @@ namespace DiyFfbPedal
 
                                     // write vJoy data
                                     Pedal_position_reading[pedalSelected] = pedalState_read_st.payloadPedalBasicState_.joystickOutput_u16;
+                                    Plugin.rawGameOutput[pedalSelected] = pedalState_read_st.payloadPedalBasicState_.joystickOutput_u16;
                                     if (Plugin._calculations.pedalWirelessStatus[pedalSelected] == WirelessConnectStateEnum.PEDAL_BRIDGE_ENTRY_CONNECT
                                         || Plugin._calculations.pedalWirelessStatus[pedalSelected] == WirelessConnectStateEnum.PEDAL_DISCONNECT)
                                     {
@@ -293,6 +294,12 @@ namespace DiyFfbPedal
                                     Plugin.PedalStatusInstance.PedalMinForce[pedalSelected] = (int)dap_config_st[pedalSelected].payloadPedalConfig_.preloadForce;
                                     Plugin.PedalStatusInstance.UpdatePedalStatus();
 
+                                    // Firmware version for every pedal (not only the selected one), so each HOME card can show it
+                                    for (int i = 0; i < 3; i++)
+                                    {
+                                        Plugin._calculations.PedalFirmwareVersion[pedalSelected, i] = pedalState_read_st.payloadPedalBasicState_.pedalFirmwareVersion_u8[i];
+                                    }
+
                                     if ((pedalStateHasAlreadyBeenUpdated_b == false) && (indexOfSelectedPedal_u == pedalSelected))
                                     {
                                         pedalStateHasAlreadyBeenUpdated_b = true;
@@ -305,22 +312,11 @@ namespace DiyFfbPedal
 
                                         double control_rect_value_max = 65535;
 
-                                        if (Plugin.Settings.advanced_b)
-                                        {
-                                            int round_x = (int)(100 * pedalState_read_st.payloadPedalBasicState_.pedalPosition_u16 / control_rect_value_max) - 1;
-                                            int x_showed = round_x + 1;
+                                        int round_x = (int)(100 * pedalState_read_st.payloadPedalBasicState_.pedalPosition_u16 / control_rect_value_max) - 1;
+                                        int x_showed = round_x + 1;
 
-                                            current_pedal_travel_state = x_showed;
-                                            Plugin.pedal_state_in_ratio = (byte)current_pedal_travel_state;
-                                        }
-                                        else
-                                        {
-                                            int round_x = (int)(100 * pedalState_read_st.payloadPedalBasicState_.pedalPosition_u16 / control_rect_value_max) - 1;
-                                            int x_showed = round_x + 1;
-                                            round_x = Math.Max(0, Math.Min(round_x, 99));
-                                            current_pedal_travel_state = x_showed;
-                                            Plugin.pedal_state_in_ratio = (byte)current_pedal_travel_state;
-                                        }
+                                        current_pedal_travel_state = x_showed;
+                                        Plugin.pedal_state_in_ratio = (byte)current_pedal_travel_state;
                                         if (dap_config_st[indexOfSelectedPedal_u].payloadPedalConfig_.travelAsJoystickOutput_u8 == 1)
                                         {
                                             PedalJoystick_Tab.JoystickStateUpdate(pedalState_read_st.payloadPedalBasicState_.pedalPosition_u16);
@@ -330,11 +326,6 @@ namespace DiyFfbPedal
                                             PedalJoystick_Tab.JoystickStateUpdate(pedalState_read_st.payloadPedalBasicState_.pedalForce_u16);
                                         }
 
-                                    }
-                                    for (int i = 0; i < 3; i++)
-                                    {
-                                        //PedalFirmwareVersion[pedalSelected, i] = pedalState_read_st.payloadPedalBasicState_.pedalFirmwareVersion_u8[i];
-                                        Plugin._calculations.PedalFirmwareVersion[pedalSelected, i] = pedalState_read_st.payloadPedalBasicState_.pedalFirmwareVersion_u8[i];
                                     }
 
                                     continue;
@@ -726,8 +717,7 @@ namespace DiyFfbPedal
                                     }
                                     waiting_for_pedal_config[pedalSelected] = false;
                                     dap_config_st[pedalSelected] = pedalConfig_read_st;
-                                    Plugin._calculations.configPreviewLock[pedalSelected] = true;
-                                    Plugin._calculations.configPreviewLockLast[pedalSelected]=DateTime.Now;
+                                    Plugin.ConfigLiveService?.LockPreviewFromReadback(pedalSelected);
                                     updateTheGuiFromConfig();
                                     TextBox_serialMonitor_bridge.Text += "Pedal:"+ pedalSelected + " Payload config payload check: " + check_payload_config_b+"\n";
                                     TextBox_serialMonitor_bridge.Text += "Pedal:" + pedalSelected + " Payload config crc check: " + check_crc_config_b + "\n";
@@ -736,7 +726,7 @@ namespace DiyFfbPedal
                                         // if pedal return DefaultConfig, clear the default setting and ask re send a default config in
                                         Plugin.Settings.DefaultConfig[pedalSelected] = "";
                                         Plugin._calculations.ConfigEditing[pedalSelected] = "";
-                                        ToastNotification($"No Stored Config found in Pedal{PedalConstStrings.PedalID[pedalSelected]}", $"{PedalConstStrings.PedalID[pedalSelected]}: Please Set a Config as Default");
+                                        ToastNotification($"{PedalConstStrings.PedalID[pedalSelected]}: no config saved on the pedal", "Open its Config Editor and use 'Save to pedal' (step 7, Save).");
                                     }
                                     else
                                     {
@@ -833,10 +823,7 @@ namespace DiyFfbPedal
 
                             double avgTime = timeCollector[3] / timeCntr[3];
                             /*
-                            if (Plugin.Settings.advanced_b)
-                            {
-                                TextBox_debugOutput.Text = "Serial callback time in ms: " + avgTime.ToString();
-                            }
+                            TextBox_debugOutput.Text = "Serial callback time in ms: " + avgTime.ToString();
                             */
                             timeCntr[3] = 0;
                             timeCollector[3] = 0;

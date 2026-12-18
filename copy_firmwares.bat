@@ -5,8 +5,8 @@ setlocal enabledelayedexpansion
 set "DEST_DIR=SimHubPlugin\Resources\Firmware"
 set "MANIFEST_FILE=%DEST_DIR%\manifest.txt"
 
-:: Define all source directories to scan (separated by spaces)
-set "SOURCE_DIRS=ESP32\.pio\build ESP32_master\.pio\build"
+:: Define all source directories to scan for PlatformIO builds (pedals only)
+set "SOURCE_DIRS=ESP32\.pio\build"
 
 echo Cleaning old firmware resources...
 if exist "%DEST_DIR%" rmdir /s /q "%DEST_DIR%"
@@ -44,6 +44,32 @@ for %%S in (%SOURCE_DIRS%) do (
     ) else (
         echo Directory not found or empty: %%S
     )
+)
+
+echo.
+echo --- Checking directory: Bridge-ESP-IDF\build ---
+set "BRIDGE_IDF_DIR=Bridge-ESP-IDF\build"
+if exist "%BRIDGE_IDF_DIR%\bridge_esp_idf.bin" (
+    echo Found ESP-IDF firmware for: BridgeESP32S3
+    mkdir "%DEST_DIR%\BridgeESP32S3"
+    copy /y "%BRIDGE_IDF_DIR%\bootloader\bootloader.bin" "%DEST_DIR%\BridgeESP32S3\bootloader.bin" >nul
+    copy /y "%BRIDGE_IDF_DIR%\partition_table\partition-table.bin" "%DEST_DIR%\BridgeESP32S3\partitions.bin" >nul
+    copy /y "%BRIDGE_IDF_DIR%\bridge_esp_idf.bin" "%DEST_DIR%\BridgeESP32S3\firmware.bin" >nul
+) else (
+    echo ESP-IDF Bridge firmware not found in: %BRIDGE_IDF_DIR%
+)
+
+echo.
+echo --- Checking directory: Bridge-ESP-IDF\build_pcba_v2 ---
+set "BRIDGE_IDF_PCBA_V2_DIR=Bridge-ESP-IDF\build_pcba_v2"
+if exist "%BRIDGE_IDF_PCBA_V2_DIR%\bridge_esp_idf.bin" (
+    echo Found ESP-IDF firmware for: BridgeESP32S3_PCBA_V2
+    mkdir "%DEST_DIR%\BridgeESP32S3_PCBA_V2"
+    copy /y "%BRIDGE_IDF_PCBA_V2_DIR%\bootloader\bootloader.bin" "%DEST_DIR%\BridgeESP32S3_PCBA_V2\bootloader.bin" >nul
+    copy /y "%BRIDGE_IDF_PCBA_V2_DIR%\partition_table\partition-table.bin" "%DEST_DIR%\BridgeESP32S3_PCBA_V2\partitions.bin" >nul
+    copy /y "%BRIDGE_IDF_PCBA_V2_DIR%\bridge_esp_idf.bin" "%DEST_DIR%\BridgeESP32S3_PCBA_V2\firmware.bin" >nul
+) else (
+    echo ESP-IDF Bridge pcbaV2.x-as-Bridge firmware not found in: %BRIDGE_IDF_PCBA_V2_DIR%
 )
 
 echo.

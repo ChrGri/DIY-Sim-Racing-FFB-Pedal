@@ -1,6 +1,6 @@
 <UserControl x:Class="DiyFfbPedal.UIFunction.GeneralSetting_Servo"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:lay="clr-namespace:DiyFfbPedal.UIStyles"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:localUI="clr-namespace:DiyFfbPedal.UIElement"
@@ -23,12 +23,12 @@
     <!-- ─── Servo Settings (sliders) ─────────────────────────────── -->
             <Border Style="{StaticResource Card}"
                     Margin="0,0,0,6" Padding="0,0,0,0">
-                <StackPanel Width="648">
+                <StackPanel Width="{lay:Layout TileWidth}">
                     <Label Content="{SLoc DIYFFBPedalPlugin_TextServoSettingTittle, 'Servo Settings'}"
                            Height="20" Padding="15,0,0,0"
                            VerticalContentAlignment="Center"
                            FontFamily="Arial Black"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0" Width="510" HorizontalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Margin="12,4,0,6" Width="510" HorizontalAlignment="Left">
                         <localUI:SliderWithLabel
                             x:Name="Slider_ServoEndstopDetecionThreshold"
                             SliderLength="250"
@@ -48,18 +48,6 @@
                             Margin="5,0,0,0"
                             SliderValueChanged="Slider_ServoTimeoutValueChanged"
                             ToolTip="Only works with PCBA v2. Set to 0 to disable."/>
-                    </StackPanel>
-            <Label Content="{SLoc DIYFFBPedalPlugin_TextServoRegistersTitle, 'Servo Registers'}" Height="20" Padding="0,0,0,4" VerticalContentAlignment="Center" FontFamily="Arial Black" Foreground="White" FontSize="12" HorizontalAlignment="Left" Margin="15,0,0,0"/>
-            <StackPanel Width="510">
-
-                        <StackPanel Orientation="Horizontal">
-                            <styles:SHButtonPrimary x:Name="Btn_OpenServoRegisterWindow"
-                                Content="Open Servo Register Editor"
-                                Width="220" Height="30"
-                                HorizontalAlignment="Left"
-                                Click="Btn_OpenServoRegisterWindow_Click"
-                                ToolTip="Opens the independent Servo Register Editor window" Margin="0,0,0,0"/>
-                        </StackPanel>
                     </StackPanel>
                 </StackPanel>
             </Border>

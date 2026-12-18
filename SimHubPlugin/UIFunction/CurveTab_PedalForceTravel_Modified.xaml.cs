@@ -232,7 +232,7 @@ namespace DiyFfbPedal.UIFunction
                 rect_SABS_Control.Visibility = Visibility.Hidden;
                 text_SABS.Visibility = Visibility.Hidden;
             }
-            text_point_pos.Visibility = Visibility.Hidden;
+            RefreshPointTip();
             double control_rect_value_max = 100;
             double dyy = mainCanvas.Height / control_rect_value_max;
             //Canvas.SetTop(rect0, mainCanvas.Height - dyy * dap_config_st.payloadPedalConfig_.relativeForce_p000 - rect0.Height / 2);
@@ -428,7 +428,7 @@ namespace DiyFfbPedal.UIFunction
                 var rectangle = sender as Rectangle;
                 calculation.isDragging = false;
                 rectangle.ReleaseMouseCapture();
-                text_point_pos.Visibility = Visibility.Hidden;
+                pointTip.Visibility = Visibility.Hidden;
                 //text_point_pos_rudder.Visibility = Visibility.Hidden;
                 //SolidColorBrush buttonBackground = btn_update.Background as SolidColorBrush;
                 //Color color = Color.FromArgb(150, buttonBackground.Color.R, buttonBackground.Color.G, buttonBackground.Color.B);
@@ -684,27 +684,13 @@ namespace DiyFfbPedal.UIFunction
 
         private void btn_plus_maxforce_Click(object sender, RoutedEventArgs e)
         {
-            if (Settings.advanced_b)
-            {
-                Rangeslider_force_range.UpperValue = Rangeslider_force_range.UpperValue + 0.1;
-            }
-            else
-            {
-                Rangeslider_force_range.UpperValue = Rangeslider_force_range.UpperValue + 1;
-            }
+            Rangeslider_force_range.UpperValue = Rangeslider_force_range.UpperValue + 0.1;
             PedalServoForceCheck();
         }
 
         private void btn_minus_maxforce_Click(object sender, RoutedEventArgs e)
         {
-            if (Settings.advanced_b)
-            {
-                Rangeslider_force_range.UpperValue = Rangeslider_force_range.UpperValue - 0.1;
-            }
-            else
-            {
-                Rangeslider_force_range.UpperValue = Rangeslider_force_range.UpperValue - 1;
-            }
+            Rangeslider_force_range.UpperValue = Rangeslider_force_range.UpperValue - 0.1;
         }
 
         private void Rangeslider_force_range_LowerValueChanged(object sender, MahApps.Metro.Controls.RangeParameterChangedEventArgs e)
@@ -729,26 +715,12 @@ namespace DiyFfbPedal.UIFunction
 
         private void btn_plus_preload_Click(object sender, RoutedEventArgs e)
         {
-            if (Settings.advanced_b)
-            {
-                Rangeslider_force_range.LowerValue = Rangeslider_force_range.LowerValue + 0.1;
-            }
-            else
-            {
-                Rangeslider_force_range.LowerValue = Rangeslider_force_range.LowerValue + 1;
-            }
+            Rangeslider_force_range.LowerValue = Rangeslider_force_range.LowerValue + 0.1;
         }
 
         private void btn_minus_preload_Click(object sender, RoutedEventArgs e)
         {
-            if (Settings.advanced_b)
-            {
-                Rangeslider_force_range.LowerValue = Rangeslider_force_range.LowerValue - 0.1;
-            }
-            else
-            {
-                Rangeslider_force_range.LowerValue = Rangeslider_force_range.LowerValue - 1;
-            }
+            Rangeslider_force_range.LowerValue = Rangeslider_force_range.LowerValue - 0.1;
         }
 
         private void Rangeslider_travel_range_LowerValueChanged(object sender, MahApps.Metro.Controls.RangeParameterChangedEventArgs e)
@@ -781,9 +753,9 @@ namespace DiyFfbPedal.UIFunction
             for (int i = 0; i < rectCount; i++)
             {
                 x[i]=rectPositionX[i];
-                travel[i] = (byte)(((rectPositionX[i]) / mainCanvas.Width )* 100);
+                travel[i] = CurvePointTip.ToPercent(rectPositionX[i] / mainCanvas.Width);
                 y[i]=rectPositionY[i];
-                force[i] = (byte)(((mainCanvas.Height- rectPositionY[i] ) / mainCanvas.Height) * 100);
+                force[i] = CurvePointTip.ToPercent((mainCanvas.Height - rectPositionY[i]) / mainCanvas.Height);
             }
             /*
             x[0] = 0;
@@ -831,97 +803,49 @@ namespace DiyFfbPedal.UIFunction
         public void updatePedalState(ushort pedalPosition_u16, ushort pedalForce_u16)
         {
             if (!this.IsVisible) return;
-            text_point_pos.Visibility = Visibility.Hidden;
             double control_rect_value_max = 65535;
             double dyy = mainCanvas.Height / control_rect_value_max;
             double dxx = mainCanvas.Width / control_rect_value_max;
 
-            if (Settings.advanced_b)
-            {
-                Canvas.SetLeft(rect_State, dxx * pedalPosition_u16 - rect_State.Width / 2);
-                Canvas.SetTop(rect_State, mainCanvas.Height - dyy * pedalForce_u16 - rect_State.Height / 2);
+            Canvas.SetLeft(rect_State, dxx * pedalPosition_u16 - rect_State.Width / 2);
+            Canvas.SetTop(rect_State, mainCanvas.Height - dyy * pedalForce_u16 - rect_State.Height / 2);
 
-                Canvas.SetLeft(text_state, Canvas.GetLeft(rect_State) /*+ rect_State.Width*/);
-                Canvas.SetTop(text_state, Canvas.GetTop(rect_State) - rect_State.Height);
-                //update the line
-                double top = Canvas.GetTop(rect_State);
-                double left = Canvas.GetLeft(rect_State);
+            Canvas.SetLeft(text_state, Canvas.GetLeft(rect_State) /*+ rect_State.Width*/);
+            Canvas.SetTop(text_state, Canvas.GetTop(rect_State) - rect_State.Height);
+            //update the line
+            double top = Canvas.GetTop(rect_State);
+            double left = Canvas.GetLeft(rect_State);
+            
+            if (!double.IsNaN(top) && !double.IsNaN(left))
+            {
+                StatusLineXBar.X1 = left + 0.5 * rect_State.Width;
+                StatusLineXBar.Y1 = mainCanvas.Height;
+                StatusLineXBar.X2 = left + 0.5 * rect_State.Width;
+                StatusLineXBar.Y2 = top + rect_State.Height;
                 
-                if (!double.IsNaN(top) && !double.IsNaN(left))
-                {
-                    StatusLineXBar.X1 = left + 0.5 * rect_State.Width;
-                    StatusLineXBar.Y1 = mainCanvas.Height;
-                    StatusLineXBar.X2 = left + 0.5 * rect_State.Width;
-                    StatusLineXBar.Y2 = top + rect_State.Height;
-                    
-                    StatusLineYBar.X1 = 0;
-                    StatusLineYBar.Y1 = top + 0.5 * rect_State.Height;
-                    StatusLineYBar.X2 = left;
-                    StatusLineYBar.Y2 = top + 0.5 * rect_State.Height;
-                }
-                
-                text_state.Text = Math.Round(pedalForce_u16 / control_rect_value_max * 100) + "%";
-                int round_x = (int)(100 * pedalPosition_u16 / control_rect_value_max) - 1;
-                int x_showed = round_x + 1;
-                if (x_showed == 0 || double.IsNaN(top) || double.IsNaN(left))
-                {
-                    rect_State.Visibility = Visibility.Hidden;
-                    StatusLineXBar.Visibility = Visibility.Hidden;
-                    StatusLineYBar.Visibility = Visibility.Hidden;
-                }
-                else
-                {
-                    rect_State.Visibility = Visibility.Visible;
-                    StatusLineXBar.Visibility = Visibility.Visible;
-                    StatusLineYBar.Visibility = Visibility.Visible;
-                }
-                calculation.current_pedal_travel_state = x_showed;
-                calculation.pedal_state_in_ratio = (byte)calculation.current_pedal_travel_state;
+                StatusLineYBar.X1 = 0;
+                StatusLineYBar.Y1 = top + 0.5 * rect_State.Height;
+                StatusLineYBar.X2 = left;
+                StatusLineYBar.Y2 = top + 0.5 * rect_State.Height;
+            }
+            
+            text_state.Text = Math.Round(pedalForce_u16 / control_rect_value_max * 100) + "%";
+            int round_x = (int)(100 * pedalPosition_u16 / control_rect_value_max) - 1;
+            int x_showed = round_x + 1;
+            if (x_showed == 0 || double.IsNaN(top) || double.IsNaN(left))
+            {
+                rect_State.Visibility = Visibility.Hidden;
+                StatusLineXBar.Visibility = Visibility.Hidden;
+                StatusLineYBar.Visibility = Visibility.Hidden;
             }
             else
             {
-                Canvas.SetLeft(rect_State, dxx * pedalPosition_u16 - rect_State.Width / 2);
-                int round_x = (int)(100 * pedalPosition_u16 / control_rect_value_max) - 1;
-                int x_showed = round_x + 1;
-                round_x = Math.Max(0, Math.Min(round_x, 99));
-                calculation.current_pedal_travel_state = x_showed;
-                calculation.pedal_state_in_ratio = (byte)calculation.current_pedal_travel_state;
-                Canvas.SetTop(rect_State, calculation.Force_curve_Y[round_x] - rect_State.Height / 2);
-                Canvas.SetLeft(text_state, Canvas.GetLeft(rect_State) /*+ rect_State.Width*/);
-                Canvas.SetTop(text_state, Canvas.GetTop(rect_State) - rect_State.Height);
-                //update the line
-
-                double top = Canvas.GetTop(rect_State);
-                double left = Canvas.GetLeft(rect_State);
-
-                if (!double.IsNaN(top) && !double.IsNaN(left))
-                {
-                    StatusLineXBar.X1 = left + 0.5 * rect_State.Width;
-                    StatusLineXBar.Y1 = mainCanvas.Height;
-                    StatusLineXBar.X2 = left + 0.5 * rect_State.Width;
-                    StatusLineXBar.Y2 = top + rect_State.Height;
-
-                    StatusLineYBar.X1 = 0;
-                    StatusLineYBar.Y1 = top + 0.5 * rect_State.Height;
-                    StatusLineYBar.X2 = left;
-                    StatusLineYBar.Y2 = top + 0.5 * rect_State.Height;
-                }
-
-                text_state.Text = x_showed + "%";
-                if (x_showed == 0 || double.IsNaN(top) || double.IsNaN(left))
-                {
-                    rect_State.Visibility = Visibility.Hidden;
-                    StatusLineXBar.Visibility = Visibility.Hidden;
-                    StatusLineYBar.Visibility = Visibility.Hidden;
-                }
-                else
-                {
-                    rect_State.Visibility = Visibility.Visible;
-                    StatusLineXBar.Visibility = Visibility.Visible;
-                    StatusLineYBar.Visibility = Visibility.Visible;
-                }
-
+                rect_State.Visibility = Visibility.Visible;
+                StatusLineXBar.Visibility = Visibility.Visible;
+                StatusLineYBar.Visibility = Visibility.Visible;
             }
+            calculation.current_pedal_travel_state = x_showed;
+            calculation.pedal_state_in_ratio = (byte)calculation.current_pedal_travel_state;
         }
 
         private void DrawGridLines()
@@ -1100,6 +1024,8 @@ namespace DiyFfbPedal.UIFunction
             rect.MouseLeftButtonDown += Rect_MouseLeftButtonDown;
             rect.MouseLeftButtonUp += Rect_MouseLeftButtonUp;
             rect.MouseMove += Rect_MouseMove;
+            rect.MouseEnter += Rect_MouseEnter;
+            rect.MouseLeave += Rect_MouseLeave;
 
             mainCanvas.Children.Add(rect);
         }
@@ -1182,10 +1108,7 @@ namespace DiyFfbPedal.UIFunction
                     rect.Effect = dropShadowEffect;
 
                 }
-                text_point_pos.Visibility = Visibility.Visible;
-                text_point_pos.Text = "#" + rect.Tag.ToString();
-                text_point_pos.Text += "\nTravel:" + travel[(int)rect.Tag] + "%";
-                text_point_pos.Text += "\nForce: " + force[(int)rect.Tag] + "%";
+                ShowPointTip(rect);
 
 
             }
@@ -1215,10 +1138,7 @@ namespace DiyFfbPedal.UIFunction
                 Canvas.SetTop(draggingRect, newTop);
                 UpdateRectState();
                 Update_BrakeForceCurve();
-                text_point_pos.Visibility = Visibility.Visible;
-                text_point_pos.Text = "#"+draggingRect.Tag.ToString();
-                text_point_pos.Text += "\nTravel:" + travel[(int)draggingRect.Tag ] + "%";
-                text_point_pos.Text += "\nForce: " + force[(int)draggingRect.Tag ] + "%";
+                ShowPointTip(draggingRect);
                 //writeForceAndTravelToConfig();
             }
         }
@@ -1241,7 +1161,40 @@ namespace DiyFfbPedal.UIFunction
                 
                 writeForceAndTravelToConfig();
             }
-            text_point_pos.Visibility = Visibility.Hidden;
+            Rectangle hovered = sender as Rectangle;
+            if (hovered != null && hovered.IsMouseOver) ShowPointTip(hovered);
+            else pointTip.Visibility = Visibility.Hidden;
+        }
+
+        /// <summary>After a redraw: keep the datatip on the dragged or hovered point, hide it otherwise.</summary>
+        private void RefreshPointTip()
+        {
+            Rectangle target = draggingRect ?? mainCanvas.Children.OfType<Rectangle>().FirstOrDefault(r => r.Tag is int && r.IsMouseOver);
+            if (target != null) ShowPointTip(target);
+            else pointTip.Visibility = Visibility.Hidden;
+        }
+
+        private void Rect_MouseEnter(object sender, MouseEventArgs e)
+        {
+            if (draggingRect == null) ShowPointTip(sender as Rectangle);
+        }
+
+        private void Rect_MouseLeave(object sender, MouseEventArgs e)
+        {
+            if (draggingRect == null) pointTip.Visibility = Visibility.Hidden;
+        }
+
+        /// <summary>Datatip next to a control point: travel in % and mm, force in % and kg.</summary>
+        private void ShowPointTip(Rectangle rect)
+        {
+            if (rect == null || !(rect.Tag is int i) || i < 0 || i >= travel.Length || i >= force.Length) return;
+            var p = dap_config_st.payloadPedalConfig_;
+            double travelPct = travel[i];
+            double forcePct = force[i];
+            double travelMm = p.lengthPedal_travel * (p.pedalStartPosition + travelPct * (p.pedalEndPosition - p.pedalStartPosition) / 100.0) / 100.0;
+            double forceKg = p.preloadForce + forcePct * (p.maxForce - p.preloadForce) / 100.0;
+            text_point_pos.Text = string.Format("Travel  {0:0} %  ({1:0} mm)\nForce   {2:0} %  ({3:0.0} kg)", travelPct, travelMm, forcePct, forceKg);
+            CurvePointTip.Place(pointTip, mainCanvas, rect, RectSize);
         }
         private void readForceAndTravelFromConfig()
         {

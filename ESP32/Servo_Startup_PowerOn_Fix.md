@@ -15,7 +15,7 @@ The firmware supports two distinct standby / sleep architectures across differen
 | Architecture | PCB Variants | Standby Mechanism (`servoIdleAction`) | Wakeup Mechanism (`servoWakeAction`) |
 | :--- | :--- | :--- | :--- |
 | **Software Modbus Standby** | `ControlBoard_V7` (PCB 14)<br>`ControlBoard_V6` (PCB 13)<br>`ControlBoard_V5` (PCB 12) | Axis disabled via Modbus (`isv57.disableAxis()`). Motor unenergized, but servo DSP and RS485 communication remain powered and alive. | Axis enabled via Modbus (`isv57.enableAxis()`). Telemetry and registers remain persistent; instant wake. |
-| **Hardware Power Switching** | `ControlBoard_PCBA_V2X` (PCB 9)<br>(Boards with `SERVO_POWER_PIN` defined) | Cuts physical power to servo via GPIO (`gpio_set_level(SERVO_POWER_PIN, 0)`). Standby state set to `SERVO_IDLE_NOT_CONNECTED`. | Re-energizes `SERVO_POWER_PIN`, waits for DSP boot & SRDY, clears boot alarms, and re-programs all registers via `configureServoRegistersAfterPowerOn()`. |
+| **Servo power switch, on once** | `ControlBoard_PCBA_V2X` (PCB 9)<br>(Boards with `SERVO_POWER_PIN` defined) | Same software standby as above. The servo power MOSFET is switched on **once** in `setup()` and stays on (no power cycling, see section 5). | Same as above. The UART starts only `SERVO_BOOT_TIME_MS` (3 s) after the switch-on. |
 
 ---
 
@@ -50,3 +50,11 @@ The firmware supports two distinct standby / sleep architectures across differen
   - `clearServoAlarms()` (Register `0x019A = 0x1111`).
   - `setupServoStateReading()` (Registers `0x0191`–`0x0194`).
   - `sendTunedServoParameters()`.
+
+---
+
+## 5. No Servo Power Cycling on PCBA V2 (26.51.04)
+
+Between 26.48.06 and 26.51.03 the PCBA V2 power-cycled the servo through its power MOSFET (`SERVO_POWER_PIN`): off 500 ms → on at boot, and again on every discovery retry (~every 2.5 s) while no servo answered. Every switch-on hard-charges the servo's bulk capacitors, a large inrush current through the board ground near the USB hub. Burned USB hub ICs (SL2.1S, U9) were reported on PCBA V2 with these versions.
+
+Now the servo is switched on once in `setup()` and stays on, like on the self-solder boards that have no switch. The servo task waits `SERVO_BOOT_TIME_MS` (3 s) after the switch-on before any UART traffic; TX/RX stay released (high-Z) until then. Discovery retries only restart the UART.

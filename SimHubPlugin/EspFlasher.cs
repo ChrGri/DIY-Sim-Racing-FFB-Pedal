@@ -409,14 +409,39 @@ namespace DiyFfbPedal
             return success;
         }
 
-        public async Task<bool> EraseEepromAsync(string comPort)
+        public async Task<bool> FlashEspIdfFirmwareAsync(string comPort, string bootloaderPath, string partitionsPath, string firmwarePath)
         {
-            // Erase exactly the NVS / EEPROM partition (0x9000, size 0x5000 in every
-            // partition table used by pedal and bridge). otadata starts right after it at
-            // 0xE000 and holds the boot_app0 record that selects app0 - erasing into it
-            // leaves the device without a valid boot selection until it is reflashed.
-            bool success = await RunWithRetriesAsync(comPort, "Starting EEPROM / NVS erase (0x9000 - 0xE000)", (port, before, baud) =>
-                $"--chip esp32s3 --port {port} --baud {baud} --before {before} --after hard-reset erase-region 0x9000 0x5000");
+            if (!File.Exists(firmwarePath) || !File.Exists(bootloaderPath) || !File.Exists(partitionsPath))
+            {
+                OnOutputReceived?.Invoke(this, $"Error: One or more required ESP-IDF firmware files are missing.");
+                return false;
+            }
+
+            // ESP-IDF pure factory partition layout: no boot_app0.bin at 0xE000 (NVS occupies 0x9000-0xF000)
+            bool success = await RunWithRetriesAsync(comPort, "Starting ESP-IDF flash process for 3 files", (port, before, baud) =>
+                $"--chip esp32s3 --port {port} --baud {baud} --before {before} --after hard-reset write-flash -z " +
+                $"0x0 \"{bootloaderPath}\" " +
+                $"0x8000 \"{partitionsPath}\" " +
+                $"0x10000 \"{firmwarePath}\"");
+
+            if (!success)
+            {
+                OnOutputReceived?.Invoke(this, "\n------------------------------------------------------------");
+                OnOutputReceived?.Invoke(this, "TIP: If connection failed ('No serial data received'):");
+                OnOutputReceived?.Invoke(this, "1. Press & hold the 'BOOT' button on the board.");
+                OnOutputReceived?.Invoke(this, "2. Press & release the 'RST' button.");
+                OnOutputReceived?.Invoke(this, "3. Release 'BOOT' and click 'Flash Bridge Firmware' again.");
+                OnOutputReceived?.Invoke(this, "------------------------------------------------------------\n");
+            }
+            return success;
+        }
+
+        public async Task<bool> EraseEepromAsync(string comPort, string nvsSizeHex = "0x5000")
+        {
+            // Default 0x5000 (0x9000 - 0xE000) for Arduino/PlatformIO partition tables where otadata starts at 0xE000.
+            // Pure ESP-IDF Bridge uses 0x6000 (0x9000 - 0xF000) before phy_init at 0xF000.
+            bool success = await RunWithRetriesAsync(comPort, $"Starting EEPROM / NVS erase (0x9000, size {nvsSizeHex})", (port, before, baud) =>
+                $"--chip esp32s3 --port {port} --baud {baud} --before {before} --after hard-reset erase-region 0x9000 {nvsSizeHex}");
 
             if (success)
             {

@@ -53,14 +53,7 @@ namespace DiyFfbPedal
             {
                 try
                 {
-                    if (Tab_System != null)
-                    {
-                        Tab_System.IsSelected = true;
-                    }
-                    if (TabItem_Wireless != null)
-                    {
-                        TabItem_Wireless.IsSelected = true;
-                    }
+                    OpenBridgeEditor();
                 }
                 catch (Exception ex)
                 {
@@ -242,9 +235,8 @@ namespace DiyFfbPedal
                 SerialPortSelectionArray.Add(new SerialPortChoice("NA", "NA"));
             }
 
-            SerialPortSelection.DataContext = SerialPortSelectionArray;
-            //SerialPortSelection.DataContext = SerialPortList;
             SerialPortSelection_ESPNow.DataContext = SerialPortSelectionArray;
+            HomeDashboardSection?.RefreshComPorts();
             
 
         }
@@ -258,6 +250,10 @@ namespace DiyFfbPedal
                 dap_config_st[pedalIdx] = Plugin.DefaultConfig;
                 dap_config_st[pedalIdx].payloadPedalConfig_.pedal_type = (byte)pedalIdx;
                 dap_config_st[pedalIdx].payloadHeader_.PedalTag = (byte)pedalIdx;
+                if (Plugin.HardwareGuard != null)
+                {
+                    dap_config_st[pedalIdx] = Plugin.HardwareGuard.Protect((int)pedalIdx, dap_config_st[pedalIdx], notify: false);
+                }
             }
 
 
@@ -490,64 +486,8 @@ namespace DiyFfbPedal
         {
             if (Plugin != null)
             {
-                DateTime ConfigLiveSending_now = DateTime.Now;
-                TimeSpan diff = ConfigLiveSending_now - ConfigLiveSending_last;
-                int millisceonds = (int)diff.TotalMilliseconds;
-                bool live_preview_b = true;
-
-                if (PedalTabChange)
-                {
-                    diff = ConfigLiveSending_now - PedalTabChange_last;
-                    int millseconds_pedaltabchange = (int)diff.TotalMilliseconds;
-                    if (millseconds_pedaltabchange > 100)
-                    {
-                        PedalTabChange = false;
-                        PedalTabChange_last = DateTime.Now;
-
-                    }
-                    else
-                    {
-                        live_preview_b = false;
-                    }
-                }
-                if (Plugin._calculations.pedalWirelessStatus[Plugin.Settings.table_selected] == WirelessConnectStateEnum.PEDAL_WIRELESS_IS_READY || Plugin._calculations.pedalSerialStatus[Plugin.Settings.table_selected] == ConnectStateEnum.PEDAL_IS_READY)
-                {
-
-                }
-                else
-                {
-                    live_preview_b = false;
-                }
-                if (Plugin._calculations.IsApplyingConfig)
-                {
-                    TimeSpan lockDiff = DateTime.Now - Plugin._calculations.configApplyLockLast;
-                    if (lockDiff.TotalMilliseconds > 1000)
-                    {
-                        Plugin._calculations.IsApplyingConfig = false;
-                    }
-                }
-                float time_interval = 1000.0f / Plugin.Settings.Pedal_action_fps[indexOfSelectedPedal_u];
-                if (!Plugin._calculations.IsApplyingConfig && live_preview_b && !Plugin._calculations.configPreviewLock[indexOfSelectedPedal_u])
-                {
-                    Plugin._calculations.IsModifiedConfigNotSave[Plugin.Settings.table_selected] = true;
-                    Plugin.ConfigService.UpdateConfigLabelDefaultAndEditing();
-                }
-                /*
-                if (millisceonds > time_interval && live_preview_b && !Plugin._calculations.configPreviewLock[indexOfSelectedPedal_u])
-                {
-                    //live_preview_b = true;
-                    Plugin.SendConfigWithoutSaveToEEPROM(dap_config_st[indexOfSelectedPedal_u], (byte)indexOfSelectedPedal_u);
-                    ConfigLiveSending_last = DateTime.Now;
-                }
-                */
-                if (live_preview_b && !Plugin._calculations.configPreviewLock[indexOfSelectedPedal_u])
-                {
-                    Plugin.BufferConfig_st[Plugin.Settings.table_selected] = dap_config_st[indexOfSelectedPedal_u];
-                    Plugin.IsGetConfigSendRequest[Plugin.Settings.table_selected] = true;
-                    Plugin.ConfigBufferGet_lastTime[Plugin.Settings.table_selected] = DateTime.Now;
-                }
+                Plugin.ConfigLiveService?.QueuePedalLiveUpdate((byte)indexOfSelectedPedal_u, dap_config_st[indexOfSelectedPedal_u]);
             }
-
         }
 
 
@@ -1290,9 +1230,7 @@ namespace DiyFfbPedal
                     float trimForPedal = (idx == 0) ? -Plugin.Settings.rudderTrimOffset : Plugin.Settings.rudderTrimOffset;
                     cfg.payloadPedalConfig_.preloadForce = trimForPedal;
 
-                    Plugin.BufferConfig_st[pedalIdx] = cfg;
-                    Plugin.IsGetConfigSendRequest[pedalIdx] = true;
-                    Plugin.ConfigBufferGet_lastTime[pedalIdx] = DateTime.Now;
+                    Plugin.ConfigLiveService?.QueueDirect((byte)pedalIdx, cfg);
                 }
             }
         }
@@ -1505,7 +1443,7 @@ namespace DiyFfbPedal
                         byte apCount = wc.payloadWifiChannel_.GetApCount(ch);
                         sbyte rssi = wc.payloadWifiChannel_.GetRssi(ch);
 
-                        bar.BarHeight = 3 + (score / 100.0) * 27.0;
+                        bar.BarHeight = 3 + (score / 100.0) * 42.0;
                         bar.BarColor = GetCongestionBrush(score);
                         ApplyWifiBarHighlight(bar);
 
@@ -1517,7 +1455,7 @@ namespace DiyFfbPedal
 
                     if (tb_wifi_scan_status != null)
                     {
-                        tb_wifi_scan_status.Text = $"Scan complete. Recommended: Channel {wc.payloadWifiChannel_.recommendedChannel_u8}. Apply it from System > Wireless.";
+                        tb_wifi_scan_status.Text = $"Scan complete. Recommended: Channel {wc.payloadWifiChannel_.recommendedChannel_u8}. Apply it in the Bridge Editor (HOME > Bridge > Edit).";
                         tb_wifi_scan_status.Foreground = new SolidColorBrush(Color.FromRgb(0, 230, 118));
                     }
                 }
@@ -1549,7 +1487,7 @@ namespace DiyFfbPedal
             return new SolidColorBrush(Color.FromRgb(255, 82, 82));
         }
 
-        private void btn_scan_wifi_channels_Click(object sender, RoutedEventArgs e)
+        internal void btn_scan_wifi_channels_Click(object sender, RoutedEventArgs e)
         {
             if (tb_wifi_scan_status != null)
             {
@@ -1559,7 +1497,7 @@ namespace DiyFfbPedal
             SendWifiChannelCommand(Constants.WIFI_CH_CMD_SCAN_REQ);
         }
 
-        private void WifiChannelBar_Click(object sender, MouseButtonEventArgs e)
+        internal void WifiChannelBar_Click(object sender, MouseButtonEventArgs e)
         {
             if (!(sender is FrameworkElement fe) || !(fe.Tag is WifiChannelBar clicked)) return;
 
@@ -1573,9 +1511,30 @@ namespace DiyFfbPedal
             if (tb_wifi_ch_rec != null) tb_wifi_ch_rec.Text = $"Rec: Ch {clicked.Channel}";
             if (tb_wifi_scan_status != null)
             {
-                tb_wifi_scan_status.Text = $"Channel {clicked.Channel} selected as target. Apply it from System > Wireless.";
+                tb_wifi_scan_status.Text = $"Channel {clicked.Channel} selected as target. Apply it in the Bridge Editor (HOME > Bridge > Edit).";
                 tb_wifi_scan_status.Foreground = new SolidColorBrush(Color.FromRgb(0, 229, 255));
             }
+        }
+
+        public object GetWifiSpectrumSnapshot()
+        {
+            var bars = new List<object>();
+            foreach (var b in WifiChannelBars)
+            {
+                bars.Add(new
+                {
+                    channel = b.Channel,
+                    barHeight = b.BarHeight,
+                    tooltip = b.Tooltip ?? ""
+                });
+            }
+            return new
+            {
+                currentChannel = (int)_wifiCurrentChannel,
+                recommendedChannel = (int)_wifiRecommendedChannel,
+                statusText = tb_wifi_scan_status != null ? (tb_wifi_scan_status.Text ?? "") : "",
+                bars = bars
+            };
         }
 
     }

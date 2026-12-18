@@ -64,7 +64,6 @@ namespace DiyFfbPedal.UIFunction
                 _instance = null;
             }
             _instance = new ScriptEditorWindow(plugin, pedal, initialSlot, onChanged);
-            if (owner != null) _instance.Owner = owner;
             _instance.Closed += (s, e) => _instance = null;
             _instance.Show();
         }
@@ -82,7 +81,7 @@ namespace DiyFfbPedal.UIFunction
             Height = 580;
             MinWidth = 620;
             MinHeight = 460;
-            WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Background = new SolidColorBrush(Color.FromRgb(0x25, 0x25, 0x25));
             Foreground = Brushes.White;
 
@@ -131,6 +130,11 @@ namespace DiyFfbPedal.UIFunction
             _save.FontWeight = FontWeights.Bold;
             _save.Click += (s, e) => SaveCurrentSlotToFile();
             topRow.Children.Add(_save);
+
+            var askAi = SmallButton(Loc.T("TextScriptAskAi", "Ask AI"));
+            askAi.ToolTip = Loc.T("TextScriptAskAiTooltip", "Describe an effect and open a free AI assistant with a pre-filled script prompt");
+            askAi.Click += (s, e) => AskAiScriptWindow.ShowFor(this, _slot);
+            topRow.Children.Add(askAi);
 
             root.Children.Add(topRow);
 

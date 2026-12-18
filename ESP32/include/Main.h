@@ -258,6 +258,7 @@ static const uint32_t s_secondsPerMinute_u32 = 60;
 #define CONTROLLER_SPECIFIC_VIDPID
 #define BAUDRATE3M
 #define PEDAL_SOFTWARE_ASSIGNMENT
+#define USE_CDC_INSTEAD_OF_UART // serial over native USB (TinyUSB CDC), like V7/V8
 #endif
 
 // For Gilphilbert PCBA design
@@ -444,6 +445,7 @@ static const uint32_t s_secondsPerMinute_u32 = 60;
 #endif
 #define BAUDRATE3M
 #define PEDAL_SOFTWARE_ASSIGNMENT
+#define USE_CDC_INSTEAD_OF_UART // serial over native USB (TinyUSB CDC), like V7/V8
 #endif
 
 // V6 version of dev PCB for ESP32 S3
@@ -483,6 +485,7 @@ static const uint32_t s_secondsPerMinute_u32 = 60;
 
 #define ALM_PORT_GPIO 11
 
+#define USE_CDC_INSTEAD_OF_UART // serial over native USB (TinyUSB CDC), like V7/V8
 #endif
 
 // V7 version of dev PCB for ESP32-S3-Zero

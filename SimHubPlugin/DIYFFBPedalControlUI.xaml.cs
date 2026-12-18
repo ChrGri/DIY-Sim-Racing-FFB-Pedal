@@ -82,7 +82,8 @@ namespace DiyFfbPedal
         public uint indexOfSelectedPedal_u = 1;
         public uint profile_select = 0;
         public DIY_FFB_Pedal Plugin { get; }
-        public DAP_config_st[] dap_config_st = new DAP_config_st[3];
+        private DAP_config_st[] _fallbackDapConfigSt = new DAP_config_st[3];
+        public DAP_config_st[] dap_config_st => Plugin != null ? Plugin.dap_config_st : _fallbackDapConfigSt;
         public DAP_config_st dap_config_st_rudder;
 
 
@@ -115,17 +116,51 @@ namespace DiyFfbPedal
         public bool Version_warning_first_show_b_bridge = false;
         public byte[] Pedal_version = new byte[3];
         public SerialMonitor_Window _serial_monitor_window;
-        public ServoRegisterWindow _servoRegisterWindow;
+        public ServoRegisterPanel _servoRegisterPanel; // set by ConfigEditorWindow (Servo step)
         public bool Pedal_Log_warning_1st_show_b = true;
         private string[] Rudder_Pedal_idx_Name= new string[3] {"Clutch", "Brake","Throttle"};
         public byte Pedal_connect_status = 0;
-        DateTime ConfigLiveSending_last = DateTime.Now;
-        DateTime PedalTabChange_last = DateTime.Now;
         //public byte[,] PedalFirmwareVersion = new byte[3, 3] { { 0, 0, 0}, { 0, 0, 0 }, { 0, 0, 0 } };
-        public bool PedalTabChange = false;
         private bool firstAssignPlugin = true;
         private bool manualDisconnect_b = false;
 
+
+        /// <summary>Connected pedals (index 0 clutch, 1 brake, 2 throttle) from Pedal_connect_status.</summary>
+        internal bool[] ConnectedPedals
+        {
+            get
+            {
+                switch ((PedalAvailability)Pedal_connect_status)
+                {
+                    case PedalAvailability.SinglePedalClutch: return new[] { true, false, false };
+                    case PedalAvailability.SinglePedalBrake: return new[] { false, true, false };
+                    case PedalAvailability.SinglePedalThrottle: return new[] { false, false, true };
+                    case PedalAvailability.TwoPedalConnectClutchBrake: return new[] { true, true, false };
+                    case PedalAvailability.TwoPedalConnectClutchThrottle: return new[] { true, false, true };
+                    case PedalAvailability.TwoPedalConnectBrakeThrottle: return new[] { false, true, true };
+                    case PedalAvailability.ThreePedalConnect: return new[] { true, true, true };
+                    default: return new[] { false, false, false };
+                }
+            }
+        }
+
+        /// <summary>Rudder needs the pedal pair chosen in the rudder window (Auto: clutch+throttle, else brake+throttle, else clutch+brake).</summary>
+        internal bool IsRudderPedalPairAvailable =>
+            DIY_FFB_Pedal.ResolveRudderPedalPair(Plugin?.Settings?.rudderPedalPair ?? 0, ConnectedPedals, out _, out _);
+
+        /// <summary>True if any two pedals usable for rudder are connected (the pair itself is chosen in the rudder window).</summary>
+        internal bool IsAnyRudderPedalPairAvailable =>
+            DIY_FFB_Pedal.ResolveRudderPedalPair(0, ConnectedPedals, out _, out _);
+
+        /// <summary>Copies the resolved rudder pair into Plugin.Rudder_Pedal_idx (left, right).</summary>
+        internal void ApplyRudderPedalPair()
+        {
+            if (Plugin == null) return;
+            byte left, right;
+            DIY_FFB_Pedal.ResolveRudderPedalPair(Plugin.Settings?.rudderPedalPair ?? 0, ConnectedPedals, out left, out right);
+            Plugin.Rudder_Pedal_idx[0] = left;
+            Plugin.Rudder_Pedal_idx[1] = right;
+        }
 
         public enum PedalAvailability        
         {
@@ -141,6 +176,93 @@ namespace DiyFfbPedal
         
 
 
+        private ConfigEditorWindow _configEditorWindow;
+        private BridgeEditorWindow _bridgeEditorWindow;
+        private BridgeLogMonitorWindow _bridgeLogMonitorWindow;
+        private ProfileEditorWindow _profileEditorWindow;
+        private RudderEditorWindow _rudderEditorWindow;
+        internal SystemSetting_ProfilesNew SystemProfile_TabNew => _profileEditorWindow.SystemProfile_TabNew;
+        internal SystemSetting_Shortcut SystemShortcut_Tab => _profileEditorWindow.SystemShortcut_Tab;
+        internal InfoSection_Rudder RudderInfo => _rudderEditorWindow.RudderInfo;
+        internal System.Windows.Controls.Button btn_SidebarRudderDocs => _rudderEditorWindow.btn_SidebarRudderDocs;
+        internal System.Windows.Controls.ComboBox combo_rudderMode => _rudderEditorWindow.combo_rudderMode;
+        internal System.Windows.Controls.ComboBox combo_rudderPedalPair => _rudderEditorWindow?.combo_rudderPedalPair;
+        internal System.Windows.Controls.Button btn_rudder_initialize => _rudderEditorWindow.btn_rudder_initialize;
+        internal System.Windows.Controls.Button btn_rudder_brake => _rudderEditorWindow.btn_rudder_brake;
+        internal System.Windows.Controls.TextBox text_rudder_log => _rudderEditorWindow.text_rudder_log;
+        internal CurveTab_Rudder CurveRudderForce_Tab => _rudderEditorWindow.CurveRudderForce_Tab;
+        internal TabItem rudderJoystickTab => _rudderEditorWindow.rudderJoystickTab;
+        internal CurveTab_RudderJoystickMapping RudderJoystick_Tab => _rudderEditorWindow.RudderJoystick_Tab;
+        internal GeneralSetting_RudderDynamics RudderDynamics_Tab => _rudderEditorWindow.RudderDynamics_Tab;
+        internal EffectsTab_RPMRudder EffectsRPMRudder_Tab => _rudderEditorWindow.EffectsRPMRudder_Tab;
+        internal EffectsTab_RudderACC EffectRudderACC_Tab => _rudderEditorWindow.EffectRudderACC_Tab;
+        internal SystemSetting_Wireless SystemWireless_Tab => _bridgeEditorWindow?.SystemWireless_Tab;
+        // SYSTEM sidebar + wireless live in the Bridge Editor window; Bridge Log Monitor has its own window
+        internal InfoSection_System SystemInfo => _bridgeEditorWindow.SystemInfo;
+        internal SettingSection_System SystemSetting_Section => _bridgeEditorWindow.SystemSetting_Section;
+        internal System.Windows.Controls.ComboBox SerialPortSelection_ESPNow => _bridgeEditorWindow.SerialPortSelection_ESPNow;
+        internal System.Windows.Controls.Button btn_connect_espnow_port => _bridgeEditorWindow.btn_connect_espnow_port;
+        internal System.Windows.Controls.Button btn_serial_clear_bridge => _bridgeLogMonitorWindow.btn_serial_clear_bridge;
+        internal System.Windows.Controls.Label text_serial_bridge => _bridgeLogMonitorWindow.text_serial_bridge;
+        internal SimHub.Plugins.Styles.SHToggleButton Checkbox_auto_remove_serial_line_bridge => _bridgeLogMonitorWindow.Checkbox_auto_remove_serial_line_bridge;
+        internal System.Windows.Controls.TextBox TextBox_serialMonitor_bridge => _bridgeLogMonitorWindow.TextBox_serialMonitor_bridge;
+        internal System.Windows.Controls.TextBlock tb_rudder_sync_delay => _bridgeEditorWindow.tb_rudder_sync_delay;
+        internal System.Windows.Controls.TextBlock tb_rudder_sync_rate => _bridgeEditorWindow.tb_rudder_sync_rate;
+        internal System.Windows.Controls.TextBlock tb_rudder_sync_jitter => _bridgeEditorWindow.tb_rudder_sync_jitter;
+        internal System.Windows.Controls.Canvas canvas_rudder_latency_graph => _bridgeEditorWindow.canvas_rudder_latency_graph;
+        internal System.Windows.Shapes.Polygon poly_rudder_latency_fill => _bridgeEditorWindow.poly_rudder_latency_fill;
+        internal System.Windows.Shapes.Polyline poly_rudder_latency_trace => _bridgeEditorWindow.poly_rudder_latency_trace;
+        internal System.Windows.Controls.Canvas canvas_rudder_rssi_graph => _bridgeEditorWindow.canvas_rudder_rssi_graph;
+        internal System.Windows.Controls.TextBlock tb_rssi_clutch_val => _bridgeEditorWindow.tb_rssi_clutch_val;
+        internal System.Windows.Controls.TextBlock tb_rssi_brake_val => _bridgeEditorWindow.tb_rssi_brake_val;
+        internal System.Windows.Controls.TextBlock tb_rssi_throttle_val => _bridgeEditorWindow.tb_rssi_throttle_val;
+        internal System.Windows.Shapes.Polyline poly_rssi_clutch => _bridgeEditorWindow.poly_rssi_clutch;
+        internal System.Windows.Shapes.Polyline poly_rssi_brake => _bridgeEditorWindow.poly_rssi_brake;
+        internal System.Windows.Shapes.Polyline poly_rssi_throttle => _bridgeEditorWindow.poly_rssi_throttle;
+        internal System.Windows.Controls.Canvas canvas_rudder_xaxis => _bridgeEditorWindow.canvas_rudder_xaxis;
+        internal System.Windows.Controls.Button btn_scan_wifi_channels => _bridgeEditorWindow.btn_scan_wifi_channels;
+        internal System.Windows.Controls.TextBlock tb_wifi_ch_active => _bridgeEditorWindow.tb_wifi_ch_active;
+        internal System.Windows.Controls.TextBlock tb_wifi_ch_rec => _bridgeEditorWindow.tb_wifi_ch_rec;
+        internal System.Windows.Controls.ItemsControl ic_wifi_channel_bars => _bridgeEditorWindow.ic_wifi_channel_bars;
+        internal System.Windows.Controls.TextBlock tb_wifi_scan_status => _bridgeEditorWindow.tb_wifi_scan_status;
+
+        internal Listbox_PedalConfig Listbox_PedalConfig => _configEditorWindow.Listbox_PedalConfig;
+        internal System.Windows.Controls.TextBox TextBox2 => _configEditorWindow.TextBox2;
+        internal CurveTab_PedalForceTravel_Modified PedalForceTravel_Tab => _configEditorWindow.PedalForceTravel_Tab;
+        internal CurveTab_JoystickMapping PedalJoystick_Tab => _configEditorWindow.PedalJoystick_Tab;
+        internal GeneralSetting_Dynamics Dynamics_Tab => _configEditorWindow.Dynamics_Tab;
+        internal GeneralSetting_KF KF_Tab => _configEditorWindow.KF_Tab;
+        internal GeneralSetting_GameOutput GameOutput_Tab => _configEditorWindow.GameOutput_Tab;
+        internal KinematicsTab_Pedal PedalKinematics_Tab => _configEditorWindow.PedalKinematics_Tab;
+        internal EffectsTab_ABS EffectsABS_Tab => _configEditorWindow.EffectsABS_Tab;
+        internal EffectsTab_BitePoint EffectsBitePoint_Tab => _configEditorWindow.EffectsBitePoint_Tab;
+        internal GeneralSetting_GlobalEffects GlobalEffects_Tab => _configEditorWindow.GlobalEffects_Tab;
+        internal PipelineScriptPanel ScriptEffects_Panel => _configEditorWindow.ScriptEffects_Panel;
+        internal GeneralSetting_PedalSetting Misc_Tab => _configEditorWindow.Misc_Tab;
+        internal GeneralSetting_Servo Servo_Tab => _configEditorWindow.Servo_Tab;
+        internal TabItem pedalKinematicTab => _configEditorWindow.pedalKinematicTab;
+        internal StackPanel HardwareInputsPanel => _configEditorWindow.HardwareInputsPanel;
+        internal SimHub.Plugins.Styles.SHToggleButton Toggle_KeepHardware => _configEditorWindow.Toggle_KeepHardware;
+        internal SimHub.Plugins.Styles.SHToggleButton Toggle_HardwareLock => _configEditorWindow.Toggle_HardwareLock;
+        internal System.Windows.Controls.TextBlock EditorPedalName => _configEditorWindow.EditorPedalName;
+        internal System.Windows.Controls.TextBlock EditorConfigBadge => _configEditorWindow.EditorConfigBadge;
+        internal System.Windows.Controls.TextBlock EditorConnectionText => _configEditorWindow.EditorConnectionText;
+        internal System.Windows.Controls.TabControl StepTabs => _configEditorWindow.StepTabs;
+        internal TextBlock GuideStepCaption => _configEditorWindow.GuideStepCaption;
+        internal TextBlock GuideTitle => _configEditorWindow.GuideTitle;
+        internal TextBlock GuideText => _configEditorWindow.GuideText;
+        internal System.Windows.Controls.Button GuideBackButton => _configEditorWindow.GuideBackButton;
+        internal System.Windows.Controls.Button GuideNextButton => _configEditorWindow.GuideNextButton;
+        internal System.Windows.Controls.Button BtnOverwriteConfig => _configEditorWindow.BtnOverwriteConfig;
+        internal System.Windows.Controls.Button BtnSetStartup => _configEditorWindow.BtnSetStartup;
+        internal TextBlock StepStatus_0 => _configEditorWindow.StepStatus_0;
+        internal TextBlock StepStatus_1 => _configEditorWindow.StepStatus_1;
+        internal TextBlock StepStatus_2 => _configEditorWindow.StepStatus_2;
+        internal TextBlock StepStatus_3 => _configEditorWindow.StepStatus_3;
+        internal TextBlock StepStatus_4 => _configEditorWindow.StepStatus_4;
+        internal TextBlock StepStatus_5 => _configEditorWindow.StepStatus_5;
+        internal TextBlock StepStatus_6 => _configEditorWindow.StepStatus_6;
+
         unsafe public DIYFFBPedalControlUI()
         {
             
@@ -152,20 +274,23 @@ namespace DiyFfbPedal
                 _basic_wifi_info.WIFI_SSID[i] = 0;
             }
             InitializeComponent();
+            _configEditorWindow = new ConfigEditorWindow(this);
+            _bridgeEditorWindow = new BridgeEditorWindow(this);
+            _bridgeLogMonitorWindow = new BridgeLogMonitorWindow(this);
+            _profileEditorWindow = new ProfileEditorWindow(this);
+            _rudderEditorWindow = new RudderEditorWindow(this);
             SystemSetting_Section.FanatecVibrationToggle.Checked += FanatecVibrationToggle_Changed;
             SystemSetting_Section.FanatecVibrationToggle.Unchecked += FanatecVibrationToggle_Changed;
             this.Loaded += RootLayout_Loaded;
             this.SizeChanged += RootLayout_SizeChanged;
             InitRudderTelemetryTimer();
+            InitBridgeLogFlushTimer();
 
             //setting drawing color with Simhub theme workaround
-            //SolidColorBrush buttonBackground_ = btn_update.Background as SolidColorBrush;
-            SolidColorBrush buttonBackground_ = btn_pedal_connect.Background as SolidColorBrush;
-            
-
-            Color color = Color.FromArgb(150, buttonBackground_.Color.R, buttonBackground_.Color.G, buttonBackground_.Color.B);
-            Color color_2 = Color.FromArgb(200, buttonBackground_.Color.R, buttonBackground_.Color.G, buttonBackground_.Color.B);
-            Color color_3 = Color.FromArgb(255, buttonBackground_.Color.R, buttonBackground_.Color.G, buttonBackground_.Color.B);
+            Color baseColor = Color.FromRgb(42, 42, 42);
+            Color color = Color.FromArgb(150, baseColor.R, baseColor.G, baseColor.B);
+            Color color_2 = Color.FromArgb(200, baseColor.R, baseColor.G, baseColor.B);
+            Color color_3 = Color.FromArgb(255, baseColor.R, baseColor.G, baseColor.B);
             Color RED_color = Color.FromArgb(60, 139, 0, 0);
             redcolor = new SolidColorBrush(RED_color);
             SolidColorBrush Line_fill = new SolidColorBrush(color_2);
@@ -175,62 +300,99 @@ namespace DiyFfbPedal
             
             lightcolor = new SolidColorBrush(color_3);
             
-            color_RSSI_1 = new SolidColorBrush(Color.FromArgb(150, buttonBackground_.Color.R, buttonBackground_.Color.G, buttonBackground_.Color.B));
-            color_RSSI_2 = new SolidColorBrush(Color.FromArgb(180, buttonBackground_.Color.R, buttonBackground_.Color.G, buttonBackground_.Color.B));
-            color_RSSI_3 = new SolidColorBrush(Color.FromArgb(210, buttonBackground_.Color.R, buttonBackground_.Color.G, buttonBackground_.Color.B));
-            color_RSSI_4 = new SolidColorBrush(Color.FromArgb(255, buttonBackground_.Color.R, buttonBackground_.Color.G, buttonBackground_.Color.B));
+            color_RSSI_1 = new SolidColorBrush(Color.FromArgb(150, baseColor.R, baseColor.G, baseColor.B));
+            color_RSSI_2 = new SolidColorBrush(Color.FromArgb(180, baseColor.R, baseColor.G, baseColor.B));
+            color_RSSI_3 = new SolidColorBrush(Color.FromArgb(210, baseColor.R, baseColor.G, baseColor.B));
+            color_RSSI_4 = new SolidColorBrush(Color.FromArgb(255, baseColor.R, baseColor.G, baseColor.B));
             Red_Warning = new SolidColorBrush(Color.FromArgb(255, 244, 67, 67));
             White_Default = new SolidColorBrush(Color.FromArgb(255, 255, 255, 255));
             this.DataContext = this;
             CheckForUpdateAsync();
         }
 
-        private const double RootScale_DesignWidth_d = 972.0;
-        private const double RootScale_DesignHeight_d = 910.0;
-        private const double RootScale_MaxScale_d = 1.75;
-        private const double RootScale_Deadband_d = 0.005;
-
         private void RootLayout_Loaded(object sender, RoutedEventArgs e)
         {
-            UpdateRootScale();
-            if (LivePlotSection != null && Plugin != null)
-            {
-                LivePlotSection.SetReferences(Plugin, this);
-                if (Tab_LivePlot != null && Tab_LivePlot.IsSelected)
-                {
-                    bool isPoppedOut = _livePlotWindow != null && _livePlotWindow.IsLoaded;
-                    if (!isPoppedOut)
-                    {
-                        LivePlotSection.OnTabSelected(true);
-                    }
-                }
-            }
+            UpdateLayoutWidth();
         }
 
         private void RootLayout_SizeChanged(object sender, SizeChangedEventArgs e)
         {
-            UpdateRootScale();
+            UpdateLayoutWidth();
         }
 
-        private void UpdateRootScale()
+        private System.Windows.Window _layoutHostWindow;
+
+        private void LayoutHostWindow_SizeChanged(object sender, SizeChangedEventArgs e)
         {
-            if (ScaleTransform_RootScale == null) return;
+            UpdateLayoutWidth();
+        }
 
-            double availableWidth_d = this.ActualWidth;
-            double availableHeight_d = this.ActualHeight;
-            if (double.IsNaN(availableWidth_d) || availableWidth_d <= 0) return;
-            if (double.IsNaN(availableHeight_d) || availableHeight_d <= 0) return;
+        // No scaling, like SimHub's own pages: controls keep their size and the main column grows with
+        // the width SimHub gives the plugin (capped at 1400 px by SimHub). See UIStyles/LayoutMetrics.cs.
 
-            double scale_d = availableWidth_d / RootScale_DesignWidth_d;
-            double scaleFromHeight_d = availableHeight_d / RootScale_DesignHeight_d;
-            if (scaleFromHeight_d < scale_d) scale_d = scaleFromHeight_d;
+        private void UpdateLayoutWidth()
+        {
+            double available_d = this.ActualWidth;
 
-            if (scale_d > RootScale_MaxScale_d) scale_d = RootScale_MaxScale_d;
+            // SimHub can give the plugin more width than is visible (the page then scrolls sideways),
+            // so also limit to the part of the window right of the plugin's left edge.
+            System.Windows.Window window = System.Windows.Window.GetWindow(this);
+            if (window != _layoutHostWindow)
+            {
+                if (_layoutHostWindow != null) _layoutHostWindow.SizeChanged -= LayoutHostWindow_SizeChanged;
+                _layoutHostWindow = window;
+                if (_layoutHostWindow != null) _layoutHostWindow.SizeChanged += LayoutHostWindow_SizeChanged;
+            }
+            if (window != null && window.IsAncestorOf(this))
+            {
+                double left_d = Math.Max(0.0, this.TransformToAncestor(window).Transform(new Point(0, 0)).X);
+                const double windowEdge_d = 8.0; // window border / resize frame
+                double visible_d = window.ActualWidth - left_d - windowEdge_d;
+                if (visible_d > 0 && visible_d < available_d) available_d = visible_d;
+            }
 
-            if (scale_d >= 1.0 && Math.Abs(scale_d - ScaleTransform_RootScale.ScaleX) < RootScale_Deadband_d) return;
-            if (scale_d <= 1.0) return;
-            ScaleTransform_RootScale.ScaleX = scale_d;
-            ScaleTransform_RootScale.ScaleY = scale_d;
+            // Always reserve the vertical scroll bar, otherwise showing/hiding it would resize the layout in a loop.
+            UIStyles.LayoutMetrics.Current.SetAvailableWidth(available_d - SystemParameters.VerticalScrollBarWidth);
+        }
+
+        // The rudder telemetry canvases stretch with the tile. Their static grid lines and tick labels are
+        // laid out for 624 px in XAML; scale their X positions to the actual width (the traces already use ActualWidth).
+        private const double RudderTelemetryDesignWidth_d = 624.0;
+        private readonly Dictionary<System.Windows.UIElement, double[]> _rudderTelemetryDesignX = new Dictionary<System.Windows.UIElement, double[]>();
+
+        internal void RudderTelemetryCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            System.Windows.Controls.Canvas canvas = sender as System.Windows.Controls.Canvas;
+            if (canvas == null || !e.WidthChanged || canvas.ActualWidth <= 0) return;
+            double factor_d = canvas.ActualWidth / RudderTelemetryDesignWidth_d;
+
+            foreach (System.Windows.UIElement child in canvas.Children)
+            {
+                if (child is System.Windows.Shapes.Line line)
+                {
+                    if (!_rudderTelemetryDesignX.TryGetValue(line, out double[] x))
+                    {
+                        x = new[] { line.X1, line.X2 };
+                        _rudderTelemetryDesignX[line] = x;
+                    }
+                    // keep the last tick inside the canvas
+                    line.X1 = Math.Min(x[0] * factor_d, canvas.ActualWidth - 1);
+                    line.X2 = Math.Min(x[1] * factor_d, canvas.ActualWidth - 1);
+                    if (x[1] >= RudderTelemetryDesignWidth_d) line.X2 = canvas.ActualWidth; // full-width grid lines
+                }
+                else if (child is System.Windows.Controls.TextBlock text)
+                {
+                    double left_d = Canvas.GetLeft(text);
+                    if (double.IsNaN(left_d)) continue;
+                    if (!_rudderTelemetryDesignX.TryGetValue(text, out double[] x))
+                    {
+                        x = new[] { left_d };
+                        _rudderTelemetryDesignX[text] = x;
+                    }
+                    if (x[0] < 20) continue; // axis value labels at the left edge stay there
+                    Canvas.SetLeft(text, x[0] * factor_d);
+                }
+            }
         }
 
 
@@ -249,10 +411,8 @@ namespace DiyFfbPedal
                 _livePlotWindow.Closed += (s, e) =>
                 {
                     _livePlotWindow = null;
-                    LivePlotSection?.SetPoppedOut(false);
                 };
                 _livePlotWindow.Show();
-                LivePlotSection?.SetPoppedOut(true);
             }
             else
             {
@@ -261,7 +421,6 @@ namespace DiyFfbPedal
                     _livePlotWindow.WindowState = WindowState.Normal;
                 }
                 _livePlotWindow.Activate();
-                LivePlotSection?.SetPoppedOut(true);
             }
         }
 
@@ -285,18 +444,16 @@ namespace DiyFfbPedal
             
             indexOfSelectedPedal_u = plugin.Settings.table_selected;
             SelectPedalTab(indexOfSelectedPedal_u);
-            if (LivePlotSection != null)
-            {
-                LivePlotSection.SetReferences(plugin, this);
-            }
             if (HomeDashboardSection != null)
             {
                 HomeDashboardSection.Initialize(plugin, this);
             }
             for (uint pedalIdx = 0; pedalIdx < 3; pedalIdx++)
             {
-                DAP_config_set_default(pedalIdx);
-
+                if (plugin == null || plugin.dap_config_initialized == null || !plugin.dap_config_initialized[pedalIdx])
+                {
+                    DAP_config_set_default(pedalIdx);
+                }
             }
 
             if (plugin?.Settings != null && plugin.Settings.ActiveWifiChannel >= 1 && plugin.Settings.ActiveWifiChannel <= 14)
@@ -315,14 +472,6 @@ namespace DiyFfbPedal
             // damit die UI-Events auch wirklich an die C#-Methoden weitergeleitet werden!
             if (Servo_Tab != null)
             {
-                Servo_Tab.ServoModbusBatchReadRequested -= Servo_Tab_ServoModbusBatchReadRequested;
-                Servo_Tab.ServoModbusBatchReadRequested += Servo_Tab_ServoModbusBatchReadRequested;
-                Servo_Tab.ServoBatchWriteRequested -= Servo_Tab_ServoBatchWriteRequested;
-                Servo_Tab.ServoBatchWriteRequested += Servo_Tab_ServoBatchWriteRequested;
-                Servo_Tab.FlashToServoRequested -= Servo_Tab_FlashToServoRequested;
-                Servo_Tab.FlashToServoRequested += Servo_Tab_FlashToServoRequested;
-                Servo_Tab.ResetToFactoryRequested -= Servo_Tab_ResetToFactoryRequested;
-                Servo_Tab.ResetToFactoryRequested += Servo_Tab_ResetToFactoryRequested;
                 Servo_Tab.OpenServoRegisterWindowRequested -= Servo_Tab_OpenServoRegisterWindowRequested;
                 Servo_Tab.OpenServoRegisterWindowRequested += Servo_Tab_OpenServoRegisterWindowRequested;
             }
@@ -339,12 +488,10 @@ namespace DiyFfbPedal
             connect_timer.Interval = 1000; // in miliseconds try connect every 1s
             connect_timer.Start();
             System.Threading.Thread.Sleep(50);
+            EnsureCurveRedrawTimer();
             Plugin.BridgeHidService.OnDataReceived += HidRecieveCallback;
             updateTheGuiFromConfig();
-            if (plugin?.Settings != null)
-            {
-                SelectMainTab(plugin.Settings.main_tab_selected);
-            }
+            InitPedalStepFlow();
         }
 
         public bool IsHomePedalConnected(int pedal)
@@ -354,15 +501,34 @@ namespace DiyFfbPedal
                  Plugin._calculations.pedalSerialStatus[pedal] == ConnectStateEnum.PEDAL_IS_READY);
         }
 
-        public double GetHomePedalPercent(int pedal)
+        public double GetHomeGameOutputPercent(int pedal)
         {
-            if (Plugin == null || pedal < 0 || pedal >= Plugin.rawPedalPos.Length) return 0;
-            return Plugin.rawPedalPos[pedal] * 100.0 / UInt16.MaxValue;
+            if (Plugin == null || pedal < 0 || pedal >= Plugin.rawGameOutput.Length) return 0;
+            return Plugin.rawGameOutput[pedal] * 100.0 / UInt16.MaxValue;
         }
 
         public void ShowHomeTarget(bool system)
         {
-            Function_Tab_seleciton.SelectedItem = system ? Tab_System : Tab_Pedals;
+            if (system)
+            {
+                OpenProfileEditor();
+            }
+        }
+
+        public void OpenRudderEditor()
+        {
+            if (_rudderEditorWindow == null) return;
+            System.Windows.Window owner = System.Windows.Window.GetWindow(this);
+            if (owner != null && _rudderEditorWindow.Owner == null)
+            {
+                _rudderEditorWindow.Owner = owner;
+            }
+            if (_rudderEditorWindow.WindowState == WindowState.Minimized)
+            {
+                _rudderEditorWindow.WindowState = WindowState.Normal;
+            }
+            _rudderEditorWindow.Show();
+            _rudderEditorWindow.Activate();
         }
 
 
@@ -395,30 +561,188 @@ namespace DiyFfbPedal
 
 
 
-        private void SerialPortSelection_DropDownOpened(object sender, EventArgs e)
+        public void OpenConfigEditorForPedal(uint pedalIndex)
         {
-            // 1. Store the currently selected value, if any.
-            var currentSelectedValue = SerialPortSelection.SelectedValue;
-
-            // 2. Your logic to get the updated list of items.
-            //    For example, querying for available serial ports.
-            var updatedPortList = GetAvailableSerialPorts(); // This is your custom method.
-            //Plugin.comportList.Clear();
-            //Plugin.comportList = updatedPortList;
-            //UpdateSerialPortList_click();
-
-            // 3. Assign the new list to the ComboBox's ItemsSource.
-            SerialPortSelection.ItemsSource = updatedPortList;
-
-            // 4. (Optional but recommended) Restore the previous selection 
-            //    if it still exists in the new list.
-            if (currentSelectedValue != null)
+            SelectPedalTab(pedalIndex);
+            if (_configEditorWindow != null)
             {
-                SerialPortSelection.SelectedValue = currentSelectedValue;
+                System.Windows.Window owner = System.Windows.Window.GetWindow(this);
+                if (owner != null && _configEditorWindow.Owner == null)
+                {
+                    _configEditorWindow.Owner = owner;
+                }
+                if (_configEditorWindow.WindowState == WindowState.Minimized)
+                {
+                    _configEditorWindow.WindowState = WindowState.Normal;
+                }
+                _configEditorWindow.Show();
+                _configEditorWindow.Activate();
             }
         }
 
-        private void ESPNow_SerialPortSelection_DropDownOpened(object sender, EventArgs e)
+        private void LicenseLink_Click(object sender, RoutedEventArgs e)
+        {
+            var win = new LicenseWindow { Owner = System.Windows.Window.GetWindow(this) };
+            win.ShowDialog();
+        }
+
+        public void OpenBridgeEditor()
+        {
+            if (_bridgeEditorWindow == null) return;
+            if (SystemWireless_Tab != null)
+            {
+                SystemWireless_Tab.Plugin = Plugin;
+                SystemWireless_Tab.ParentUI = this;
+                SystemWireless_Tab.UpdateLiveTable();
+            }
+            System.Windows.Window owner = System.Windows.Window.GetWindow(this);
+            if (owner != null && _bridgeEditorWindow.Owner == null)
+            {
+                _bridgeEditorWindow.Owner = owner;
+            }
+            if (_bridgeEditorWindow.WindowState == WindowState.Minimized)
+            {
+                _bridgeEditorWindow.WindowState = WindowState.Normal;
+            }
+            _bridgeEditorWindow.Show();
+            _bridgeEditorWindow.Activate();
+        }
+
+        public void OpenProfileEditor()
+        {
+            if (_profileEditorWindow == null) return;
+            if (Plugin != null)
+            {
+                if (SystemProfile_TabNew != null) SystemProfile_TabNew.Plugin = Plugin;
+                if (SystemShortcut_Tab != null) SystemShortcut_Tab.Plugin = Plugin;
+            }
+            System.Windows.Window owner = System.Windows.Window.GetWindow(this);
+            if (owner != null && _profileEditorWindow.Owner == null)
+            {
+                _profileEditorWindow.Owner = owner;
+            }
+            if (_profileEditorWindow.WindowState == WindowState.Minimized)
+            {
+                _profileEditorWindow.WindowState = WindowState.Normal;
+            }
+            _profileEditorWindow.Show();
+            _profileEditorWindow.Activate();
+        }
+
+        internal void RefreshHomeProfiles()
+        {
+            HomeDashboardSection?.RefreshProfileList();
+        }
+
+        // Bridge card (HOME): same behaviour as the bridge COM selection / Connect button in the SYSTEM sidebar
+        public void SelectBridgePort(string port)
+        {
+            if (Plugin == null || string.IsNullOrEmpty(port) || port == "NA") return;
+            if (!Plugin.ESPsync_serialPort.IsOpen)
+            {
+                Plugin.Settings.ESPNow_port = port;
+                Plugin.ESPsync_serialPort.PortName = port;
+            }
+        }
+
+        public void ToggleBridgeConnection()
+        {
+            if (Plugin == null) return;
+            btn_connect_espnow_port_Click(null, null);
+        }
+
+        public void OpenBridgeLogMonitor()
+        {
+            if (_bridgeLogMonitorWindow == null) return;
+            System.Windows.Window owner = System.Windows.Window.GetWindow(this);
+            if (owner != null && _bridgeLogMonitorWindow.Owner == null)
+            {
+                _bridgeLogMonitorWindow.Owner = owner;
+            }
+            if (_bridgeLogMonitorWindow.WindowState == WindowState.Minimized)
+            {
+                _bridgeLogMonitorWindow.WindowState = WindowState.Normal;
+            }
+            _bridgeLogMonitorWindow.Show();
+            _bridgeLogMonitorWindow.Activate();
+        }
+
+        internal bool TryGetNewPluginVersion(out string latestVersion)
+        {
+            latestVersion = null;
+            if (Plugin?._calculations == null || !Plugin._calculations.versionCheck_b) return false;
+            string raw = Plugin._calculations.pluginVersionReading != null && Plugin._calculations.pluginVersionReading.Length > 0
+                ? Plugin._calculations.pluginVersionReading[0]
+                : null;
+            if (Version.TryParse(raw, out Version latest) &&
+                Version.TryParse(Constants.pluginVersion, out Version current) &&
+                latest > current)
+            {
+                latestVersion = raw;
+                return true;
+            }
+            return false;
+        }
+
+        public void OpenPluginUpdater()
+        {
+            if (Plugin == null) return;
+            var updaterWindow = new PluginUpdaterWindow(Plugin)
+            {
+                Owner = System.Windows.Window.GetWindow(this)
+            };
+            updaterWindow.ShowDialog();
+        }
+
+        public void ExecuteBridgeTool(string tool)
+        {
+            if (Plugin == null) return;
+            switch (tool)
+            {
+                case "restart":
+                    btn_Bridge_restart_Click(null, null);
+                    break;
+                case "debug":
+                    btn_Bridge_print_debug_Click(null, null);
+                    break;
+                case "logs":
+                    OpenBridgeLogMonitor();
+                    break;
+                case "usb":
+                    btn_Bridge_Flash_Click(null, null);
+                    break;
+            }
+        }
+
+        public void ExecutePedalTool(uint pedalIndex, string tool)
+        {
+            if (pedalIndex > 2 || Plugin == null) return;
+            indexOfSelectedPedal_u = pedalIndex;
+            Plugin.Settings.table_selected = pedalIndex;
+            switch (tool)
+            {
+                case "restart":
+                    RestartPedal_click(null, null);
+                    break;
+                case "info":
+                    btn_Printlog_Click(null, null);
+                    break;
+                case "logs":
+                    btn_SerialMonitorWindow_Click(null, null);
+                    break;
+                case "bootloader":
+                    btn_PedalBootMode_Click(null, null);
+                    break;
+                case "ota":
+                    btn_OTA_enable_Click(null, null);
+                    break;
+                case "usb":
+                    btn_USB_Flash_Click(null, null);
+                    break;
+            }
+        }
+
+        internal void ESPNow_SerialPortSelection_DropDownOpened(object sender, EventArgs e)
         {
             // 1. Store the currently selected value, if any.
             var currentSelectedValue = SerialPortSelection_ESPNow.SelectedValue;
@@ -470,45 +794,6 @@ namespace DiyFfbPedal
         // NOTE: You will also need your ComPortHelper class and any other
         // dependencies like the `Plugin.comportList` if you still need it for other purposes.
 
-        public void SerialPortSelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            string tmp = (string)SerialPortSelection.SelectedValue;
-            // Selection is cleared when the item list is refreshed or the stored port
-            // is not in it - don't overwrite the stored port with null/placeholder.
-            if (string.IsNullOrEmpty(tmp) || tmp == "NA") return;
-            //string tmp_2= Plugin.comportList[SerialPortSelection.SelectedIndex].ComPortName;
-            //System.Windows.MessageBox.Show("connect to " + tmp_2);
-            //Plugin._serialPort[indexOfSelectedPedal_u].PortName = tmp;
-
-
-            //try 
-            //{
-            //    TextBox_debugOutput.Text = "Debug: " + Plugin.Settings.selectedComPortNames[indexOfSelectedPedal_u];
-            //}
-            //catch (Exception caughtEx)
-            //{
-            //    string errorMessage = caughtEx.Message;
-            //    TextBox_debugOutput.Text = errorMessage;
-            //}
-
-            try
-            {
-                //if (Plugin.Settings.connect_status[indexOfSelectedPedal_u] == 0)
-                if (Plugin._serialPort[indexOfSelectedPedal_u].IsOpen == false)
-                {
-                    Plugin.Settings.selectedComPortNames[indexOfSelectedPedal_u] = tmp;
-                    Plugin._serialPort[indexOfSelectedPedal_u].PortName = tmp;
-                }
-                //TextBox_debugOutput.Text = "COM port selected: " + Plugin.Settings.selectedComPortNames[indexOfSelectedPedal_u];
-
-            }
-            catch (Exception caughtEx)
-            {
-                string errorMessage = caughtEx.Message;
-                TextBox2.Text = errorMessage;
-            }
-        }
-
         public void ESPNow_SerialPortSelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             string tmp = (string)SerialPortSelection_ESPNow.SelectedValue;
@@ -534,7 +819,7 @@ namespace DiyFfbPedal
 
         }
 
-        private void Checkbox_auto_remove_serial_line_bridge_Checked(object sender, RoutedEventArgs e)
+        internal void Checkbox_auto_remove_serial_line_bridge_Checked(object sender, RoutedEventArgs e)
         {
             if (Plugin != null)
             {
@@ -542,7 +827,7 @@ namespace DiyFfbPedal
             }
         }
 
-        private void Checkbox_auto_remove_serial_line_bridge_Unchecked(object sender, RoutedEventArgs e)
+        internal void Checkbox_auto_remove_serial_line_bridge_Unchecked(object sender, RoutedEventArgs e)
         {
             if (Plugin != null)
             {
@@ -551,11 +836,13 @@ namespace DiyFfbPedal
         }
 
         
-        private void Tab_ConfigChanged(object sender, DAP_config_st e)
+        internal void Tab_ConfigChanged(object sender, DAP_config_st e)
         {
+            if (_isUpdatingUiFromConfig) return;
             if (Plugin != null)
             {
                 dap_config_st[indexOfSelectedPedal_u] = e;
+                SyncControlsOnSamePage(sender, e);
                 if (Plugin._calculations.IsUIRefreshNeeded)
                 {
                     updateTheGuiFromConfig();
@@ -569,7 +856,36 @@ namespace DiyFfbPedal
             
         }
 
-        private void Tab_SettingsChanged(object sender, DIYFFBPedalSettings e)
+        /// <summary>
+        /// Each control of the Config Editor holds its own copy of the whole config. Pass an edit on to the other
+        /// controls on the same page, so their next edit does not bring back the old value.
+        /// Other pages are refilled when the step changes.
+        /// </summary>
+        private void SyncControlsOnSamePage(object sender, DAP_config_st config)
+        {
+            _isUpdatingUiFromConfig = true;
+            try
+            {
+                if (ReferenceEquals(sender, Misc_Tab)) PedalKinematics_Tab.dap_config_st = config;
+                else if (ReferenceEquals(sender, PedalKinematics_Tab)) Misc_Tab.dap_config_st = config;
+                else if (ReferenceEquals(sender, Dynamics_Tab)) KF_Tab.dap_config_st = config;
+                else if (ReferenceEquals(sender, KF_Tab)) Dynamics_Tab.dap_config_st = config;
+                else if (ReferenceEquals(sender, PedalJoystick_Tab)) GameOutput_Tab.dap_config_st = config;
+                else if (ReferenceEquals(sender, GameOutput_Tab)) PedalJoystick_Tab.dap_config_st = config;
+                else if (ReferenceEquals(sender, EffectsABS_Tab) || ReferenceEquals(sender, EffectsBitePoint_Tab) || ReferenceEquals(sender, GlobalEffects_Tab))
+                {
+                    if (!ReferenceEquals(sender, EffectsABS_Tab)) EffectsABS_Tab.dap_config_st = config;
+                    if (!ReferenceEquals(sender, EffectsBitePoint_Tab)) EffectsBitePoint_Tab.dap_config_st = config;
+                    if (!ReferenceEquals(sender, GlobalEffects_Tab)) GlobalEffects_Tab.dap_config_st = config;
+                }
+            }
+            finally
+            {
+                _isUpdatingUiFromConfig = false;
+            }
+        }
+
+        internal void Tab_SettingsChanged(object sender, DIYFFBPedalSettings e)
         {
             if (Plugin != null)
             {
@@ -586,7 +902,7 @@ namespace DiyFfbPedal
             }
         }
 
-        private void Tab_CalculationChanged(object sender, CalculationVariables e)
+        internal void Tab_CalculationChanged(object sender, CalculationVariables e)
         {
             if (Plugin != null)
             {
@@ -595,7 +911,7 @@ namespace DiyFfbPedal
             }
         }
 
-        private void Rudder_ConfigChanged(object sender, DAP_config_st e)
+        internal void Rudder_ConfigChanged(object sender, DAP_config_st e)
         {
             if (Plugin != null)
             {
@@ -668,11 +984,11 @@ namespace DiyFfbPedal
 
 
 
-        private void btn_RudderDocs_Click(object sender, RoutedEventArgs e)
+        internal void btn_RudderDocs_Click(object sender, RoutedEventArgs e)
         {
             try
             {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/blob/main/docs/rudder_modes_flight_dynamics.md") { UseShellExecute = true });
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/blob/develop/docs/rudder_modes_flight_dynamics.md") { UseShellExecute = true });
             }
             catch { }
         }
@@ -699,9 +1015,66 @@ namespace DiyFfbPedal
         private volatile bool _hasPendingPacket = false;
         private System.Windows.Threading.DispatcherTimer _rudderTelemetryTimer;
 
+        /// <summary>Pedal reports this sync delay when it gets no rudder sync from its partner (firmware RUDDER_SYNC_LOST_DELAY_MS).</summary>
+        internal const byte RudderSyncLostDelay_ms = 255;
+        // per pedal: null = unknown, true = sync ok, false = sync missing
+        private readonly bool?[] _rudderSyncOk = new bool?[3];
+        private readonly DateTime[] _rudderSyncLostSince = new DateTime[3];
+
+        /// <summary>Forget the sync state, so a new rudder session reports it again.</summary>
+        internal void ResetRudderSyncState()
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                _rudderSyncOk[i] = null;
+                _rudderSyncLostSince[i] = DateTime.MinValue;
+            }
+        }
+
+        /// <summary>
+        /// Rudder sync delay from a pedal state packet (UI thread). 0 = no measurement yet,
+        /// RudderSyncLostDelay_ms = no sync packets from the partner pedal (the pedal then runs
+        /// without coupling). Logs changes of the sync state in the rudder log.
+        /// </summary>
+        public void ReportRudderSyncDelay(byte pedalIdx, byte delay_ms)
+        {
+            if (pedalIdx >= 3 || delay_ms == 0) return;
+            if (Plugin == null || !Plugin.Rudder_status) return;
+
+            bool ok = delay_ms != RudderSyncLostDelay_ms;
+            if (ok)
+            {
+                UpdateRudderLatency(delay_ms);
+                _rudderSyncLostSince[pedalIdx] = DateTime.MinValue;
+            }
+            if (_rudderSyncOk[pedalIdx] == ok) return;
+
+            // A short gap right after enabling is normal (partner still starting); report a
+            // missing sync only once it lasts, but report a recovery right away.
+            if (!ok)
+            {
+                if (_rudderSyncLostSince[pedalIdx] == DateTime.MinValue) _rudderSyncLostSince[pedalIdx] = DateTime.UtcNow;
+                if ((DateTime.UtcNow - _rudderSyncLostSince[pedalIdx]).TotalSeconds < 2.0) return;
+            }
+
+            bool hadState = _rudderSyncOk[pedalIdx].HasValue;
+            _rudderSyncOk[pedalIdx] = ok;
+            if (text_rudder_log == null) return;
+            if (!ok)
+            {
+                text_rudder_log.Visibility = System.Windows.Visibility.Visible;
+                text_rudder_log.Text += "\u26A0 No pedal sync: " + Rudder_Pedal_idx_Name[pedalIdx]
+                    + " has no two-way link to its partner pedal, the pedals are not coupled. Check that both pedals run the same firmware version and are paired, and check the radio link between the two pedals (antennas, placement).\n";
+            }
+            else if (hadState)
+            {
+                text_rudder_log.Text += "Pedal sync OK: " + Rudder_Pedal_idx_Name[pedalIdx] + "\n";
+            }
+        }
+
         public void UpdateRudderLatency(byte delay_ms)
         {
-            if (Tab_Rudder == null || !Tab_Rudder.IsSelected) return;
+            if (_bridgeEditorWindow == null || !_bridgeEditorWindow.IsVisible) return;
 
             DateTime now = DateTime.UtcNow;
             double d = (double)delay_ms;
@@ -727,6 +1100,13 @@ namespace DiyFfbPedal
             // No Dispatcher.InvokeAsync here! Graph rendering is throttled to 25Hz via _rudderTelemetryTimer
         }
 
+        public void GetWirelessTelemetrySnapshot(out double delayMs, out double rateHz, out double jitterMs)
+        {
+            delayMs = _prevDelay_ms;
+            rateHz = _smoothedRate_hz;
+            jitterMs = _smoothedJitter_ms;
+        }
+
         private void InitRudderTelemetryTimer()
         {
             if (_rudderTelemetryTimer != null) return;
@@ -734,7 +1114,7 @@ namespace DiyFfbPedal
             _rudderTelemetryTimer.Interval = TimeSpan.FromMilliseconds(40); // 25 Hz periodic refresh
             _rudderTelemetryTimer.Tick += (s, e) =>
             {
-                if (Tab_Rudder != null && Tab_Rudder.IsSelected)
+                if (_bridgeEditorWindow != null && _bridgeEditorWindow.IsVisible)
                 {
                     int c = 0, b = 0, t = 0;
                     try
@@ -760,7 +1140,7 @@ namespace DiyFfbPedal
 
         private void UpdateRudderTelemetryInternal(byte delay_ms, int clutchRssi, int brakeRssi, int throttleRssi, bool isPacket)
         {
-            if (Tab_Rudder == null || !Tab_Rudder.IsSelected) return;
+            if (_bridgeEditorWindow == null || !_bridgeEditorWindow.IsVisible) return;
             if (poly_rudder_latency_trace == null || canvas_rudder_latency_graph == null) return;
 
             DateTime now = DateTime.UtcNow;
@@ -908,25 +1288,125 @@ namespace DiyFfbPedal
         }
         #endregion
     
+        // The servo register editor is embedded in the Servo step of the Config Editor (no separate window anymore).
         public void OpenServoRegisterWindow()
         {
-            if (_servoRegisterWindow == null || !_servoRegisterWindow.IsLoaded)
+            _servoRegisterPanel?.BringIntoView();
+        }
+
+        internal void Servo_Tab_OpenServoRegisterWindowRequested(object sender, EventArgs e)
+        {
+            OpenServoRegisterWindow();
+        }
+
+        private const int MaxBridgeLogChars = 32768;
+        private readonly object _bridgeLogLock = new object();
+        private readonly StringBuilder _pendingBridgeLog = new StringBuilder();
+        private readonly StringBuilder _pendingPedalMirrorLog = new StringBuilder();
+        private System.Windows.Threading.DispatcherTimer _bridgeLogFlushTimer;
+
+        private void InitBridgeLogFlushTimer()
+        {
+            if (_bridgeLogFlushTimer != null) return;
+            _bridgeLogFlushTimer = new System.Windows.Threading.DispatcherTimer();
+            _bridgeLogFlushTimer.Interval = TimeSpan.FromMilliseconds(50);
+            _bridgeLogFlushTimer.Tick += (s, e) => FlushBridgeLog();
+        }
+
+        internal void QueueBridgeLog(string text, bool mirrorToPedalSerialMonitor = false)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            lock (_bridgeLogLock)
             {
-                _servoRegisterWindow = new ServoRegisterWindow(this);
-                _servoRegisterWindow.Closed += (s, e) => { _servoRegisterWindow = null; };
-                _servoRegisterWindow.Show();
+                _pendingBridgeLog.Append(text);
+                if (_pendingBridgeLog.Length > MaxBridgeLogChars)
+                {
+                    _pendingBridgeLog.Remove(0, _pendingBridgeLog.Length - MaxBridgeLogChars);
+                }
+                if (mirrorToPedalSerialMonitor)
+                {
+                    _pendingPedalMirrorLog.Append(text);
+                    if (_pendingPedalMirrorLog.Length > MaxBridgeLogChars)
+                    {
+                        _pendingPedalMirrorLog.Remove(0, _pendingPedalMirrorLog.Length - MaxBridgeLogChars);
+                    }
+                }
             }
-            else
+            if (_bridgeLogFlushTimer != null && !_bridgeLogFlushTimer.IsEnabled)
             {
-                _servoRegisterWindow.Activate();
-                if (_servoRegisterWindow.WindowState == WindowState.Minimized)
-                    _servoRegisterWindow.WindowState = WindowState.Normal;
+                if (Dispatcher.CheckAccess())
+                {
+                    _bridgeLogFlushTimer.Start();
+                }
+                else
+                {
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        if (_bridgeLogFlushTimer != null && !_bridgeLogFlushTimer.IsEnabled)
+                            _bridgeLogFlushTimer.Start();
+                    }));
+                }
             }
         }
 
-        private void Servo_Tab_OpenServoRegisterWindowRequested(object sender, EventArgs e)
+        private void FlushBridgeLog()
         {
-            OpenServoRegisterWindow();
+            string bridgeBatch;
+            string pedalBatch;
+            lock (_bridgeLogLock)
+            {
+                if (_pendingBridgeLog.Length == 0 && _pendingPedalMirrorLog.Length == 0)
+                {
+                    _bridgeLogFlushTimer?.Stop();
+                    return;
+                }
+                bridgeBatch = _pendingBridgeLog.ToString();
+                _pendingBridgeLog.Clear();
+                pedalBatch = _pendingPedalMirrorLog.ToString();
+                _pendingPedalMirrorLog.Clear();
+            }
+
+            if (!string.IsNullOrEmpty(bridgeBatch))
+            {
+                AppendBridgeLogImmediate(bridgeBatch);
+            }
+            if (!string.IsNullOrEmpty(pedalBatch) && _serial_monitor_window != null && _serial_monitor_window.IsLoaded)
+            {
+                try
+                {
+                    AppendTextCapped(_serial_monitor_window.TextBox_SerialMonitor, pedalBatch, MaxBridgeLogChars);
+                }
+                catch { }
+            }
+        }
+
+        internal void AppendBridgeLogImmediate(string text)
+        {
+            if (string.IsNullOrEmpty(text) || TextBox_serialMonitor_bridge == null) return;
+            if (Plugin?.Settings != null && Plugin.Settings.Serial_auto_clean_bridge && TextBox_serialMonitor_bridge.LineCount > 100)
+            {
+                TextBox_serialMonitor_bridge.Clear();
+            }
+            AppendTextCapped(TextBox_serialMonitor_bridge, text, MaxBridgeLogChars);
+        }
+
+        private static void AppendTextCapped(System.Windows.Controls.TextBox tb, string text, int maxChars)
+        {
+            if (tb == null || string.IsNullOrEmpty(text)) return;
+            string current = tb.Text;
+            if (current.Length + text.Length > maxChars)
+            {
+                int keepLen = maxChars / 2;
+                int start = Math.Max(0, current.Length - keepLen);
+                int nl = current.IndexOf('\n', start);
+                if (nl >= 0 && nl + 1 < current.Length) start = nl + 1;
+                tb.Text = current.Substring(start) + text;
+            }
+            else
+            {
+                tb.AppendText(text);
+            }
+            tb.ScrollToEnd();
         }
 
     }

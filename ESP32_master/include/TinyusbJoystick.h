@@ -3,6 +3,10 @@
 #include <string>
 #include "Adafruit_TinyUSB.h"
 #include <DiyActivePedal_types.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
+#include "freertos/queue.h"
+#include "freertos/task.h"
 //extern Adafruit_USBD_HID usb_hid;
 // HID Report Descriptor for Bridge, 6 axis
 enum HidReportId
@@ -115,18 +119,18 @@ public:
   bool isGetData=false;
   Adafruit_USBD_HID usb_hid;
   Adafruit_USBD_HID usb_hid_vendor;
-  bool isActionGet[8];
-  bool isConfigGet[3];
-  bool isTestConfigGet[3];
-  bool isBridgeActionGet;
-  bool isOtaActionGet;
-  bool isInDebug;
-  DapActions_t tmpAction[8];
-  DapConfig_t tmpConfig[3];
+  SemaphoreHandle_t txMutex = nullptr;
+  SemaphoreHandle_t txCompleteSem = nullptr;
+  QueueHandle_t actionQueue = nullptr;
+  QueueHandle_t configQueue = nullptr;
+  TaskHandle_t rxTaskHandle = nullptr;
+  bool isBridgeActionGet = false;
+  bool isOtaActionGet = false;
+  bool isInDebug = false;
   DapBridgeState_t tmpBridgeAction;
   DapActionOta_t tmpOtaAction;
-  bool isWifiChannelGet;
-  bool isMacAddressesGet;
+  bool isWifiChannelGet = false;
+  bool isMacAddressesGet = false;
   DapMacAddresses_t tmpMacAddresses;
   DapWifiChannel_t tmpWifiChannel;
   uint8_t rawLength;
@@ -134,11 +138,13 @@ public:
   TinyusbJoystick();
   bool IsReady();
   void begin(int VID, int PID);
+  void setRxTaskHandle(TaskHandle_t handle);
+  void notifyTxComplete();
   void setRxAxis(int32_t value);
   void setRyAxis(int32_t value);
   void setRzAxis(int32_t value);
   void sendState();
-  void sendData(uint8_t* data, size_t totalLen);
+  bool sendData(uint8_t* data, size_t totalLen);
   static void context_callback(uint8_t report_id, hid_report_type_t report_type, uint8_t const* buffer, uint16_t bufsize);
   void onHIDReceived(uint8_t report_id, hid_report_type_t report_type, uint8_t const* buffer, uint16_t bufsize);
   void ProcessFullData(uint8_t *rxBuffer, uint8_t totalLen);

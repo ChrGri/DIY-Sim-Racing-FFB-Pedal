@@ -773,7 +773,7 @@ namespace DiyFfbPedal
                     if (_plugin.BridgeHidService.IsConnected)
                     {
                         // fits into a single HID report; streamed, a lost one is covered by the next
-                        Task.Run(() => _plugin.BridgeHidService.SendLargeDataAsync(buffer));
+                        SendPipelineHidAsync(pedal, buffer);
                     }
                     else if (_plugin.ESPsync_serialPort.IsOpen)
                     {
@@ -789,6 +789,17 @@ namespace DiyFfbPedal
             {
                 SimHub.Logging.Current.Error("Effect pipeline send error: " + ex.Message);
             }
+        }
+
+        private void SendPipelineHidAsync(byte pedal, byte[] buffer)
+        {
+            Task.Run(async () =>
+            {
+                if (await _plugin.BridgeHidService.SendLargeDataAsync(buffer) && pedal < _plugin._calculations.PedalHidTxCount.Length)
+                {
+                    System.Threading.Interlocked.Increment(ref _plugin._calculations.PedalHidTxCount[pedal]);
+                }
+            });
         }
     }
 }

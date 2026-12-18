@@ -7,7 +7,22 @@
                      xmlns:localFunction="clr-namespace:DiyFfbPedal.UIFunction"
                      xmlns:styles="clr-namespace:SimHub.Plugins.Styles;assembly=SimHub.Plugins" mc:Ignorable="d" 
                      xmlns:ui="clr-namespace:SimHub.Plugins.UI;assembly=SimHub.Plugins" 
-                     xmlns:controls="clr-namespace:MahApps.Metro.Controls;assembly=MahApps.Metro">
+                     xmlns:controls="clr-namespace:MahApps.Metro.Controls;assembly=MahApps.Metro"
+                     xmlns:sys="clr-namespace:System;assembly=mscorlib"
+                     xmlns:lay="clr-namespace:DiyFfbPedal.UIStyles">
+    <!-- ============================================================================
+         Global layout grid, shared by all tabs (PEDALS, RUDDER, SYSTEM, HOME, LIVE PLOT).
+         Change a value here and every page and control that uses it follows.
+         Page:    [ sidebar ][ gap ][ tile column ]
+         ============================================================================ -->
+    <sys:Double x:Key="LayoutSidebarWidth">202</sys:Double>       <!-- left column tiles -->
+    <sys:Double x:Key="LayoutSidebarInnerWidth">192</sys:Double>  <!-- content inside a sidebar tile -->
+    <GridLength x:Key="LayoutSidebarColumn">202</GridLength>    <!-- LayoutSidebarWidth as a Grid column width -->
+    <GridLength x:Key="LayoutColumnGap">8</GridLength>            <!-- between sidebar and tile column -->
+    <Thickness x:Key="LayoutColumnGapLeft">8,0,0,0</Thickness>    <!-- same gap as a margin -->
+    <Thickness x:Key="LayoutTileGapAbove">0,6,0,0</Thickness>     <!-- vertical space between tiles -->
+    <Thickness x:Key="LayoutTileGapBelow">0,0,0,6</Thickness>
+
     <DrawingImage x:Key="plane">
         <DrawingImage.Drawing>
             <DrawingGroup ClipGeometry="M0,0 V512.003 H512.003 V0 H0 Z">
@@ -218,7 +233,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="border" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -246,10 +261,12 @@
     <Color x:Key="ClutchColor">#FF33D1CC</Color>
     <Color x:Key="BrakeColor">#FFE02424</Color>
     <Color x:Key="ThrottleColor">#FF4CD137</Color>
+    <Color x:Key="BridgeColor">#FFFBBF24</Color>
 
     <SolidColorBrush x:Key="ClutchBrush" Color="{StaticResource ClutchColor}"/>
     <SolidColorBrush x:Key="BrakeBrush" Color="{StaticResource BrakeColor}"/>
     <SolidColorBrush x:Key="ThrottleBrush" Color="{StaticResource ThrottleColor}"/>
+    <SolidColorBrush x:Key="BridgeBrush" Color="{StaticResource BridgeColor}"/>
 
     <!-- Tailwind Palette (Set 3) -->
     <Color x:Key="TailwindRedColor">#FFEF4444</Color>
@@ -629,7 +646,7 @@
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
                             CornerRadius="3">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -657,5 +674,99 @@
                 <Setter Property="Foreground" Value="#FFFFFF"/>
             </Trigger>
         </Style.Triggers>
+    </Style>
+
+    <!-- WebUI-aligned Dashboard Card & Badge styles (matched to WPF #1E1E1E Card theme) -->
+    <Style x:Key="WebCard" TargetType="Border">
+        <Setter Property="Background" Value="#1E1E1E"/>
+        <Setter Property="BorderBrush" Value="#333333"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="5"/>
+        <Setter Property="Padding" Value="12"/>
+        <Setter Property="Margin" Value="4"/>
+    </Style>
+
+    <Style x:Key="WebBadge" TargetType="Border">
+        <Setter Property="Background" Value="#252C38"/>
+        <Setter Property="BorderBrush" Value="#364154"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Padding" Value="8,2"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
+    <Style x:Key="WebProgressBar" TargetType="ProgressBar">
+        <Setter Property="Height" Value="6"/>
+        <Setter Property="Minimum" Value="0"/>
+        <Setter Property="Maximum" Value="100"/>
+        <Setter Property="Background" Value="#141820"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ProgressBar">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="#2A3240" BorderThickness="1" CornerRadius="3" ClipToBounds="True">
+                        <Grid>
+                            <Border x:Name="PART_Track"/>
+                            <Border x:Name="PART_Indicator" HorizontalAlignment="Left" Background="{TemplateBinding Foreground}" CornerRadius="2"/>
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="WebToolButton" TargetType="Button" BasedOn="{StaticResource IconGridButtonStyle}">
+        <Setter Property="Width" Value="42"/>
+        <Setter Property="Height" Value="40"/>
+        <Setter Property="Margin" Value="2"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+
+    <Style x:Key="ToolActionPillButton" TargetType="Button" BasedOn="{StaticResource IconGridButtonStyle}">
+        <Setter Property="Width" Value="Auto"/>
+        <Setter Property="Height" Value="Auto"/>
+        <Setter Property="Foreground" Value="#FFE2E8F0"/>
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="FontFamily" Value="Segoe UI, Arial"/>
+        <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+
+    <Style x:Key="ConnectAccentPillButton" TargetType="Button" BasedOn="{StaticResource ToolActionPillButton}">
+        <Style.Triggers>
+            <Trigger Property="Content" Value="Disconnect">
+                <Setter Property="Background" Value="#4E4E4E"/>
+                <Setter Property="Foreground" Value="#FFFFFF"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="AccentPillButton" TargetType="Button" BasedOn="{StaticResource ToolActionPillButton}">
+        <Setter Property="Background" Value="{DynamicResource AccentColorBrush}"/>
+        <Setter Property="Foreground" Value="#FFFFFF"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="border" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource AccentColorBrush2}"/>
+                            <Setter Property="BorderBrush" Value="{DynamicResource AccentColorBrush2}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource AccentColorBrush3}"/>
+                            <Setter Property="RenderTransform">
+                                <Setter.Value>
+                                    <ScaleTransform ScaleX="0.97" ScaleY="0.97"/>
+                                </Setter.Value>
+                            </Setter>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 </ResourceDictionary>

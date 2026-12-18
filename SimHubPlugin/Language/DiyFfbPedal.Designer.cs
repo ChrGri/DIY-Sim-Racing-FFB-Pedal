@@ -1021,7 +1021,7 @@ namespace User.PluginSdkDemo.Language {
         }
         
         /// <summary>
-        ///   Sucht eine lokalisierte Zeichenfolge, die JOYSTICK MAPPING ähnelt.
+        ///   Sucht eine lokalisierte Zeichenfolge, die GAME OUTPUT CURVE ähnelt.
         /// </summary>
         internal static string DIYFFBPedalPlugin_TextJoystickMapping {
             get {
@@ -1066,7 +1066,7 @@ namespace User.PluginSdkDemo.Language {
         }
         
         /// <summary>
-        ///   Sucht eine lokalisierte Zeichenfolge, die JOYSTICK MAPPING ähnelt.
+        ///   Sucht eine lokalisierte Zeichenfolge, die GAME OUTPUT CURVE ähnelt.
         /// </summary>
         internal static string DIYFFBPedalPlugin_TextJoystickMappingTittle {
             get {

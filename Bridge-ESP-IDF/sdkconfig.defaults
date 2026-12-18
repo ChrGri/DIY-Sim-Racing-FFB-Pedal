@@ -1,0 +1,24 @@
+# Target: ESP32-S3 USB OTG (PCB_VERSION == 6)
+CONFIG_IDF_TARGET="esp32s3"
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+# FreeRTOS 1 kHz tick for 1-2 ms task delays and timeouts
+CONFIG_FREERTOS_HZ=1000
+
+# UART0 is dedicated to the SimHub binary/text serial bridge (3,000,000 baud).
+# Keep system console logs quiet at runtime so they do not interleave with binary frames.
+CONFIG_BOOTLOADER_LOG_LEVEL_WARN=y
+CONFIG_LOG_DEFAULT_LEVEL_WARN=y
+CONFIG_ESP_CONSOLE_UART_DEFAULT=y
+CONFIG_ESP_CONSOLE_UART_BAUDRATE=3000000
+
+# Pure USB HID (2 HID interfaces: Joystick + Vendor 63-byte), no CDC
+CONFIG_TINYUSB_HID_COUNT=2
+CONFIG_TINYUSB_CDC_ENABLED=n
+
+# C++ exceptions/RTTI disabled by default for smaller footprint
+CONFIG_COMPILER_CXX_EXCEPTIONS=n
+CONFIG_COMPILER_CXX_RTTI=n

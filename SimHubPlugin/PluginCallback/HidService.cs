@@ -4,6 +4,7 @@ using HidSharp.Reports;
 using SimHub.Plugins;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Text;
 using System.Threading;
@@ -35,7 +36,7 @@ namespace DiyFfbPedal
             private int _vid;
             private int _pid;
             private ushort _targetUsagePage;
-            public event Action<byte[]> OnDataReceived;
+            public event Action<byte[], int> OnDataReceived;
             #pragma warning disable CS0067
             public event Action OnDeviceDisconnected;
 #pragma warning restore CS0067
@@ -47,6 +48,15 @@ namespace DiyFfbPedal
             private readonly object _connectionLock = new object();
             private const int ReadErrorBackoffMs = 50;
             private const int MaxConsecutiveReadErrors = 20;
+            private long _rxReportCount;
+            private long _txReportCount;
+            private int _lastWriteTimeoutMs = -1;
+
+            public void TakeIoCounts(out long rxCount, out long txCount)
+            {
+                rxCount = Interlocked.Exchange(ref _rxReportCount, 0);
+                txCount = Interlocked.Exchange(ref _txReportCount, 0);
+            }
             public HidDeviceController(int VID, int PID, ushort targetUsagePage)
             {
                 _vid = VID;
@@ -124,12 +134,13 @@ namespace DiyFfbPedal
                     IsConnected = true;
 
                     int maxInputReportLength = device.GetMaxInputReportLength();
-                    Task.Factory.StartNew(
-                        () => ReadLoop(stream, maxInputReportLength, cancelSource.Token),
-                        cancelSource.Token,
-                        TaskCreationOptions.LongRunning,
-                        TaskScheduler.Default
-                    );
+                    var readThread = new Thread(() => ReadLoop(stream, maxInputReportLength, cancelSource.Token))
+                    {
+                        IsBackground = true,
+                        Priority = ThreadPriority.AboveNormal,
+                        Name = "BridgeHidReadLoop"
+                    };
+                    readThread.Start();
 
                     return true;
                 }
@@ -179,11 +190,10 @@ namespace DiyFfbPedal
 
                     if (count > 0)
                     {
-                        byte[] actualData = new byte[count];
-                        Array.Copy(buffer, actualData, count);
+                        Interlocked.Increment(ref _rxReportCount);
                         try
                         {
-                            OnDataReceived?.Invoke(actualData);
+                            OnDataReceived?.Invoke(buffer, count);
                         }
                         catch (Exception ex)
                         {
@@ -235,23 +245,28 @@ namespace DiyFfbPedal
                 }
             }
 
+            // High-resolution sub-millisecond/1ms wait to avoid Windows' default 15.6ms Task.Delay tick.
+            private static void PaceMicroseconds(int microseconds)
+            {
+                long targetTicks = Stopwatch.GetTimestamp() + (long)(microseconds * (Stopwatch.Frequency / 1_000_000.0));
+                while (Stopwatch.GetTimestamp() < targetTicks)
+                {
+                    Thread.SpinWait(20);
+                }
+            }
+
             // Sends one complete packet as START + CONT reports. Returns false as soon as a report could
             // not be written, the remaining chunks are pointless because the bridge cannot reassemble them.
-            private async Task<bool> SendChunksAsync(byte[] data, int timeoutMs)
+            private Task<bool> SendChunksAsync(byte[] data, int timeoutMs)
             {
                 int totalLen = data.Length;
                 int offset = 0;
+                byte[] buffer = new byte[ReportLength];
                 while (offset < totalLen)
                 {
-                    byte[] buffer = new byte[ReportLength];
                     int chunkLen = Math.Min(PayloadSize, totalLen - offset);
 
-                    byte type;
-
-                    if (offset == 0)
-                        type = PKT_TYPE_START;
-                    else
-                        type = PKT_TYPE_CONT;
+                    byte type = (offset == 0) ? PKT_TYPE_START : PKT_TYPE_CONT;
 
                     buffer[0] = ReportId_OUTPUT;
                     buffer[1] = type;
@@ -259,13 +274,17 @@ namespace DiyFfbPedal
                     buffer[3] = (byte)chunkLen;
 
                     Array.Copy(data, offset, buffer, HeaderOffset, chunkLen);
-                    if (!Write(buffer, timeoutMs)) return false;
+                    if (HeaderOffset + chunkLen < ReportLength)
+                    {
+                        Array.Clear(buffer, HeaderOffset + chunkLen, ReportLength - (HeaderOffset + chunkLen));
+                    }
+                    if (!Write(buffer, timeoutMs)) return Task.FromResult(false);
 
                     offset += chunkLen;
                     // pace multi-chunk transfers only; a trailing delay just stalls the next send
-                    if (offset < totalLen) await Task.Delay(2);
+                    if (offset < totalLen) PaceMicroseconds(1000);
                 }
-                return true;
+                return Task.FromResult(true);
             }
 
             public bool Write(byte[] data, int timeoutMs = DefaultWriteTimeoutMs)
@@ -274,8 +293,13 @@ namespace DiyFfbPedal
                 if (stream == null) return false;
                 try
                 {
-                    stream.WriteTimeout = timeoutMs;
+                    if (_lastWriteTimeoutMs != timeoutMs)
+                    {
+                        stream.WriteTimeout = timeoutMs;
+                        _lastWriteTimeoutMs = timeoutMs;
+                    }
                     stream.Write(data);
+                    Interlocked.Increment(ref _txReportCount);
                     return true;
                 }
                 catch (Exception ex)
@@ -307,6 +331,7 @@ namespace DiyFfbPedal
                 {
                 }
                 _stream = null;
+                _lastWriteTimeoutMs = -1;
             }
 
             public void Dispose()

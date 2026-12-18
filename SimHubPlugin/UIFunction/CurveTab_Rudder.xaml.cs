@@ -236,8 +236,29 @@ namespace DiyFfbPedal.UIFunction
             catch { }
         }
 
+        private float _lastDeflection01 = 0.5f;
+        private float _lastDeflectionLeft01 = -1f;
+
+        // The curve canvas follows the tile width (CurveTab_Rudder.xaml): redraw everything that uses its width.
+        private void canvas_rudder_curve_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            if (!e.WidthChanged) return;
+            double canvasW = canvas_rudder_curve.Width;
+            if (double.IsNaN(canvasW) || canvasW <= 0) return;
+
+            if (text_axis_left != null) Canvas.SetLeft(text_axis_left, 15);
+            if (text_axis_neutral != null) Canvas.SetLeft(text_axis_neutral, canvasW / 2.0 - 35);
+            if (text_axis_right != null) Canvas.SetLeft(text_axis_right, canvasW * 0.75 - 35);
+            if (border_HeliOverlay != null) Canvas.SetLeft(border_HeliOverlay, (canvasW - border_HeliOverlay.Width) / 2.0);
+
+            Update_BrakeForceCurve();
+            UpdateLiveDeflection(_lastDeflection01, _lastDeflectionLeft01);
+        }
+
         public void UpdateLiveDeflection(float positionRatio01, float leftPositionRatio01 = -1f)
         {
+            _lastDeflection01 = positionRatio01;
+            _lastDeflectionLeft01 = leftPositionRatio01;
             try
             {
                 if (!this.IsVisible || canvas_rudder_curve == null || line_LiveDeflection == null) return;

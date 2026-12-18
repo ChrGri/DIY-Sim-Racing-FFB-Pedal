@@ -538,6 +538,7 @@ namespace DiyFfbPedal
 										
                                         // write vJoy data
                                         Pedal_position_reading[pedalSelectedFromPacket_u16] = pedalState_read_st.payloadPedalBasicState_.joystickOutput_u16;
+                                        Plugin.rawGameOutput[pedalSelectedFromPacket_u16] = pedalState_read_st.payloadPedalBasicState_.joystickOutput_u16;
                                         //if (Plugin.Rudder_enable_flag == false)
                                         //{
                                         if (Plugin.Settings.vjoy_output_flag == 1)
@@ -583,6 +584,12 @@ namespace DiyFfbPedal
 
 
 
+                                        // Firmware version for every pedal (not only the selected one), so each HOME card can show it
+                                        for (int i = 0; i < 3; i++)
+                                        {
+                                            Plugin._calculations.PedalFirmwareVersion[pedalSelected, i] = pedalState_read_st.payloadPedalBasicState_.pedalFirmwareVersion_u8[i];
+                                        }
+
                                         // GUI update
                                         if ((pedalStateHasAlreadyBeenUpdated_b == false) && (indexOfSelectedPedal_u == pedalSelected))
                                         {
@@ -602,23 +609,12 @@ namespace DiyFfbPedal
                                             double control_rect_value_max = 65535;
 
 
-                                            if (Plugin.Settings.advanced_b)
-                                            {
-                                                int round_x = (int)(100 * pedalState_read_st.payloadPedalBasicState_.pedalPosition_u16 / control_rect_value_max) - 1;
-                                                int x_showed = round_x + 1;
+                                            int round_x = (int)(100 * pedalState_read_st.payloadPedalBasicState_.pedalPosition_u16 / control_rect_value_max) - 1;
+                                            int x_showed = round_x + 1;
 
-                                                current_pedal_travel_state = x_showed;
-                                                Plugin.pedal_state_in_ratio = (byte)current_pedal_travel_state;
+                                            current_pedal_travel_state = x_showed;
+                                            Plugin.pedal_state_in_ratio = (byte)current_pedal_travel_state;
 
-                                            }
-                                            else
-                                            {
-                                                int round_x = (int)(100 * pedalState_read_st.payloadPedalBasicState_.pedalPosition_u16 / control_rect_value_max) - 1;
-                                                int x_showed = round_x + 1;
-                                                round_x = Math.Max(0, Math.Min(round_x, 99));
-                                                current_pedal_travel_state = x_showed;
-                                                Plugin.pedal_state_in_ratio = (byte)current_pedal_travel_state;
-                                            }
                                             if (dap_config_st[indexOfSelectedPedal_u].payloadPedalConfig_.travelAsJoystickOutput_u8 == 1)
                                             {
                                                 PedalJoystick_Tab.JoystickStateUpdate(pedalState_read_st.payloadPedalBasicState_.pedalPosition_u16);
@@ -626,11 +622,6 @@ namespace DiyFfbPedal
                                             else
                                             {
                                                 PedalJoystick_Tab.JoystickStateUpdate(pedalState_read_st.payloadPedalBasicState_.pedalForce_u16);
-                                            }
-                                            for (int i = 0; i < 3; i++)
-                                            {
-                                                //PedalFirmwareVersion[pedalSelected, i] = pedalState_read_st.payloadPedalBasicState_.pedalFirmwareVersion_u8[i];
-                                                Plugin._calculations.PedalFirmwareVersion[pedalSelected, i] = pedalState_read_st.payloadPedalBasicState_.pedalFirmwareVersion_u8[i];
                                             }
                                         }
                                     }
@@ -686,6 +677,7 @@ namespace DiyFfbPedal
                                         {
                                             waiting_for_pedal_config[pedalSelectedFromPacket_u16] = false;
                                             dap_config_st[pedalSelectedFromPacket_u16] = pedalConfig_read_st;
+                                            Plugin.HardwareGuard?.CaptureFromPedal(pedalSelectedFromPacket_u16, pedalConfig_read_st);
                                             updateTheGuiFromConfig();
                                         }
 
@@ -758,7 +750,7 @@ namespace DiyFfbPedal
                                                     ushort addr = sc.payloadServoConfig_st.registerAddresses[i];
                                                     short val = (short)sc.payloadServoConfig_st.registerValues[i];
                                                     Servo_Tab?.HandleServoModbusAck(addr, val);
-                                                    _servoRegisterWindow?.HandleServoModbusAck(addr, val);
+                                                    _servoRegisterPanel?.HandleServoModbusAck(addr, val);
                                                 }
                                             }
                                             else
@@ -1045,7 +1037,7 @@ namespace DiyFfbPedal
                                 // print all non identified structs to serial monitor
                                 // If non known array datatype was received, assume a text message was received and print it
                                 // only print debug messages when debug mode is active as it degrades performance
-                            if (_serial_monitor_window != null)
+                            if (_serial_monitor_window != null || (Plugin._calculations != null && Plugin._calculations.WebSerialLogEnabled))
                             {
                                 // Create a list to hold filtered elements
                                 List<byte> filteredList = new List<byte>();
@@ -1085,31 +1077,35 @@ namespace DiyFfbPedal
 
                                     if (resultString.Length > 3)
                                     {
+                                        bool autoClean = Plugin.Settings != null && Plugin.Settings.Serial_auto_clean;
                                         string str_chk = resultString.Substring(0, 3);
                                         if (String.Equals(str_chk, "[L]"))
                                         {
                                             string temp = resultString.Substring(3, resultString.Length - 3);
-                                            //TextBox_serialMonitor.Text += str_chk + "\n";
-                                            TextBox_serialMonitor_bridge.Text += temp + "\n";
-                                            //TextBox_serialMonitor.Text += temp + "\n";
+                                            AppendBridgeLogImmediate(temp + "\n");
                                             if (_serial_monitor_window != null)
                                             {
-                                                _serial_monitor_window.TextBox_SerialMonitor.Text += temp + "\n";
+                                                AppendTextCapped(_serial_monitor_window.TextBox_SerialMonitor, temp + "\n", MaxBridgeLogChars);
                                             }
-                                            TextBox_serialMonitor_bridge.ScrollToEnd();
+                                            if (Plugin._calculations != null && Plugin._calculations.WebSerialLogEnabled)
+                                            {
+                                                Plugin._calculations.AppendPedalSerialLog(temp + "\n", autoClean);
+                                            }
 
                                             SimHub.Logging.Current.Info(temp);
                                         }
                                         if (String.Equals(str_chk, "E ("))
                                         {
-                                            TextBox_serialMonitor_bridge.Text += resultString + "\n";
-                                            //TextBox_serialMonitor.Text += resultString + "\n";
+                                            AppendBridgeLogImmediate(resultString + "\n");
                                             SimHub.Logging.Current.Info(resultString);
                                             if (_serial_monitor_window != null)
                                             {
-                                                _serial_monitor_window.TextBox_SerialMonitor.Text += resultString + "\n";
+                                                AppendTextCapped(_serial_monitor_window.TextBox_SerialMonitor, resultString + "\n", MaxBridgeLogChars);
                                             }
-                                            TextBox_serialMonitor_bridge.ScrollToEnd();
+                                            if (Plugin._calculations != null && Plugin._calculations.WebSerialLogEnabled)
+                                            {
+                                                Plugin._calculations.AppendPedalSerialLog(resultString + "\n", autoClean);
+                                            }
                                         }
                                     }
 
@@ -1186,10 +1182,7 @@ namespace DiyFfbPedal
 
 
                             double avgTime = timeCollector[pedalSelected] / timeCntr[pedalSelected];
-                            if (Plugin.Settings.advanced_b)
-                            {
-                                TextBox_debugOutput.Text = "Serial callback time in ms: " + avgTime.ToString();
-                            }
+                            TextBox_debugOutput.Text = "Serial callback time in ms: " + avgTime.ToString();
                             timeCntr[pedalSelected] = 0;
                             timeCollector[pedalSelected] = 0;
                         }

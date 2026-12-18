@@ -16,7 +16,7 @@
         </ResourceDictionary>
     </UserControl.Resources>
     <Grid>
-            <StackPanel HorizontalAlignment="Center" Height="135" VerticalAlignment="Top" Width="192">
+            <StackPanel HorizontalAlignment="Center" Height="135" VerticalAlignment="Top" Width="{StaticResource LayoutSidebarInnerWidth}">
                 <Label Content="{SLoc DIYFFBPedalPlugin_LabelPedalSetting, 'Pedal Setting'}" Height="20" Width="180" Padding="0,0,0,0" VerticalContentAlignment="Center" FontFamily="Arial Black" Foreground="White" HorizontalAlignment="Left" FontSize="10" Margin="2,0,0,0"/>
                                 <StackPanel Width="186" Height="16" Orientation="Horizontal" Margin="2,1,0,0">
                     <Grid Width="186" Height="16">
@@ -29,15 +29,15 @@
                     <Label Content="{SLoc DIYFFBPedalPlugin_LabelDebugFlag0, 'Debug flags:'}" Height="20" Width="65" Padding="0,0,0,0" VerticalContentAlignment="Center" FontFamily="Arial" HorizontalAlignment="Left" FontSize="10" Margin="5,0,0,0"/>
                     <TextBox x:Name="textBox_debug_Flag_0" Width="40" Height="20" PreviewTextInput="NumericTextBox_PreviewTextInput" TextChanged="textBox_debug_Flag_0_TextChanged" Margin="2,0,0,0" HorizontalAlignment="Left" MinHeight="20" FontSize="8" ToolTip="Debug flags for the firmware (see the docs)" BorderThickness="0,0,0,0"/>
                 </StackPanel>
-                <StackPanel Height="20" Width="192" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="5,2,0,0">
+                <StackPanel Height="20" Width="{StaticResource LayoutSidebarInnerWidth}" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="5,2,0,0">
                     <styles:SHToggleButton x:Name="checkbox_auto_connect" Content="" Checked="checkbox_auto_connect_Checked" Unchecked="checkbox_auto_connect_Unchecked" IsChecked="False" FontSize="10" Width="35" Height="15" HorizontalAlignment="Left" FontFamily="Arial" ToolTip="Scans the COM ports every 5 s and reconnects the last pedal until you press Disconnect" RenderTransformOrigin="0.5,0.5" Margin="-10,0,0,0" />
                     <Label Content="{SLoc DIYFFBPedalPlugin_TextAutomaticPedalConnect, 'Auto-connect pedal'}" Height="20" Width="130" Padding="0,0,0,0" VerticalContentAlignment="Center" FontFamily="Arial" HorizontalAlignment="Left" FontSize="10" Margin="4,0,0,0"/>
                 </StackPanel>
-                <StackPanel Height="20" Width="192" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="5,2,0,0">
+                <StackPanel Height="20" Width="{StaticResource LayoutSidebarInnerWidth}" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="5,2,0,0">
                     <styles:SHToggleButton x:Name="CheckBox_Pedal_ESPNow_SyncFlag" Content="" Checked="CheckBox_Pedal_ESPNow_SyncFlag_Checked" Unchecked="CheckBox_Pedal_ESPNow_SyncFlag_Unchecked" IsChecked="False" FontSize="10" Width="35" Height="15" HorizontalAlignment="Left" FontFamily="Arial" RenderTransformOrigin="0.5,0.5" Margin="-10,0,0,0" />
                     <Label Content="{SLoc DIYFFBPedalPlugin_TextWirelessCommunication, 'Wireless Communication'}" Height="20" Width="130" Padding="0,0,0,0" VerticalContentAlignment="Center" FontFamily="Arial" HorizontalAlignment="Left" FontSize="10" Margin="4,0,0,0"/>
                 </StackPanel>
-                <StackPanel Height="20" Width="192" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="5,2,0,0">
+                <StackPanel Height="20" Width="{StaticResource LayoutSidebarInnerWidth}" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="5,2,0,0">
                     <styles:SHToggleButton x:Name="dump_pedal_response_to_file" Content="" Checked="dump_pedal_response_to_file_Checked" Unchecked="dump_pedal_response_to_file_Unchecked" IsChecked="False" FontSize="10" Width="35" Height="15" HorizontalAlignment="Left" FontFamily="Arial" ToolTip="Writes the pedal's real-time state to a file. Turn off when not in use." RenderTransformOrigin="0.5,0.5" Margin="-10,0,0,0" />
                     <Label Content="{SLoc DIYFFBPedalPlugin_TextLogPedalStates, 'Record pedal trace'}" Height="20" Width="90" Padding="0,0,0,0" VerticalContentAlignment="Center" FontFamily="Arial" HorizontalAlignment="Left" FontSize="10" Margin="4,0,0,0"/>
                     <TextBlock 

@@ -63,6 +63,11 @@ namespace DiyFfbPedal
         public string[] Pipeline_freq_scripts = new string[6] { "", "", "", "", "", "" }; // Hz, drives the phase variable
         public string ESPNow_port = "";
         public bool[] Pedal_ESPNow_Sync_flag = new bool[3] { false, false, false };
+        public bool[] PedalRegistered = new bool[3] { false, false, false };
+        public bool PedalRegistered_migrated = false;
+        public bool BridgeRegistered = false;
+        public bool[] ServoConfigured = new bool[3] { false, false, false }; // servo registers written + all ACKs received (Config Editor step 2)
+        public bool BridgeRegistered_migrated = false;
         public bool IsBridgeAutoConnect = false;
         public bool IsFanatecAndPicoSupport = false;
         public bool Serial_auto_clean = false; //clean serial monitor
@@ -75,7 +80,6 @@ namespace DiyFfbPedal
         public string[] AssignedPedalMac = new string[4] { "", "", "", "" };
         public int[] PedalDetectedChannel = new int[4] { 0, 0, 0, 0 };
         public bool Rudder_ACC_WindForce = false;
-        public bool advanced_b = false;
         public string SSID_string = "";
         public string PASS_string = "";
         public float rudderMaxForce = 10;
@@ -91,6 +95,9 @@ namespace DiyFfbPedal
         public byte rudderRPMMinFrequency = 15;
         // Rudder Mode: 0 = Airplane, 1 = Helicopter, 2 = Airplane with Toe Brake (Differential Braking)
         public uint rudderMode { get; set; } = 0;
+        // Rudder pedal pair: 0 = Auto (clutch+throttle, else brake+throttle, else clutch+brake),
+        // 1 = Clutch + Throttle, 2 = Brake + Throttle, 3 = Clutch + Brake
+        public uint rudderPedalPair { get; set; } = 0;
         public string[] DefaultConfig = new string[3] { string.Empty, string.Empty, string.Empty };
         public bool profileAutoChange = false;
         public string[] ProfileShortcut { get; set; } = new string[6] { string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty };
@@ -132,6 +139,18 @@ namespace DiyFfbPedal
         public byte[] rudderToeJoystickMapOrig = new byte[11] { 0, 20, 40, 60, 80, 100, 0, 0, 0, 0, 0 };
         public byte[] rudderToeJoystickMapMapped = new byte[11] { 0, 20, 40, 60, 80, 100, 0, 0, 0, 0, 0 };
         public byte rudderToeNumOfJoystickMapControl = 6;
+
+        // Guided pedal page: selected step (0 = Connect ... 6 = Effects)
+        public int pedal_step_selected = 0;
+        // Hardware values per pedal (load cell, spindle, directions, regen, kinematics, homing/safety).
+        // Kept when configs/profiles are applied, see HardwareGuardService.
+        public bool KeepHardwareOnConfigApply = true;
+        public PedalHardwareSnapshot[] PedalHardware = new PedalHardwareSnapshot[3] { new PedalHardwareSnapshot(), new PedalHardwareSnapshot(), new PedalHardwareSnapshot() };
+        // User confirmed the hardware values of a pedal; locks the hardware inputs against accidental edits
+        public bool[] HardwareLocked = new bool[3] { false, false, false };
+
+        // Hide left-side device images on Home dashboard cards for a more compact layout
+        public bool HideDashboardCardImages = false;
 
     }
         

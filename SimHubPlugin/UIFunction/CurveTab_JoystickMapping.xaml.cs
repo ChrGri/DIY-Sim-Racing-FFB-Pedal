@@ -186,7 +186,7 @@ namespace DiyFfbPedal.UIFunction
 
         private void CanvasDraw()
         {
-            text_point_pos.Visibility = Visibility.Hidden;
+            RefreshPointTip();
             double control_rect_value_max = 100;
             double dyy = mainCanvas.Height / control_rect_value_max;
             //Canvas.SetTop(rect0, mainCanvas.Height - dyy * dap_config_st.payloadPedalConfig_.relativeForce_p000 - rect0.Height / 2);
@@ -213,15 +213,15 @@ namespace DiyFfbPedal.UIFunction
             double dyy = mainCanvas.Height / maxY;
             
             double dy = maxY / (count-1);
-            joystickValueOrig[0] = (byte)(minpos / dxx);
+            joystickValueOrig[0] = (byte)Math.Round(minpos / dxx);
             joystickValueMapping[0] = (byte)(0);
-            joystickValueOrig[count-1] = (byte)(maxpos / dxx);
+            joystickValueOrig[count-1] = (byte)Math.Round(maxpos / dxx);
             joystickValueMapping[count - 1] = (byte)(100);
             for (int i = 1; i < count-1; i++)
             {
                 
-                joystickValueOrig[i] = (byte)((minpos + dx * i )/ dxx);
-                joystickValueMapping[i] = (byte)(dy*i); 
+                joystickValueOrig[i] = (byte)Math.Round((minpos + dx * i) / dxx);
+                joystickValueMapping[i] = (byte)Math.Round(dy * i); 
 
             }
             for (int i = count; i < maxControlQuantity; i++)
@@ -261,15 +261,15 @@ namespace DiyFfbPedal.UIFunction
             double dyy = mainCanvas.Height / maxY;
 
             double dy = maxY / (count - 1);
-            joystickValueOrig[0] = (byte)(minpos / dxx);
+            joystickValueOrig[0] = (byte)Math.Round(minpos / dxx);
             joystickValueMapping[0] = (byte)(0);
-            joystickValueOrig[count - 1] = (byte)(maxpos / dxx);
+            joystickValueOrig[count - 1] = (byte)Math.Round(maxpos / dxx);
             joystickValueMapping[count - 1] = (byte)(100);
             for (int i = 1; i < count - 1; i++)
             {
 
-                joystickValueOrig[i] = (byte)((minpos + dx * i) / dxx);
-                joystickValueMapping[i] = (byte)(maxY*SmoothStep(dx*i/x_range));
+                joystickValueOrig[i] = (byte)Math.Round((minpos + dx * i) / dxx);
+                joystickValueMapping[i] = (byte)Math.Round(maxY*SmoothStep(dx*i/x_range));
 
             }
             for (int i = count; i < maxControlQuantity; i++)
@@ -317,6 +317,7 @@ namespace DiyFfbPedal.UIFunction
         private void btn_10xcurve_Click(object sender, RoutedEventArgs e)
         {
             int count = 6;
+            GetMaxMinpos();
             checkExistingRect((byte)count);
             UpdateRectState();
             rectPositionX[0] = minpos;
@@ -329,15 +330,15 @@ namespace DiyFfbPedal.UIFunction
             double dyy = mainCanvas.Height / maxY;
 
             double dy = maxY / (count - 1);
-            joystickValueOrig[0] = (byte)(minpos / dxx);
+            joystickValueOrig[0] = (byte)Math.Round(minpos / dxx);
             joystickValueMapping[0] = (byte)(0);
-            joystickValueOrig[count - 1] = (byte)(maxpos / dxx);
+            joystickValueOrig[count - 1] = (byte)Math.Round(maxpos / dxx);
             joystickValueMapping[count - 1] = (byte)(100);
             for (int i = 1; i < count - 1; i++)
             {
 
-                joystickValueOrig[i] = (byte)((minpos + dx * i) / dxx);
-                joystickValueMapping[i] = (byte)(maxY * ExponentialTo100(dx * i / x_range));
+                joystickValueOrig[i] = (byte)Math.Round((minpos + dx * i) / dxx);
+                joystickValueMapping[i] = (byte)Math.Round(maxY * ExponentialTo100(dx * i / x_range));
 
             }
             for (int i = count; i < maxControlQuantity; i++)
@@ -366,6 +367,7 @@ namespace DiyFfbPedal.UIFunction
         private void btn_logcurve_Click(object sender, RoutedEventArgs e)
         {
             int count = 6;
+            GetMaxMinpos();
             checkExistingRect((byte)count);
             UpdateRectState();
             rectPositionX[0] = minpos;
@@ -378,15 +380,15 @@ namespace DiyFfbPedal.UIFunction
             double dyy = mainCanvas.Height / maxY;
 
             double dy = maxY / (count - 1);
-            joystickValueOrig[0] = (byte)(minpos / dxx);
+            joystickValueOrig[0] = (byte)Math.Round(minpos / dxx);
             joystickValueMapping[0] = (byte)(0);
-            joystickValueOrig[count - 1] = (byte)(maxpos / dxx);
+            joystickValueOrig[count - 1] = (byte)Math.Round(maxpos / dxx);
             joystickValueMapping[count - 1] = (byte)(100);
             for (int i = 1; i < count - 1; i++)
             {
 
-                joystickValueOrig[i] = (byte)((minpos + dx * i) / dxx);
-                joystickValueMapping[i] = (byte)(maxY * LogarithmicTo100(dx * i / x_range));
+                joystickValueOrig[i] = (byte)Math.Round((minpos + dx * i) / dxx);
+                joystickValueMapping[i] = (byte)Math.Round(maxY * LogarithmicTo100(dx * i / x_range));
 
             }
             for (int i = count; i < maxControlQuantity; i++)
@@ -454,10 +456,10 @@ namespace DiyFfbPedal.UIFunction
             for (int i = 0; i < rectCount; i++)
             {
                 x[i]=rectPositionX[i] - rectPositionX[0];
-                joystickValueOrig[i] = (byte)((((rectPositionX[i])) / mainCanvas.Width) * 100);
+                joystickValueOrig[i] = CurvePointTip.ToPercent(rectPositionX[i] / mainCanvas.Width);
                 x_update[i] = (double)(joystickValueOrig[i]- joystickValueOrig[0]);
                 y[i]=rectPositionY[i];
-                joystickValueMapping[i] = (byte)(((mainCanvas.Height- rectPositionY[i] ) / mainCanvas.Height) * 100);
+                joystickValueMapping[i] = CurvePointTip.ToPercent((mainCanvas.Height - rectPositionY[i]) / mainCanvas.Height);
                 y_update[i]= (double)(joystickValueMapping[i]);
             }
            
@@ -591,7 +593,7 @@ namespace DiyFfbPedal.UIFunction
             //AddRectAt(40 - 0.5 * RectSize, mainCanvas.Height - 0 * 40 - 0.5 * RectSize);
             for (int i = 0; i < minControlQuantity; i++)
             {
-                AddRectAt(i * 80-0.5*RectSize, mainCanvas.Height-i*40-0.5*RectSize);
+                AddRectAt(i * (mainCanvas.Width / (minControlQuantity - 1)) - 0.5 * RectSize, mainCanvas.Height - i * (mainCanvas.Height / (minControlQuantity - 1)) - 0.5 * RectSize);
             }
             //AddRectAt(360 - 0.5 * RectSize, mainCanvas.Height - 5 * 40 - 0.5 * RectSize);
             UpdateRectState();
@@ -621,6 +623,8 @@ namespace DiyFfbPedal.UIFunction
             rect.MouseLeftButtonDown += Rect_MouseLeftButtonDown;
             rect.MouseLeftButtonUp += Rect_MouseLeftButtonUp;
             rect.MouseMove += Rect_MouseMove;
+            rect.MouseEnter += Rect_MouseEnter;
+            rect.MouseLeave += Rect_MouseLeave;
 
             mainCanvas.Children.Add(rect);
             
@@ -682,10 +686,21 @@ namespace DiyFfbPedal.UIFunction
             }
             //Title = "rectCount: " + rectCount + " | X: [" + string.Join(", ", rectPositionX) + "]";
         }
+        /// <summary>
+        /// An end point within 1 % of the edge means "no deadzone": put it exactly on the edge. Otherwise a slightly
+        /// moved end point (99 %) stays unnoticed and the presets, which keep the end points, shift the whole curve.
+        /// </summary>
+        private double SnapToEdge(double x)
+        {
+            double margin = 0.015 * mainCanvas.Width;
+            if (x < margin) return 0;
+            if (x > mainCanvas.Width - margin) return mainCanvas.Width;
+            return x;
+        }
         private void GetMaxMinpos()
         {
-            minpos = rectPositionX[0];
-            maxpos = rectPositionX[rectCount - 1];
+            minpos = SnapToEdge(rectPositionX[0]);
+            maxpos = SnapToEdge(rectPositionX[rectCount - 1]);
         }
 
         private void Rect_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -716,10 +731,7 @@ namespace DiyFfbPedal.UIFunction
                     rect.Effect = dropShadowEffect;
 
                 }
-                text_point_pos.Visibility = Visibility.Visible;
-                text_point_pos.Text = "#" + rect.Tag.ToString();
-                text_point_pos.Text += "\nOrig:" + joystickValueOrig[(int)rect.Tag] + "%";
-                text_point_pos.Text += "\nMapping: " + joystickValueMapping[(int)rect.Tag] + "%";
+                ShowPointTip(rect);
                 GetMaxMinpos();
 
             }
@@ -768,6 +780,7 @@ namespace DiyFfbPedal.UIFunction
                     double rightBound = Canvas.GetLeft(taggedRects[myTag + 1]) - RectSize;
 
                     newLeft = Math.Max(leftBound, Math.Min(newLeft, rightBound));
+                    newLeft = SnapToEdge(newLeft + 0.5 * RectSize) - 0.5 * RectSize;
                     newTop = mainCanvas.Height - 0.5*RectSize;
                     Canvas.SetLeft(draggingRect, newLeft);
                     Canvas.SetTop(draggingRect, newTop);
@@ -788,6 +801,7 @@ namespace DiyFfbPedal.UIFunction
                     double rightBound = mainCanvas.Width - 0.5*RectSize;
 
                     newLeft = Math.Max(leftBound, Math.Min(newLeft, rightBound));
+                    newLeft = SnapToEdge(newLeft + 0.5 * RectSize) - 0.5 * RectSize;
                     newTop = 0 - 0.5 * RectSize; ;
                     Canvas.SetLeft(draggingRect, newLeft);
                     Canvas.SetTop(draggingRect, newTop);
@@ -797,10 +811,7 @@ namespace DiyFfbPedal.UIFunction
                 UpdateRectState();
                 GetMaxMinpos();
                 Update_BrakeForceCurve();
-                text_point_pos.Visibility = Visibility.Visible;
-                text_point_pos.Text = "#"+draggingRect.Tag.ToString();
-                text_point_pos.Text += "\nOrig:" + joystickValueOrig[myTag] + "%";
-                text_point_pos.Text += "\nMapping: " + joystickValueMapping[myTag] + "%";
+                ShowPointTip(draggingRect);
                 //writeForceAndTravelToConfig();
             }
         }
@@ -823,7 +834,35 @@ namespace DiyFfbPedal.UIFunction
                 
                 writeForceAndTravelToConfig();
             }
-            text_point_pos.Visibility = Visibility.Hidden;
+            Rectangle hovered = sender as Rectangle;
+            if (hovered != null && hovered.IsMouseOver) ShowPointTip(hovered);
+            else pointTip.Visibility = Visibility.Hidden;
+        }
+
+        /// <summary>After a redraw: keep the datatip on the dragged or hovered point, hide it otherwise.</summary>
+        private void RefreshPointTip()
+        {
+            Rectangle target = draggingRect ?? mainCanvas.Children.OfType<Rectangle>().FirstOrDefault(r => r.Tag is int && r.IsMouseOver);
+            if (target != null) ShowPointTip(target);
+            else pointTip.Visibility = Visibility.Hidden;
+        }
+
+        private void Rect_MouseEnter(object sender, MouseEventArgs e)
+        {
+            if (draggingRect == null) ShowPointTip(sender as Rectangle);
+        }
+
+        private void Rect_MouseLeave(object sender, MouseEventArgs e)
+        {
+            if (draggingRect == null) pointTip.Visibility = Visibility.Hidden;
+        }
+
+        /// <summary>Datatip next to a control point: pedal input and game output in %.</summary>
+        private void ShowPointTip(Rectangle rect)
+        {
+            if (rect == null || !(rect.Tag is int i) || i < 0 || i >= joystickValueOrig.Length || i >= joystickValueMapping.Length) return;
+            text_point_pos.Text = string.Format("Pedal input   {0} %\nGame output  {1} %", joystickValueOrig[i], joystickValueMapping[i]);
+            CurvePointTip.Place(pointTip, mainCanvas, rect, RectSize);
         }
         private void readForceAndTravelFromConfig()
         {
@@ -976,18 +1015,45 @@ namespace DiyFfbPedal.UIFunction
             
             double control_rect_value_max = 65535;
             double round_x = (1000 * (double)pedalJoystickPosition_u16 / control_rect_value_max);
-            double xPosition=Clamp(round_x, 0, 1000);
+            double xPosition = Clamp(round_x, 0, 1000);
+            // like the firmware: max game output limits the value after the curve
+            double outputPercent = Math.Min(update_y[(int)xPosition], dap_config_st.payloadPedalConfig_.maxGameOutput);
             double controlRectValueMaxNormalized = 1000;
             double controlRectValueYMaxNormalized = 100;
             double dyy = mainCanvas.Height / controlRectValueYMaxNormalized;
             double dxx = mainCanvas.Width / controlRectValueMaxNormalized;
-            Canvas.SetTop(rectState, mainCanvas.Height - update_y[(int)xPosition]*dyy - rectState.Height / 2);
+            Canvas.SetTop(rectState, mainCanvas.Height - outputPercent * dyy - rectState.Height / 2);
             Canvas.SetLeft(rectState, xPosition*dxx-rectState.Width / 2);
             Canvas.SetLeft(textState, Canvas.GetLeft(rectState));
             Canvas.SetTop(textState, Canvas.GetTop(rectState) - rectState.Height);
             
-            textState.Text = Math.Round(update_y[(int)xPosition])+"%";
+            textState.Text = Math.Round(outputPercent) + "%";
             //textDebug.Text = "input:" + pedalJoystickPosition_u16 + " xPosition:"+xPosition;
+        }
+    }
+
+    /// <summary>Places the datatip border next to a curve control point, flipped to stay inside the canvas.</summary>
+    internal static class CurvePointTip
+    {
+        /// <summary>Canvas position (0..1) as whole percent. Rounds: cutting off would move a point down by 1 %.</summary>
+        internal static byte ToPercent(double fraction)
+        {
+            return (byte)Math.Round(Math.Max(0.0, Math.Min(1.0, fraction)) * 100.0);
+        }
+
+        public static void Place(Border tip, Canvas canvas, Rectangle rect, double rectSize)
+        {
+            tip.Visibility = Visibility.Visible;
+            tip.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+            double w = tip.DesiredSize.Width, h = tip.DesiredSize.Height;
+            double left = Canvas.GetLeft(rect), top = Canvas.GetTop(rect);
+            double x = left + rectSize + 6;
+            double y = top - h - 4;
+            if (x + w > canvas.Width) x = left - w - 6;
+            if (y < 0) y = top + rectSize + 4;
+            if (y + h > canvas.Height) y = canvas.Height - h;
+            Canvas.SetLeft(tip, Math.Max(0, x));
+            Canvas.SetTop(tip, Math.Max(0, y));
         }
     }
 }

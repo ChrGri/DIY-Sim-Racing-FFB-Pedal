@@ -1,0 +1,200 @@
+<Window x:Class="DiyFfbPedal.UIFunction.RudderEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:lay="clr-namespace:DiyFfbPedal.UIStyles"
+        xmlns:localFunction="clr-namespace:DiyFfbPedal.UIFunction"
+        xmlns:sys="clr-namespace:System;assembly=mscorlib"
+        Title="Rudder"
+        Width="960" SizeToContent="Height" MinWidth="900" MinHeight="560"
+        Background="#202020" Foreground="White" WindowStartupLocation="CenterOwner"
+        Closing="Window_Closing">
+
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/DiyFfbPedal;component/UIStyles/DefaultStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="{StaticResource LayoutSidebarColumn}"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Left Sidebar: Rudder Info, Mode, Initialize, Toe Brake, Log -->
+            <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0" Padding="0" Height="498" Width="{StaticResource LayoutSidebarWidth}" VerticalAlignment="Top">
+                <StackPanel HorizontalAlignment="Center" Height="498" VerticalAlignment="Top" Width="{StaticResource LayoutSidebarInnerWidth}">
+                    <localFunction:InfoSection_Rudder x:Name="RudderInfo" Margin="0,5,0,0" />
+                    <Button x:Name="btn_SidebarRudderDocs" Click="btn_RudderDocs_Click" Content="📖 Flight Docs ↗" Width="158" Height="18" Margin="0,2,0,4" Background="{DynamicResource SoftBlueBrushTrans}" Foreground="{DynamicResource SoftBlueBrush}" BorderBrush="{DynamicResource SoftBlueBrushTrans}" BorderThickness="1" FontSize="9" FontFamily="Arial" Cursor="Hand" ToolTip="Open Rudder Flight Dynamics Documentation on GitHub" HorizontalAlignment="Center"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0">
+                        <ComboBox x:Name="combo_rudderMode" SelectedValuePath="Tag" Width="106" SelectedValue="{Binding Plugin.Settings.rudderMode, Mode=TwoWay}" SelectionChanged="RudderMode_SelectionChanged" Height="22" Padding="2,0,0,0" BorderThickness="0" MinHeight="20" ToolTip="Rudder Mode: Airplane, Helicopter, or Airplane with Toe Brake">
+                            <ComboBoxItem Content="Airplane">
+                                <ComboBoxItem.Tag>
+                                    <sys:UInt32>0</sys:UInt32>
+                                </ComboBoxItem.Tag>
+                            </ComboBoxItem>
+                            <ComboBoxItem Content="Helicopter">
+                                <ComboBoxItem.Tag>
+                                    <sys:UInt32>1</sys:UInt32>
+                                </ComboBoxItem.Tag>
+                            </ComboBoxItem>
+                            <ComboBoxItem Content="Airplane with Toe Brake">
+                                <ComboBoxItem.Tag>
+                                    <sys:UInt32>2</sys:UInt32>
+                                </ComboBoxItem.Tag>
+                            </ComboBoxItem>
+                            <ComboBoxItem Content="Toe Brake">
+                                <ComboBoxItem.Tag>
+                                    <sys:UInt32>3</sys:UInt32>
+                                </ComboBoxItem.Tag>
+                            </ComboBoxItem>
+                        </ComboBox>
+                        <Button x:Name="btn_rudder_initialize" Style="{StaticResource ModernPillButton}" Click="btn_rudder_initialize_Click" Width="48" Height="22" Content="Rudder" Margin="4,0,0,0" HorizontalAlignment="Center" VerticalContentAlignment="Center" Padding="0" FontFamily="Arial" FontSize="10" HorizontalContentAlignment="Center" MinHeight="20" />
+                    </StackPanel>
+
+                    <!-- Rudder pedal pair (left pedal / right pedal) -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,0">
+                        <TextBlock Text="Pedals" Width="38" VerticalAlignment="Center" FontSize="9.5" FontFamily="Arial" Foreground="{DynamicResource SoftBlueBrush}"/>
+                        <ComboBox x:Name="combo_rudderPedalPair" Width="120" Height="22" Padding="2,0,0,0" BorderThickness="0" MinHeight="20" SelectionChanged="RudderPedalPair_SelectionChanged" ToolTip="Pedals used for rudder (left + right). Auto: Clutch + Throttle, else Brake + Throttle, else Clutch + Brake. Can only be changed while rudder is disabled.">
+                            <ComboBoxItem Content="Auto"/>
+                            <ComboBoxItem Content="Clutch + Throttle"/>
+                            <ComboBoxItem Content="Brake + Throttle"/>
+                            <ComboBoxItem Content="Clutch + Brake"/>
+                        </ComboBox>
+                    </StackPanel>
+
+                    <!-- Mode 2/3 Brake Switch / Status Button -->
+                    <Button x:Name="btn_rudder_brake" Click="btn_rudder_brake_Click" Content="Toe Brake: OFF (Yaw)" Width="158" Height="22" Margin="0,4,0,0" Background="{DynamicResource SoftYellowBrushTrans}" Foreground="{DynamicResource SoftYellowBrush}" BorderBrush="{DynamicResource SoftYellowBrushTrans}" BorderThickness="1" FontSize="9.5" FontWeight="SemiBold" FontFamily="Arial" Cursor="Hand" ToolTip="Toggle between Yaw Steering and Toe Braking (SimHub Action: 'Toe Brake')" HorizontalAlignment="Center"/>
+
+                    <!-- Rudder Status & Operation Monitor Box -->
+                    <TextBox x:Name="text_rudder_log" HorizontalAlignment="Center" VerticalAlignment="Top" Text="Rudder Monitor Ready..." Width="158" Foreground="{DynamicResource SoftBlueBrush}" Height="314" Margin="0,6,0,0" FontSize="9" FontFamily="Consolas" Background="#EE141720" BorderBrush="{DynamicResource SoftBlueBrushTrans}" BorderThickness="1" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Padding="4"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Right Column: Curve/Joystick Mapping + Dynamics/RPM/Acceleration -->
+            <StackPanel x:Name="RudderBody" Grid.Column="2" VerticalAlignment="Top" SizeChanged="RudderBody_SizeChanged">
+                <TabControl HorizontalAlignment="Left" Height="310" VerticalAlignment="Top" Width="{lay:Layout TileWidth}" Padding="0,6,0,0" BorderThickness="0" Background="#00252525" Foreground="Transparent">
+                    <TabControl.Resources>
+                        <Style TargetType="TabItem">
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="TabItem">
+                                        <Border Name="Border" BorderThickness="1" BorderBrush="#444444" CornerRadius="3" Margin="0,0,2,0">
+                                            <ContentPresenter x:Name="ContentSite"
+                                                              VerticalAlignment="Center"
+                                                              HorizontalAlignment="Left"
+                                                              ContentSource="Header"
+                                                              Margin="0,0"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter TargetName="Border" Property="Background" Value="#4E4E4E" />
+                                                <Setter TargetName="Border" Property="BorderBrush" Value="#666666" />
+                                                <Setter Property="TextElement.Foreground" Value="#FFFFFFFF" />
+                                            </Trigger>
+                                            <Trigger Property="IsSelected" Value="False">
+                                                <Setter TargetName="Border" Property="Background" Value="#2A2A2A" />
+                                                <Setter Property="TextElement.Foreground" Value="#D0D0D0" />
+                                            </Trigger>
+                                            <MultiTrigger>
+                                                <MultiTrigger.Conditions>
+                                                    <Condition Property="IsMouseOver" SourceName="Border" Value="True"/>
+                                                    <Condition Property="IsSelected" Value="False"/>
+                                                </MultiTrigger.Conditions>
+                                                <Setter TargetName="Border" Property="Background" Value="#383838" />
+                                                <Setter TargetName="Border" Property="BorderBrush" Value="#666666" />
+                                            </MultiTrigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </TabControl.Resources>
+                    <TabItem Width="324" Height="30" Padding="0">
+                        <TabItem.Header>
+                            <Border Width="324" Height="30" Margin="0">
+                                <Label Content="{SLoc DIYFFBPedalPlugin_TextForceCurveAdjustment, 'RUDDER FORCE CURVE'}" FontFamily="Arial Black" FontSize="10" Height="30" Padding="0" VerticalAlignment="Center" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" UseLayoutRounding="True" Width="324" />
+                            </Border>
+                        </TabItem.Header>
+                        <localFunction:CurveTab_Rudder x:Name="CurveRudderForce_Tab" SettingsChanged="Tab_SettingsChanged" ConfigChanged="Rudder_ConfigChanged" CalculationChanged="Tab_CalculationChanged"/>
+                    </TabItem>
+                    <TabItem x:Name="rudderJoystickTab" Width="324" Height="30" Padding="0">
+                        <TabItem.Header>
+                            <Border Width="324" Height="30" Margin="0">
+                                <Label Content="{SLoc DIYFFBPedalPlugin_TextJoystickMapping, 'GAME OUTPUT CURVE'}" FontFamily="Arial Black" FontSize="10" Height="30" Width="324" Padding="0" VerticalAlignment="Center" HorizontalAlignment="Center" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" UseLayoutRounding="True" />
+                            </Border>
+                        </TabItem.Header>
+                        <localFunction:CurveTab_RudderJoystickMapping x:Name="RudderJoystick_Tab" ConfigChanged="Rudder_ConfigChanged" SettingsChanged="Tab_SettingsChanged" CalculationChanged="Tab_CalculationChanged"/>
+                    </TabItem>
+                </TabControl>
+
+                <TabControl HorizontalAlignment="Left" Height="228" VerticalAlignment="Top" Width="{lay:Layout TileWidth}" Padding="0,6,0,0" BorderThickness="0" Background="#00252525" Foreground="Transparent" Margin="0,5,0,0">
+                    <TabControl.Resources>
+                        <Style TargetType="TabItem">
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="TabItem">
+                                        <Border Name="Border" BorderThickness="1" BorderBrush="#444444" CornerRadius="3" Margin="0,0,2,0">
+                                            <ContentPresenter x:Name="ContentSite"
+                                                              VerticalAlignment="Center"
+                                                              HorizontalAlignment="Left"
+                                                              ContentSource="Header"
+                                                              Margin="0,0"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter TargetName="Border" Property="Background" Value="#4E4E4E" />
+                                                <Setter TargetName="Border" Property="BorderBrush" Value="#666666" />
+                                                <Setter Property="TextElement.Foreground" Value="#FFFFFFFF" />
+                                            </Trigger>
+                                            <Trigger Property="IsSelected" Value="False">
+                                                <Setter TargetName="Border" Property="Background" Value="#2A2A2A" />
+                                                <Setter Property="TextElement.Foreground" Value="#D0D0D0" />
+                                            </Trigger>
+                                            <MultiTrigger>
+                                                <MultiTrigger.Conditions>
+                                                    <Condition Property="IsMouseOver" SourceName="Border" Value="True"/>
+                                                    <Condition Property="IsSelected" Value="False"/>
+                                                </MultiTrigger.Conditions>
+                                                <Setter TargetName="Border" Property="Background" Value="#383838" />
+                                                <Setter TargetName="Border" Property="BorderBrush" Value="#666666" />
+                                            </MultiTrigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </TabControl.Resources>
+                    <TabItem Width="108" Height="30" Padding="0">
+                        <TabItem.Header>
+                            <Border Width="108" Height="30" Margin="0">
+                                <Label Content="Dynamic" FontFamily="Arial Black" FontSize="10" Height="30" Width="108" Padding="0" VerticalAlignment="Center" HorizontalAlignment="Left" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" UseLayoutRounding="True" />
+                            </Border>
+                        </TabItem.Header>
+                        <localFunction:GeneralSetting_RudderDynamics x:Name="RudderDynamics_Tab" SettingsChanged="Tab_SettingsChanged" ConfigChanged="Rudder_ConfigChanged"/>
+                    </TabItem>
+                    <TabItem Width="108" Height="30" Padding="0">
+                        <TabItem.Header>
+                            <Border Width="108" Height="30" Margin="0">
+                                <Label Content="RPM" FontFamily="Arial Black" FontSize="10" Height="30" Width="108" Padding="0" VerticalAlignment="Center" HorizontalAlignment="Left" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" UseLayoutRounding="True" />
+                            </Border>
+                        </TabItem.Header>
+                        <localFunction:EffectsTab_RPMRudder x:Name="EffectsRPMRudder_Tab" SettingsChanged="Tab_SettingsChanged" ConfigChanged="Rudder_ConfigChanged"/>
+                    </TabItem>
+                    <TabItem Width="108" Height="30" Padding="0">
+                        <TabItem.Header>
+                            <Border Width="108" Height="30" Margin="0">
+                                <Label Content="Acceleration" FontFamily="Arial Black" FontSize="10" Height="30" Width="108" Padding="0" VerticalAlignment="Center" HorizontalAlignment="Left" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" UseLayoutRounding="True" />
+                            </Border>
+                        </TabItem.Header>
+                        <localFunction:EffectsTab_RudderACC x:Name="EffectRudderACC_Tab" SettingsChanged="Tab_SettingsChanged"/>
+                    </TabItem>
+                </TabControl>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</Window>

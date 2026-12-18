@@ -6,6 +6,44 @@
 */
 
 #include "Joystick_ESP32S2.h"
+#include <stdarg.h>
+
+// TinyUSB device API (part of the arduino-esp32 TinyUSB build). Declared here
+// so we don't depend on the include path of tusb.h.
+extern Stream *ActiveSerial;
+
+extern "C" {
+bool tud_mounted(void);
+bool tud_suspended(void);
+bool tud_disconnect(void);
+bool tud_connect(void);
+}
+
+// Forced re-enumeration when the host lost the device.
+// The pedals are self-powered (servo PSU) and have no VBUS sensing, so the
+// USB stack never notices when the host resets the port or drops the device
+// (e.g. after a bus glitch or EMI). Windows then shows "Unknown USB device
+// (device descriptor request failed)" and the joystick is gone until the cable
+// is replugged, while the pedal itself keeps running.
+static const uint32_t USB_REPORT_FAIL_RECOVER_MS = 3000;   // reports fail continuously
+static const uint32_t USB_UNMOUNTED_RECOVER_MS = 5000;     // was mounted, now unmounted
+static const uint32_t USB_RECOVERY_COOLDOWN_MS = 10000;    // min. time between attempts
+static const uint32_t USB_RECOVERY_DETACH_MS = 250;        // pull-up off before reattach
+
+static void (*s_usbLogHook)(const char *msg) = nullptr;
+
+void Joystick_::setUsbLogHook(void (*hook)(const char *msg)) { s_usbLogHook = hook; }
+
+// One line to the serial monitor and, if set, to the hook (bridge log).
+static void usbLog(const char *fmt, ...) {
+    char buf[160];
+    va_list args;
+    va_start(args, fmt);
+    vsnprintf(buf, sizeof(buf), fmt, args);
+    va_end(args);
+    if (ActiveSerial != nullptr) ActiveSerial->printf("%s\n", buf);
+    if (s_usbLogHook != nullptr) s_usbLogHook(buf);
+}
 
 #define JOYSTICK_REPORT_ID_INDEX 7
 
@@ -646,11 +684,75 @@ void Joystick_::sendState() {
         // Jetzt klappt der Aufruf über unser hid-Objekt!
         bool success = hid.SendReport(_hidReportId, data, sizeof(data));
         
-        if (!success)  
+        if (!success) {
+            if (_reportFailCount == 0) _firstReportFailMs = millis();
             _reportFailCount++;
-        else  
+        } else {
             _reportFailCount = 0;
+        }
     }
+}
+
+bool Joystick_::recoverUsbIfStuck() {
+    uint32_t now = millis();
+    bool mounted = tud_mounted();
+    bool suspended = tud_suspended();
+    bool reportsFailing = _reportFailCount > 0;
+
+    // Diagnostics: log every change of the USB state the firmware sees, so a
+    // field log shows in which state the joystick got lost (not enumerated,
+    // suspended, or reports failing) and whether the recovery could act.
+    // At most one state line per 250 ms: a flapping state is coalesced
+    // (the next call logs the then-current state) instead of flooding the log.
+    static uint32_t s_lastStateLogMs = 0;
+    if ((mounted != _diagMounted || suspended != _diagSuspended ||
+         reportsFailing != _diagReportsFailing) &&
+        (s_lastStateLogMs == 0 || now - s_lastStateLogMs >= 250)) {
+        s_lastStateLogMs = now;
+        usbLog("[USB] state: mounted=%d suspended=%d reportsFailing=%d failCnt=%ld everMounted=%d t=%lu",
+               (int)mounted, (int)suspended, (int)reportsFailing, (long)_reportFailCount,
+               (int)(_wasEverMounted || mounted), (unsigned long)now);
+        _diagMounted = mounted;
+        _diagSuspended = suspended;
+        _diagReportsFailing = reportsFailing;
+    }
+
+    if (mounted) {
+        _wasEverMounted = true;
+        _unmountedSinceMs = 0;
+    } else if (_wasEverMounted && _unmountedSinceMs == 0) {
+        _unmountedSinceMs = now;
+    }
+
+    // Never before the first enumeration (pedal used wireless only / no cable)
+    // and never while the host suspended the bus (PC asleep): a reattach there
+    // could wake the PC.
+    if (!_wasEverMounted || suspended) {
+        _reportFailCount = 0;
+        return false;
+    }
+    if (_lastUsbRecoveryMs != 0 && now - _lastUsbRecoveryMs < USB_RECOVERY_COOLDOWN_MS) {
+        return false;
+    }
+
+    bool reportsStuck = mounted && _reportFailCount > 0 &&
+                        now - _firstReportFailMs >= USB_REPORT_FAIL_RECOVER_MS;
+    bool lostByHost = !mounted && _unmountedSinceMs != 0 &&
+                      now - _unmountedSinceMs >= USB_UNMOUNTED_RECOVER_MS;
+    if (!reportsStuck && !lostByHost) {
+        return false;
+    }
+
+    usbLog("[USB] Joystick %s, forcing USB re-enumeration",
+           reportsStuck ? "reports failing" : "not enumerated by host");
+    tud_disconnect();
+    vTaskDelay(pdMS_TO_TICKS(USB_RECOVERY_DETACH_MS));
+    tud_connect();
+
+    _lastUsbRecoveryMs = now;
+    _reportFailCount = 0;
+    _unmountedSinceMs = 0;
+    return true;
 }
 
 void Joystick_::setVidPidProductVendorDescriptor(int vid, int pid, const char *ProductString, const char *VendorString) {

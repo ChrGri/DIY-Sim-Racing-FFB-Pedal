@@ -644,9 +644,22 @@ void espNowCommunicationTxTask( void * pvParameters )
             #endif
             wirelessComm.sendActionToPedal(i, action);
             sentThisCycle = true;
-            if (i == PEDAL_ID_BRAKE &&
-                dap_actions_st[i].payloadPedalAction_st.rudderAction_u8 != 0 &&
-                dap_actions_st[i].payloadPedalAction_st.systemAction_u8 == 0) {
+            uint8_t rudderAct = dap_actions_st[i].payloadPedalAction_st.rudderAction_u8;
+            uint8_t rudderLeft = PEDAL_ID_UNKNOWN, rudderRight = PEDAL_ID_UNKNOWN;
+            bool rudderEnable = rudderActionPedalPair(rudderAct, &rudderLeft, &rudderRight);
+            if (rudderEnable && (rudderLeft != g_rudderLeftPedal_u8 || rudderRight != g_rudderRightPedal_u8)) {
+              // status/axis source follows the selected pair; drop the stale
+              // status of the old right pedal until the new one reports
+              g_rudderLeftPedal_u8 = rudderLeft;
+              g_rudderRightPedal_u8 = rudderRight;
+              g_pedalStatus_u8 = 0;
+              Serial.printf("[L]Rudder pedal pair: left=%u right=%u\n", rudderLeft, rudderRight);
+            }
+            // refresh the sibling MAC table once per rudder action (sent to
+            // both pedals of the pair, so only react to the left one)
+            if (rudderAct != 0 &&
+                dap_actions_st[i].payloadPedalAction_st.systemAction_u8 == 0 &&
+                (rudderEnable ? (i == rudderLeft) : (i == PEDAL_ID_BRAKE))) {
               syncPairingTableToPedals();
             }
             if (isConfigRequest) {
@@ -888,6 +901,101 @@ bool PedalUpdateIntervalPrint_b=false;
 unsigned long PedalUpdateLast=0;
 unsigned long UARTJoystickUpdateLast=0;
 bool isBridgeInDebugMode_b=false;
+struct PedalHeapStats
+{
+  uint32_t count;
+  double meanFree;
+  double m2Free;
+  uint32_t firstFree;
+  uint32_t lastFree;
+  uint32_t minFree;
+  uint32_t maxFree;
+  uint32_t pedalMinEver;
+  uint32_t lastBlk;
+  uint32_t lastSent;
+};
+static PedalHeapStats g_pedalHeapStats[3] = {};
+
+static int updatePedalHeapStatsFromLog(const char* text)
+{
+  int pedalId = -1;
+  unsigned int freeVal = 0;
+  unsigned int minVal = 0;
+  unsigned int blkVal = 0;
+  unsigned int sentVal = 0;
+  if (sscanf(text, "Pedal:%d [HEAP] free=%u min=%u blk=%u Sent=%u",
+             &pedalId, &freeVal, &minVal, &blkVal, &sentVal) == 5 &&
+      pedalId >= 0 && pedalId < 3)
+  {
+    PedalHeapStats& s = g_pedalHeapStats[pedalId];
+    if (s.count == 0)
+    {
+      s.firstFree = freeVal;
+      s.minFree = freeVal;
+      s.maxFree = freeVal;
+    }
+    else
+    {
+      if (freeVal < s.minFree) s.minFree = freeVal;
+      if (freeVal > s.maxFree) s.maxFree = freeVal;
+    }
+    s.count++;
+    double delta = (double)freeVal - s.meanFree;
+    s.meanFree += delta / (double)s.count;
+    double delta2 = (double)freeVal - s.meanFree;
+    s.m2Free += delta * delta2;
+    s.lastFree = freeVal;
+    s.pedalMinEver = minVal;
+    s.lastBlk = blkVal;
+    s.lastSent = sentVal;
+    return pedalId;
+  }
+  return -1;
+}
+
+static void printPedalHeapStatsForPedal(int i)
+{
+  if (i < 0 || i >= 3) return;
+  const PedalHeapStats& s = g_pedalHeapStats[i];
+  if (s.count == 0) return;
+  double varFree = (s.count > 1) ? (s.m2Free / (double)(s.count - 1)) : 0.0;
+  double stdFree = (varFree > 0.0) ? sqrt(varFree) : 0.0;
+  int32_t netDelta = (int32_t)s.lastFree - (int32_t)s.firstFree;
+#ifdef USB_JOYSTICK
+  tinyusbJoystick_.printf(
+      "Pedal:%d [HEAP STATS] n=%u avg=%.1f std=%.1f min=%u max=%u hwMin=%u blk=%u delta=%d Sent=%u",
+      i, s.count, s.meanFree, stdFree, s.minFree, s.maxFree,
+      s.pedalMinEver, s.lastBlk, netDelta, s.lastSent);
+#else
+  Serial.printf(
+      "[L]Pedal:%d [HEAP STATS] n=%u avg=%.1f std=%.1f min=%u max=%u hwMin=%u blk=%u delta=%d Sent=%u\n",
+      i, s.count, s.meanFree, stdFree, s.minFree, s.maxFree,
+      s.pedalMinEver, s.lastBlk, netDelta, s.lastSent);
+#endif
+}
+
+static void printPedalHeapStats()
+{
+  for (int i = 0; i < 3; i++)
+  {
+    printPedalHeapStatsForPedal(i);
+  }
+}
+
+static bool shouldForwardBridgeLog(const PayloadHidMessage_t& msg, int* outHeapPedalId = nullptr)
+{
+  if (outHeapPedalId) *outHeapPedalId = -1;
+  char buf[sizeof(msg.text_ac)];
+  memcpy(buf, msg.text_ac, sizeof(msg.text_ac) - 1);
+  buf[sizeof(msg.text_ac) - 1] = '\0';
+  if (strstr(buf, "[HEAP]") != nullptr)
+  {
+    int pedalId = updatePedalHeapStatsFromLog(buf);
+    if (outHeapPedalId) *outHeapPedalId = pedalId;
+    return isBridgeInDebugMode_b;
+  }
+  return true;
+}
 bool UARTJoystickUpdate_b=false;
 int joystick_fake_value=0;
 
@@ -1808,9 +1916,17 @@ void serialCommunicationTxTask( void * pvParameters)
         PayloadHidMessage_t receivedMsg;
         if (xQueueReceive(g_messageQueueHandle_pv, &receivedMsg, (TickType_t)0) == pdTRUE)
         {
-          Serial.print("[L]");
-          Serial.println(receivedMsg.text_ac);
-          Serial.println("");
+          int heapPedalId = -1;
+          if (shouldForwardBridgeLog(receivedMsg, &heapPedalId))
+          {
+            Serial.print("[L]");
+            Serial.println(receivedMsg.text_ac);
+            Serial.println("");
+            if (heapPedalId >= 0)
+            {
+              printPedalHeapStatsForPedal(heapPedalId);
+            }
+          }
         }
       #endif
       /*
@@ -1828,6 +1944,11 @@ void serialCommunicationTxTask( void * pvParameters)
         {
           if(isBridgeInDebugMode_b)
           {
+            if(firstDebugMessage_b)
+            {
+              firstDebugMessage_b = false;
+              printPedalHeapStats();
+            }
             for(pedalIDX=0;pedalIDX<3;pedalIDX++)
             {
               if(dap_bridge_state_st.payloadBridgeState_st.pedalAvailability_au8[pedalIDX]==1)
@@ -1906,16 +2027,32 @@ void joystickUpdateTask( void * pvParameters )
             // outward clamps flat near center and ramps from there, with no
             // discontinuity. A second, independent, hardcoded deadzone here
             // was both redundant and (as shipped) buggy - see git history.
-            uint16_t rudderValue = wirelessComm.isPedalWirelessSyncEnabled(2) ? g_pedalThrottleValue_u16 : JOYSTICK_CENTER;
+            uint16_t rudderValue = JOYSTICK_CENTER;
+            if (g_rudderRightPedal_u8 < 3 && wirelessComm.isPedalWirelessSyncEnabled(g_rudderRightPedal_u8))
+            {
+              rudderValue = getPedalJoystickValue(g_rudderRightPedal_u8);
+            }
             SetControllerOutputValueRudder(rudderValue);
             SetControllerOutputValueRudder_brake(JOYSTICK_MIN_VALUE, JOYSTICK_MIN_VALUE);
           }
           if (g_pedalStatus_u8 == 2)
           {
-            uint16_t leftBrakeVal = (dap_bridge_state_st.payloadBridgeState_st.pedalAvailability_au8[0] == 1 && wirelessComm.isPedalWirelessSyncEnabled(0))
-                                      ? g_pedalClutchValue_u16
-                                      : (wirelessComm.isPedalWirelessSyncEnabled(1) ? g_pedalBrakeValue_u16 : JOYSTICK_MIN_VALUE);
-            uint16_t rightBrakeVal = wirelessComm.isPedalWirelessSyncEnabled(2) ? g_pedalThrottleValue_u16 : JOYSTICK_MIN_VALUE;
+            uint16_t leftBrakeVal = JOYSTICK_MIN_VALUE;
+            if (g_rudderLeftPedal_u8 < 3)
+            {
+              if (wirelessComm.isPedalWirelessSyncEnabled(g_rudderLeftPedal_u8))
+                leftBrakeVal = getPedalJoystickValue(g_rudderLeftPedal_u8);
+            }
+            else
+            {
+              // legacy auto pairing: clutch if available, else brake
+              leftBrakeVal = (dap_bridge_state_st.payloadBridgeState_st.pedalAvailability_au8[0] == 1 && wirelessComm.isPedalWirelessSyncEnabled(0))
+                               ? g_pedalClutchValue_u16
+                               : (wirelessComm.isPedalWirelessSyncEnabled(1) ? g_pedalBrakeValue_u16 : JOYSTICK_MIN_VALUE);
+            }
+            uint16_t rightBrakeVal = (g_rudderRightPedal_u8 < 3 && wirelessComm.isPedalWirelessSyncEnabled(g_rudderRightPedal_u8))
+                                       ? getPedalJoystickValue(g_rudderRightPedal_u8)
+                                       : JOYSTICK_MIN_VALUE;
 
             // In Toe Brake mode, the pedals act purely as independent wheel brakes:
             // Rudder yaw (Rz-axis) remains neutral (centered) with zero connection between pedals
@@ -1927,7 +2064,6 @@ void joystickUpdateTask( void * pvParameters )
           joystickSendState();
           if (pedalJoystickUpdate_b)
           {
-            joystickSendState();
             pedalJoystickUpdate_b = false;
           }
           
@@ -2195,6 +2331,9 @@ void hidCommunicaitonRxTask(void *pvParameters)
 {
   unsigned long scan_Last=0;
   unsigned long action_Last=0;
+  #ifdef USB_JOYSTICK
+    tinyusbJoystick_.setRxTaskHandle(xTaskGetCurrentTaskHandle());
+  #endif
   for(;;)
   {
     if (ulTaskNotifyTake(pdTRUE, portMAX_DELAY) > 0)
@@ -2221,45 +2360,37 @@ void hidCommunicaitonRxTask(void *pvParameters)
           
           scan_Last = millis();
         }
-        for(int i=0; i<3;i++)
+        DapConfig_t rxConfig;
+        while(tinyusbJoystick_.configQueue != nullptr && xQueueReceive(tinyusbJoystick_.configQueue, &rxConfig, 0) == pdTRUE)
         {
-          if(tinyusbJoystick_.isConfigGet[i])
+          int pedalIdx = rxConfig.payloadHeader_st.pedalTag_u8;
+          if(pedalIdx >= 0 && pedalIdx < 3)
           {
-            //Serial.println("");
-            //Serial.printf("[L]Get config for pedal: %d\n", i);
-            int pedalIdx = tinyusbJoystick_.tmpConfig[i].payloadHeader_st.pedalTag_u8;
-            memcpy(&dap_config_st[pedalIdx], &tinyusbJoystick_.tmpConfig[i], sizeof(DapConfig_t));
+            memcpy(&dap_config_st[pedalIdx], &rxConfig, sizeof(DapConfig_t));
             configUpdateAvailable[pedalIdx] = true;
-            tinyusbJoystick_.isConfigGet[i]=false;
           }
         }
-        for(int i =0; i<8; i++)
+        DapActions_t rxAction;
+        while(tinyusbJoystick_.actionQueue != nullptr && xQueueReceive(tinyusbJoystick_.actionQueue, &rxAction, 0) == pdTRUE)
         {
-          if(tinyusbJoystick_.isActionGet[i])
-          {
-            //Serial.println("");
-            //Serial.printf("[L]Get action for pedal: %d time: %lu\n", i, millis()-action_Last);
-            //action_Last=millis();
-            int pedalIdx = tinyusbJoystick_.tmpAction[i].payloadHeader_st.pedalTag_u8;
-            uint8_t sysAction = tinyusbJoystick_.tmpAction[i].payloadPedalAction_st.systemAction_u8;
-            if (sysAction == (uint8_t)PedalSystemAction::SET_ASSIGNMENT_0) {
-              pushPedalAssignmentAction(pedalIdx, 0, tinyusbJoystick_.tmpAction[i]);
-            } else if (sysAction == (uint8_t)PedalSystemAction::SET_ASSIGNMENT_1) {
-              pushPedalAssignmentAction(pedalIdx, 1, tinyusbJoystick_.tmpAction[i]);
-            } else if (sysAction == (uint8_t)PedalSystemAction::SET_ASSIGNMENT_2) {
-              pushPedalAssignmentAction(pedalIdx, 2, tinyusbJoystick_.tmpAction[i]);
-            } else if (sysAction == (uint8_t)PedalSystemAction::CLEAR_ASSIGNMENT) {
-              clearPedalAssignmentAction(pedalIdx, tinyusbJoystick_.tmpAction[i]);
-            } else if (sysAction == (uint8_t)PedalSystemAction::ASSIGNMENT_CHECK_BEEP) {
-              if (pedalIdx >= 0 && pedalIdx < 3 && wirelessComm.getPedalMac(pedalIdx)[0] != 0) {
-                wirelessComm.sendActionToPedal(pedalIdx, tinyusbJoystick_.tmpAction[i]);
-              }
-            } else if(pedalIdx == PEDAL_ID_CLUTCH || pedalIdx == PEDAL_ID_BRAKE || pedalIdx == PEDAL_ID_THROTTLE)
-            {
-              //forward to pedal
-              queuePedalAction(pedalIdx, tinyusbJoystick_.tmpAction[i]);
+          int pedalIdx = rxAction.payloadHeader_st.pedalTag_u8;
+          uint8_t sysAction = rxAction.payloadPedalAction_st.systemAction_u8;
+          if (sysAction == (uint8_t)PedalSystemAction::SET_ASSIGNMENT_0) {
+            pushPedalAssignmentAction(pedalIdx, 0, rxAction);
+          } else if (sysAction == (uint8_t)PedalSystemAction::SET_ASSIGNMENT_1) {
+            pushPedalAssignmentAction(pedalIdx, 1, rxAction);
+          } else if (sysAction == (uint8_t)PedalSystemAction::SET_ASSIGNMENT_2) {
+            pushPedalAssignmentAction(pedalIdx, 2, rxAction);
+          } else if (sysAction == (uint8_t)PedalSystemAction::CLEAR_ASSIGNMENT) {
+            clearPedalAssignmentAction(pedalIdx, rxAction);
+          } else if (sysAction == (uint8_t)PedalSystemAction::ASSIGNMENT_CHECK_BEEP) {
+            if (pedalIdx >= 0 && pedalIdx < 3 && wirelessComm.getPedalMac(pedalIdx)[0] != 0) {
+              wirelessComm.sendActionToPedal(pedalIdx, rxAction);
             }
-            tinyusbJoystick_.isActionGet[i]=false;
+          } else if(pedalIdx == PEDAL_ID_CLUTCH || pedalIdx == PEDAL_ID_BRAKE || pedalIdx == PEDAL_ID_THROTTLE)
+          {
+            //forward to pedal
+            queuePedalAction(pedalIdx, rxAction);
           }
         }
                         if(tinyusbJoystick_.isMacAddressesGet)
@@ -2462,9 +2593,11 @@ void hidCommunicaitonTxTask(void *pvParameters)
           {
             g_updateBasicState_ab[i]=false;
 
+            /*
             if(isBridgeInDebugMode_b) {
               tinyusbJoystick_.printf("BasicState gesendet - Tag: %d", dap_state_basic_st[i].payloadHeader_st.pedalTag_u8);
             }
+            */
             
             tinyusbJoystick_.sendData((uint8_t*)&dap_state_basic_st[i], sizeof(DapStateBasic_t));
             if(dap_bridge_state_st.payloadBridgeState_st.pedalAvailability_au8[dap_state_basic_st[i].payloadHeader_st.pedalTag_u8]==0)
@@ -2539,7 +2672,6 @@ void hidCommunicaitonTxTask(void *pvParameters)
             Serial.print("[L]Pedal:");
             Serial.print(pedal_config_IDX);
             Serial.println(" config returned");
-            delay(3);
           }
         }
 
@@ -2579,10 +2711,17 @@ void hidCommunicaitonTxTask(void *pvParameters)
           basic_rssi_update=false;
         }
         PayloadHidMessage_t receivedMsg;
-        if (xQueueReceive(g_messageQueueHandle_pv, &receivedMsg, (TickType_t)0) == pdTRUE)
+        while (xQueueReceive(g_messageQueueHandle_pv, &receivedMsg, (TickType_t)0) == pdTRUE)
         {
-          tinyusbJoystick_.sendData((uint8_t*)&receivedMsg, sizeof(PayloadHidMessage_t));
-          delay(1);
+          int heapPedalId = -1;
+          if (shouldForwardBridgeLog(receivedMsg, &heapPedalId))
+          {
+            tinyusbJoystick_.sendData((uint8_t*)&receivedMsg, sizeof(PayloadHidMessage_t));
+            if (heapPedalId >= 0)
+            {
+              printPedalHeapStatsForPedal(heapPedalId);
+            }
+          }
         }
         //
         if(PedalUpdateIntervalPrint_b)
@@ -2597,6 +2736,7 @@ void hidCommunicaitonTxTask(void *pvParameters)
               uint8_t espMac_au8[] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
               WiFi.macAddress(espMac_au8);  
               tinyusbJoystick_.printf("Bridge Mac OverWritted: %02X:%02X:%02X:%02X:%02X:%02X", espMac_au8[0], espMac_au8[1], espMac_au8[2], espMac_au8[3], espMac_au8[4], espMac_au8[5]);
+              printPedalHeapStats();
               
             }
             for(int pedalIDX=0;pedalIDX<3;pedalIDX++)

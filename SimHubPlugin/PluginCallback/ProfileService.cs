@@ -185,10 +185,8 @@ namespace DiyFfbPedal
                     if (!string.IsNullOrEmpty(tmpProfile.ConfigPath[i]) && File.Exists(tmpProfile.ConfigPath[i]))
                     {
                         DAP_config_st tmpConfig = _plugin.ConfigService.ReadConfig(tmpProfile.ConfigPath[i]);
-                        if (_plugin.wpfHandle != null)
-                        {
-                            _plugin.wpfHandle.dap_config_st[i] = tmpConfig;
-                        }
+                        if (_plugin.HardwareGuard != null) tmpConfig = _plugin.HardwareGuard.Protect(i, tmpConfig);
+                        _plugin.dap_config_st[i] = tmpConfig;
                         _plugin.SendConfigWithoutSaveToEEPROM(tmpConfig, (byte)i);
                         var matchedConfig = _plugin.ConfigService.ConfigList.FirstOrDefault(item =>
                             string.Equals(item.FullPath, tmpProfile.ConfigPath[i], StringComparison.OrdinalIgnoreCase));
@@ -197,8 +195,7 @@ namespace DiyFfbPedal
                             _plugin._calculations.ConfigEditing[i] = matchedConfig.FileName;
                         }
                         _plugin._calculations.IsModifiedConfigNotSave[i] = false;
-                        _plugin._calculations.IsApplyingConfig = true;
-                        _plugin._calculations.configApplyLockLast = DateTime.Now;
+                        _plugin.ConfigLiveService?.BeginApplyConfig();
                         //System.Threading.Thread.Sleep(100);
                     }
                     ApplyProfileEffects(tmpProfile, i);
@@ -217,12 +214,13 @@ namespace DiyFfbPedal
                     if (tmpProfile.ConfigPath[i] != "" && File.Exists(tmpProfile.ConfigPath[i]))
                     {
                         DAP_config_st tmpConfig = _plugin.ConfigService.ReadConfig(tmpProfile.ConfigPath[i]);
+                        // automatic game switch: keep hardware silently, no toast while driving
+                        if (_plugin.HardwareGuard != null) tmpConfig = _plugin.HardwareGuard.Protect(i, tmpConfig, notify: false);
                         ConfigBuffer[i] = tmpConfig;
                         GameConfigPathBuffer[i] = tmpProfile.ConfigPath[i];
                         GamePofileConfigChange_b[i] = true;
                         _plugin._calculations.IsModifiedConfigNotSave[i] = false;
-                        _plugin._calculations.IsApplyingConfig = true;
-                        _plugin._calculations.configApplyLockLast = DateTime.Now;
+                        _plugin.ConfigLiveService?.BeginApplyConfig();
                         /*
                         _plugin.wpfHandle.dap_config_st[i] = tmpConfig;
                         _plugin.SendConfigWithoutSaveToEEPROM(tmpConfig, (byte)i);

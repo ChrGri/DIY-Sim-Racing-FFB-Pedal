@@ -21,12 +21,14 @@ namespace DiyFfbPedal.UIFunction
             if (_instance == null)
             {
                 _instance = new EffectTestWindow(plugin, currentSlot);
-                if (owner != null) _instance.Owner = owner;
+                _instance.WindowStartupLocation = WindowStartupLocation.CenterScreen;
                 _instance.Closed += (s, e) => _instance = null;
                 _instance.Show();
             }
             else
             {
+                if (_instance.WindowState == WindowState.Minimized)
+                    _instance.WindowState = WindowState.Normal;
                 _instance.Activate();
             }
         }

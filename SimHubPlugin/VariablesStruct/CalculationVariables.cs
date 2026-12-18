@@ -81,7 +81,7 @@ namespace DiyFfbPedal
         public DateTime bridgeConnetionlastTime = DateTime.Now;
         public bool[] configPreviewLock = new bool[3] { false, false, false};
         public DateTime[] configPreviewLockLast = new DateTime[3];
-        public DateTime configApplyLockLast = DateTime.Now;
+        public DateTime configApplyLockLast = DateTime.UtcNow;
         public string[] ConfigEditing = new string[3] { string.Empty, string.Empty, string.Empty};
         public string ProfileEditing = string.Empty;
         public string ProfileSelected = string.Empty;
@@ -123,6 +123,12 @@ namespace DiyFfbPedal
             get => _bridgeConnectingString;
             set { _bridgeConnectingString = value; OnPropertyChanged(nameof(BridgeConnetingString)); }
         }
+        public int HidRxRateHz { get; set; }
+        public int HidTxRateHz { get; set; }
+        public long[] PedalHidRxCount = new long[3];
+        public long[] PedalHidTxCount = new long[3];
+        public int[] PedalHidRxRateHz = new int[3];
+        public int[] PedalHidTxRateHz = new int[3];
         private string _pedalConnectingString;
         public string PedalConnetingString
         {
@@ -225,6 +231,49 @@ namespace DiyFfbPedal
             if (ServoErrorLastTicks == null || pedal < 0 || pedal >= ServoErrorLastTicks.Length) return false;
             long last = System.Threading.Interlocked.Read(ref ServoErrorLastTicks[pedal]);
             return last != 0 && (DateTime.UtcNow.Ticks - last) < holdTime.Ticks;
+        }
+
+        public volatile bool WebSerialLogEnabled = false;
+        private readonly object _pedalSerialLogLock = new object();
+        private readonly StringBuilder _pedalSerialLog = new StringBuilder();
+        private const int MaxPedalSerialLogChars = 65536;
+
+        public void AppendPedalSerialLog(string text, bool autoClean)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            lock (_pedalSerialLogLock)
+            {
+                if (autoClean)
+                {
+                    int lines = 0;
+                    for (int i = 0; i < _pedalSerialLog.Length; i++)
+                    {
+                        if (_pedalSerialLog[i] == '\n') lines++;
+                    }
+                    if (lines > 300) _pedalSerialLog.Clear();
+                }
+                _pedalSerialLog.Append(text);
+                if (_pedalSerialLog.Length > MaxPedalSerialLogChars)
+                {
+                    _pedalSerialLog.Remove(0, _pedalSerialLog.Length - MaxPedalSerialLogChars);
+                }
+            }
+        }
+
+        public string GetPedalSerialLog()
+        {
+            lock (_pedalSerialLogLock)
+            {
+                return _pedalSerialLog.ToString();
+            }
+        }
+
+        public void ClearPedalSerialLog()
+        {
+            lock (_pedalSerialLogLock)
+            {
+                _pedalSerialLog.Clear();
+            }
         }
     }
 }

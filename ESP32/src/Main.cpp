@@ -79,6 +79,9 @@ DapActionOta_t dap_action_ota_st;   // OTA command(do not check version)
 volatile uint8_t g_pedalOperationalState_u8 = (uint8_t)PEDAL_STATE_ACTIVE_E;
 // Set at boot when the servo was not found: home as soon as it shows up
 volatile bool g_homingAfterServoFound_b = false;
+#ifdef SERVO_POWER_PIN
+uint32_t g_servoPowerOnMs_u32 = 0; // millis() of the one-time servo switch-on in setup()
+#endif
 
 /**********************************************************************************************/
 /*                                                                                            */
@@ -397,13 +400,6 @@ KalmanFilter1stOrder *kalman = NULL;
 #include "SignalFilter_2nd_order.h"
 KalmanFilter2ndOrder *kalman_2nd_order = NULL;
 
-#include "SignalFilter_IMM.h"
-KalmanFilterIMM *kalman_imm = NULL;
-
-// plate inertia identification for the IMM filter, requested after each homing
-#include "PlateInertiaIdentification.h"
-PlateInertiaIdentification plateInertiaIdentification;
-volatile bool g_plateInertiaIdentificationRequested_b = false;
 
 /**********************************************************************************************/
 /*                                                                                            */
@@ -1013,10 +1009,15 @@ void setup() {
 #endif
 #endif
 #ifdef SERVO_POWER_PIN
-  // Keep the servo off until StepperWithLimits powers it up from a defined
-  // state (UART idle level first, then power, see powerCycleServo())
+  // Boards with a servo power switch (PCBA V2): switch the servo on once,
+  // here, and leave it on - like the self-solder boards, which have no switch.
+  // No power cycling: every switch-on hard-charges the servo's bulk caps
+  // (inrush through the board ground, suspected in burned USB hub ICs).
+  // StepperWithLimits waits SERVO_BOOT_TIME_MS from this point before the
+  // UART starts; TX/RX stay released until then.
   pinMode(SERVO_POWER_PIN, OUTPUT);
-  digitalWrite(SERVO_POWER_PIN, LOW);
+  digitalWrite(SERVO_POWER_PIN, HIGH);
+  g_servoPowerOnMs_u32 = millis();
 #endif
 #if defined(ISV57_RXPIN) && (ISV57_RXPIN >= 0)
   pinMode(ISV57_RXPIN, INPUT);
@@ -1436,7 +1437,6 @@ void setup() {
   // setup Kalman filters
   kalman = new KalmanFilter1stOrder(loadcell->getVarianceEstimate());
   kalman_2nd_order = new KalmanFilter2ndOrder(loadcell->getVarianceEstimate());
-  kalman_imm = new KalmanFilterIMM(loadcell->getVarianceEstimate());
 
   // Servo not found (e.g. ESP32 on USB, servo powered later): wait in standby
   // instead of restarting the ESP. The servo task keeps looking for the servo,
@@ -1463,7 +1463,6 @@ void setup() {
   } else {
     g_pedalOperationalState_u8 = (uint8_t)PEDAL_STATE_ACTIVE_E;
     performPedalHomingSequence(dap_config_st_local);
-    g_plateInertiaIdentificationRequested_b = true;
   }
 
   // send to config handling task
@@ -2448,9 +2447,12 @@ void IRAM_ATTR_FLAG pedalUpdateTask(void *pvParameters) {
                       .kfModelNoise_u8) /
                      5000.0f;
       static float lastPedalForce_fl32 = 0.0f;
-      static uint8_t s_lastKfModelOrder_u8 = 0xFF;
       uint8_t kfModelOrder_u8 =
           dap_config_pedalUpdateTask_st.payloadPedalConfig_st.kfModelOrder_u8;
+      // 4 was the removed IMM filter: old configs fall back to the default filter
+      if (kfModelOrder_u8 > 3) {
+        kfModelOrder_u8 = 0;
+      }
       // const velocity model denoising filter
       switch (kfModelOrder_u8) {
       case 0: // const. velocity Kalman filter
@@ -2477,45 +2479,6 @@ void IRAM_ATTR_FLAG pedalUpdateTask(void *pvParameters) {
             ((float)REPETITION_INTERVAL_PEDAL_UPDATE_TASK_IN_US_I64 * 1e-6f);
         lastPedalForce_fl32 = filteredReading;
         break;
-      case 4: // IMM Kalman filter (HOLD / MOVE hypotheses)
-      {
-        // the loadcell noise was identified in loadcell units, scale it to
-        // pedal force units (conversion is linear in the loadcell force)
-        float loadcellToPedalForceGain_fl32 = convertToPedalForce(
-            1.0f, sledPosition, &dap_config_pedalUpdateTask_st);
-        kalman_imm->setMeasurementVariance(
-            loadcell->getVarianceEstimate() * loadcellToPedalForceGain_fl32 *
-            loadcellToPedalForceGain_fl32);
-
-        // start from the current force when the filter gets selected
-        if (s_lastKfModelOrder_u8 != kfModelOrder_u8) {
-          kalman_imm->reset(pedalForce_fl32);
-        }
-
-        // known inputs: admittance model position and acceleration of the
-        // previous cycle (plate inertia and foot reaction are explained by them)
-        filteredReading = kalman_imm->filteredValue(
-            pedalForce_fl32, newLoadcellSample_b, cycleTime_s_fl32,
-            dap_config_pedalUpdateTask_st.payloadPedalConfig_st
-                .kfModelNoise_u8,
-            admittanceStates_st.physicalPos_m,
-            admittanceStates_st.virtualAcc_mps2);
-        changeVelocity = kalman_imm->changeVelocity();
-
-        // 1 Hz debug print of the estimated foot stiffness
-        static uint32_t s_lastImmDebugPrintMs_u32 = 0;
-        if ((dap_config_pedalUpdateTask_st.payloadPedalConfig_st
-                 .debugFlags0_u8 &
-             DEBUG_INFO_0_STATE_EXTENDED_INFO_STRUCT_U8) &&
-            (millis() - s_lastImmDebugPrintMs_u32 > 1000u)) {
-          s_lastImmDebugPrintMs_u32 = millis();
-          ActiveSerial->printf(
-              "[IMM] k_foot=%.0f kg/m, mu_hold=%.2f\n",
-              kalman_imm->footStiffness_kgPerM(),
-              kalman_imm->holdProbability());
-        }
-        break;
-      }
       default: // No filter
         filteredReading = pedalForce_fl32;
         changeVelocity =
@@ -2523,7 +2486,6 @@ void IRAM_ATTR_FLAG pedalUpdateTask(void *pvParameters) {
             ((float)REPETITION_INTERVAL_PEDAL_UPDATE_TASK_IN_US_I64 * 1e-6f);
         lastPedalForce_fl32 = filteredReading;
       }
-      s_lastKfModelOrder_u8 = kfModelOrder_u8;
       // write filter reading into calculation_st
       dap_calculationVariables_st.currentForceReading_fl32 = filteredReading;
 
@@ -2574,7 +2536,6 @@ void IRAM_ATTR_FLAG pedalUpdateTask(void *pvParameters) {
         delay(100);
         ActiveSerial->println("Waking up pedal -> running homing sequence");
         performPedalHomingSequence(dap_config_pedalUpdateTask_st);
-        g_plateInertiaIdentificationRequested_b = true;
         stepper->servoStatus = SERVO_CONNECTED;
         g_pedalOperationalState_u8 = (uint8_t)PEDAL_STATE_ACTIVE_E;
         servoActionLast = millis();
@@ -2922,16 +2883,9 @@ void IRAM_ATTR_FLAG pedalUpdateTask(void *pvParameters) {
             endstopBehavior_st.travelRange_mm_fl32, 0.0f,
             10.0f); // constrain the stiffness to a max value for safety
 
-        // HOLD probability of the IMM force filter adds damping near standstill
-        float holdProbability_01 =
-            (dap_config_pedalUpdateTask_st.payloadPedalConfig_st
-                 .kfModelOrder_u8 == 4)
-                ? kalman_imm->holdProbability()
-                : 0.0f;
-
         // Racing Pedal control algorithm (Throttle / Brake / Clutch)
         // debug telemetry (incl. the Landi detector) only when the extended
-        // state is streamed; admittanceStates_st is always needed (IMM inputs)
+        // state is streamed; admittanceStates_st is always needed
         bool extendedTelemetry_b =
             (dap_config_pedalUpdateTask_st.payloadPedalConfig_st.debugFlags0_u8 &
              DEBUG_INFO_0_STATE_EXTENDED_INFO_STRUCT_U8) != 0;
@@ -2939,94 +2893,13 @@ void IRAM_ATTR_FLAG pedalUpdateTask(void *pvParameters) {
             filteredReading, stepper, &forceCurve, &dap_calculationVariables_st,
             &dap_config_pedalUpdateTask_st, effectOffsets_st, endstopBehavior_st,
             extendedTelemetry_b ? &admittanceDebugInfo_st : nullptr,
-            &admittanceStates_st, holdProbability_01, cycleTime_s_fl32,
+            &admittanceStates_st, cycleTime_s_fl32,
             brakeResistorAvailable_01,
             stepper->getBrakeResistorActivationVoltage(),
             &s_brakeResistorDutyRequest_01);
         positionWithoutEffect = (int32_t)Position_Next_fl32;
       }
 
-      // Plate inertia identification (IMM filter only, not in rudder mode, only
-      // if the experimental inertia compensation is enabled): runs once after
-      // each homing, moves the pedal along a small two-tone trajectory and
-      // identifies inertia coefficient and delay of the plate.
-      static float s_identRestSledPos_mm_fl32 = 0.0f;
-      static float s_identArcPerSledMm_m_fl32 = 0.0f;
-      if (g_plateInertiaIdentificationRequested_b) {
-        g_plateInertiaIdentificationRequested_b = false;
-        bool isRudderModeActive_b =
-            dap_calculationVariables_st.rudderStatus_b ||
-            dap_calculationVariables_st.helicopterRudderStatus_b;
-        if ((dap_config_pedalUpdateTask_st.payloadPedalConfig_st
-                 .kfModelOrder_u8 == 4) &&
-            kalman_imm->isInertiaCompensationEnabled() &&
-            !isRudderModeActive_b &&
-            (g_pedalOperationalState_u8 == (uint8_t)PEDAL_STATE_ACTIVE_E)) {
-          // local gain pedal arc (m) per sled mm at the rest position
-          s_identRestSledPos_mm_fl32 = sledPosition;
-          float leverArm_m_fl32 =
-              ((float)dap_config_pedalUpdateTask_st.payloadPedalConfig_st
-                   .lengthPedalB_i16 +
-               (float)dap_config_pedalUpdateTask_st.payloadPedalConfig_st
-                   .lengthPedalD_i16) *
-              0.001f;
-          float angleAtRest_deg_fl32 = pedalInclineAngleDeg(
-              s_identRestSledPos_mm_fl32, &dap_config_pedalUpdateTask_st);
-          float angleAtRestPlus1mm_deg_fl32 =
-              pedalInclineAngleDeg(s_identRestSledPos_mm_fl32 + 1.0f,
-                                   &dap_config_pedalUpdateTask_st);
-          s_identArcPerSledMm_m_fl32 =
-              fabsf(angleAtRestPlus1mm_deg_fl32 - angleAtRest_deg_fl32) *
-              DEG_TO_RAD_FL32 * leverArm_m_fl32;
-
-          if (s_identArcPerSledMm_m_fl32 > 1e-5f) {
-            float loadcellToPedalForceGain_fl32 = convertToPedalForce(
-                1.0f, sledPosition, &dap_config_pedalUpdateTask_st);
-            ActiveSerial->println("[IMM] Plate inertia identification started");
-            plateInertiaIdentification.start(
-                loadcell->getVarianceEstimate() *
-                loadcellToPedalForceGain_fl32 * loadcellToPedalForceGain_fl32);
-          }
-        }
-      }
-      if (plateInertiaIdentification.isActive()) {
-        float arcOffset_m_fl32 = plateInertiaIdentification.update(
-            (float)REPETITION_INTERVAL_PEDAL_UPDATE_TASK_IN_US_I64 * 1e-6f,
-            newLoadcellSample_b, pedalForce_fl32);
-
-        // override the strategy target with the excitation trajectory
-        float sledMmPerStep_fl32 =
-            motorRevolutionsPerSteps_fl32 *
-            (float)dap_config_pedalUpdateTask_st.payloadPedalConfig_st
-                .spindlePitch_mmPerRev_u8;
-        float targetSledPos_mm_fl32 =
-            s_identRestSledPos_mm_fl32 +
-            arcOffset_m_fl32 / s_identArcPerSledMm_m_fl32;
-        Position_Next_fl32 = (float)stepper->getMinPosition() +
-                             targetSledPos_mm_fl32 / sledMmPerStep_fl32;
-        positionWithoutEffect = (int32_t)Position_Next_fl32;
-
-        if (!plateInertiaIdentification.isActive()) {
-          if (plateInertiaIdentification.isResultValid()) {
-            kalman_imm->setInertiaModel(
-                plateInertiaIdentification.getInertiaCoefficient_kgPerMps2(),
-                plateInertiaIdentification.getDelay_s());
-            ActiveSerial->printf(
-                "[IMM] Plate inertia: c_m=%.4f kg/(m/s^2) (m_eq=%.3f kg), "
-                "delay=%.2f ms, k_g=%.1f kg/m\n",
-                plateInertiaIdentification.getInertiaCoefficient_kgPerMps2(),
-                plateInertiaIdentification.getInertiaCoefficient_kgPerMps2() *
-                    9.81f,
-                plateInertiaIdentification.getDelay_s() * 1000.0f,
-                plateInertiaIdentification.getGravityStiffness_kgPerM());
-          } else {
-            ActiveSerial->println(
-                "[IMM] Plate inertia identification failed (foot on pedal?), "
-                "keeping previous inertia model");
-          }
-          kalman_imm->reset(pedalForce_fl32);
-        }
-      }
       // end profiler 4, movement strategy
       profiler_pedalUpdateTask.end(5);
 
@@ -3244,16 +3117,12 @@ void IRAM_ATTR_FLAG pedalUpdateTask(void *pvParameters) {
                  dap_calculationVariables_st.stepperPosRange_fl32 / 2),
                 dap_calculationVariables_st.softEndstopMinStepperPos_i32,
                 dap_calculationVariables_st.softEndstopMinStepperPos_i32 +
-                    dap_calculationVariables_st.stepperPosRange_fl32 / 2.0f,
-                dap_config_pedalUpdateTask_st.payloadPedalConfig_st
-                    .maxGameOutput_u8);
+                    dap_calculationVariables_st.stepperPosRange_fl32 / 2.0f);
           } else {
             joystickNormalizedToInt32_orig = NormalizeControllerOutputValue(
                 filteredReading,
                 dap_calculationVariables_st.forceMin_fl32,
-                dap_calculationVariables_st.forceMax_fl32,
-                dap_config_pedalUpdateTask_st.payloadPedalConfig_st
-                    .maxGameOutput_u8);
+                dap_calculationVariables_st.forceMax_fl32);
           }
         } else {
           if (1 == dap_config_pedalUpdateTask_st.payloadPedalConfig_st
@@ -3262,7 +3131,7 @@ void IRAM_ATTR_FLAG pedalUpdateTask(void *pvParameters) {
             // hunting/vibration from real pedal input, so the travel output
             // stays a clean 0 until the force has reached forceMin once.
             // Latched, i.e. it only closes again once the pedal is back in
-            // the 0.5% start deadzone of NormalizeConam lautesten trollerOutputValue():
+            // the 0.5% start deadzone of NormalizeControllerOutputValue():
             // just above preload the expected force rises by only
             // range/100 per % travel (0.03kg for a 3kg range), well below
             // the loadcell noise (~0.1kg), so a force-based close made the
@@ -3278,16 +3147,12 @@ void IRAM_ATTR_FLAG pedalUpdateTask(void *pvParameters) {
               travelJoystick_01 = 0.0f;
             }
             joystickNormalizedToInt32_orig = NormalizeControllerOutputValue(
-                travelJoystick_01, 0.0f, 1.0f,
-                dap_config_pedalUpdateTask_st.payloadPedalConfig_st
-                    .maxGameOutput_u8);
+                travelJoystick_01, 0.0f, 1.0f);
           } else {
             joystickNormalizedToInt32_orig = NormalizeControllerOutputValue(
                 filteredReading,
                 dap_calculationVariables_st.forceMin_fl32,
-                dap_calculationVariables_st.forceMax_fl32,
-                dap_config_pedalUpdateTask_st.payloadPedalConfig_st
-                    .maxGameOutput_u8);
+                dap_calculationVariables_st.forceMax_fl32);
           }
         }
         if ((dap_calculationVariables_st.rudderStatus_b ||
@@ -3314,6 +3179,12 @@ void IRAM_ATTR_FLAG pedalUpdateTask(void *pvParameters) {
           joystickNormalizedToInt32_eval = forceCurve.EvalJoystickCubicSpline(
               &dap_config_pedalUpdateTask_st, &dap_calculationVariables_st,
               joystickfrac);
+          // Limit after the curve: max game output is the highest value the game
+          // ever sees, whatever the shape of the curve.
+          joystickNormalizedToInt32_eval =
+              fminf(joystickNormalizedToInt32_eval,
+                    (float)dap_config_pedalUpdateTask_st.payloadPedalConfig_st
+                        .maxGameOutput_u8);
         }
 
         // Clamp before anything else touches this value: the cubic-spline
@@ -3632,13 +3503,6 @@ void IRAM_ATTR_FLAG pedalUpdateTask(void *pvParameters) {
             (uint8_t)lroundf(brakeResistorDuty_01 * 255.0f); // PWM duty
         dap_state_extended_st_lcl_pedalUpdateTask.payloadPedalStateExtended_st
             .oscillationMonitorValue_u8 = 0.0f;
-        // IMM filter: probability of the MOVE hypothesis (0 = HOLD, 255 = MOVE)
-        if (dap_config_pedalUpdateTask_st.payloadPedalConfig_st
-                .kfModelOrder_u8 == 4) {
-          dap_state_extended_st_lcl_pedalUpdateTask.payloadPedalStateExtended_st
-              .oscillationMonitorValue_u8 =
-              (uint8_t)(kalman_imm->moveProbability() * 255.0f);
-        }
 
         dap_state_extended_st_lcl_pedalUpdateTask.payloadPedalStateExtended_st
             .admittance_expectedForce_N =
@@ -3717,7 +3581,18 @@ void IRAM_ATTR_FLAG pedalUpdateTask(void *pvParameters) {
 /**********************************************************************************************/
 
 #ifdef USB_JOYSTICK
+// USB state/recovery lines of the joystick also go to the bridge log, so they
+// are visible even when the pedal's own USB (CDC) is the thing that dropped.
+static void usbDiagToBridgeLog(const char *msg) {
+#ifdef ESPNOW_Enable
+  wirelessComm.sendLogToBridge("Pedal:%d %s", (int)s_usbInitPedalId_u8, msg);
+#else
+  (void)msg; // no bridge without ESP-NOW; the line already went to serial
+#endif
+}
+
 void IRAM_ATTR_FLAG joystickOutputTask(void *pvParameters) {
+  SetControllerUsbLogHook(usbDiagToBridgeLog);
 
   // Ensure HID gamepad is immediately initialized to 0% as soon as task starts
   if (usbManager.isJoystickReady()) {
@@ -3747,6 +3622,9 @@ void IRAM_ATTR_FLAG joystickOutputTask(void *pvParameters) {
       (REPETITION_INTERVAL_JOYSTICKOUTPUT_TASK_IN_US_I64 / 1000) * 3);
 
   for (;;) {
+    // Host lost the joystick (port reset / glitch, "device descriptor
+    // request failed")? Re-enumerate instead of staying gone until replug.
+    RecoverControllerUsbIfStuck();
     bool isReady_b = usbManager.isJoystickReady();
 
     // If USB just transitioned to ready (e.g. host enumeration completed),
@@ -4087,18 +3965,11 @@ void IRAM_ATTR_FLAG serialCommunicationTaskRx(void *pvParameters) {
             // MAC to resolve here any more - just flip the mode flags. The
             // wireless receive path accepts DapRudder_t packets from any
             // configured sibling pedal.
-            if (rudderAct == (uint8_t)RudderAction::RUDDER_THROTTLE_AND_BRAKE ||
-                rudderAct ==
-                    (uint8_t)RudderAction::RUDDER_THROTTLE_AND_CLUTCH) {
+            if (isAirplaneRudderAction(rudderAct)) {
               dap_calculationVariables_st.rudderStatus_b = true;
               dap_calculationVariables_st.helicopterRudderStatus_b = false;
               ActiveSerial->println("Rudder Plane on");
-            } else if (rudderAct ==
-                           (uint8_t)
-                               RudderAction::HELIRUDDER_THROTTLE_AND_BRAKE ||
-                       rudderAct ==
-                           (uint8_t)
-                               RudderAction::HELIRUDDER_THROTTLE_AND_CLUTCH) {
+            } else if (isHelicopterRudderAction(rudderAct)) {
               dap_calculationVariables_st.helicopterRudderStatus_b = true;
               dap_calculationVariables_st.rudderStatus_b = false;
               ActiveSerial->println("Rudder Helicopter on");
@@ -4897,8 +4768,16 @@ void IRAM_ATTR_FLAG espNowCommunicationTaskTx(void *pvParameters) {
           static uint32_t lastTxHealthCheck_u32 = 0;
           static uint32_t lastTxFail_u32 = 0;
           static uint32_t lastTxErr_u32 = 0;
-          if (millis() - lastTxHealthCheck_u32 > 5000) {
+          static uint32_t lastHeapLog_u32 = 0;
+          if (!packetSentThisCycle && millis() - lastTxHealthCheck_u32 > 5000) {
             lastTxHealthCheck_u32 = millis();
+            // Heap state, to tell a leak (free/min falling over the session)
+            // from fragmentation (free fine, largest block small) - both make
+            // esp_now_send() fail with ESP_ERR_ESPNOW_NO_MEM.
+            uint32_t heapFree = esp_get_free_heap_size();
+            uint32_t heapMin = esp_get_minimum_free_heap_size();
+            uint32_t heapBlock =
+                heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
             const uint8_t *hostMac = wirelessComm.getHostMac();
             bool hostMacEmpty = true;
             for (int i = 0; i < 6; i++) {
@@ -4913,18 +4792,38 @@ void IRAM_ATTR_FLAG espNowCommunicationTaskTx(void *pvParameters) {
                 txErr != lastTxErr_u32) {
               ActiveSerial->printf(
                   "[ESPNOW TX] Unhealthy: host=%02X:%02X:%02X:%02X:%02X:%02X%s "
-                  "ch=%d role=%d Sent=%u Fail=%u(+%u) Err=%u(+%u)\n",
+                  "ch=%d role=%d Sent=%u Fail=%u(+%u) Err=%u(+%u) lastErr=%s "
+                  "noMem=%u heap=%u min=%u blk=%u\n",
                   hostMac[0], hostMac[1], hostMac[2], hostMac[3], hostMac[4],
                   hostMac[5], hostMacEmpty ? " (EMPTY)" : "",
                   wirelessComm.getChannel(), pedalId,
                   wirelessComm.getTxSuccessCount(), txFail,
-                  txFail - lastTxFail_u32, txErr, txErr - lastTxErr_u32);
+                  txFail - lastTxFail_u32, txErr, txErr - lastTxErr_u32,
+                  wirelessComm.getLastTxErrName(),
+                  wirelessComm.getTxNoMemCount(), heapFree, heapMin, heapBlock);
               wirelessComm.sendLogToBridge(
                   "Pedal:%d [ESPNOW TX] Unhealthy: ch=%d Sent=%u Fail=%u(+%u) "
-                  "Err=%u(+%u)",
+                  "Err=%u(+%u) lastErr=%s noMem=%u rudderPartner=%u "
+                  "peerAddFail=%u heap=%u min=%u blk=%u",
                   pedalId, wirelessComm.getChannel(),
                   wirelessComm.getTxSuccessCount(), txFail,
-                  txFail - lastTxFail_u32, txErr, txErr - lastTxErr_u32);
+                  txFail - lastTxFail_u32, txErr, txErr - lastTxErr_u32,
+                  wirelessComm.getLastTxErrName(),
+                  wirelessComm.getTxNoMemCount(),
+                  wirelessComm.getRudderPartnerId(),
+                  wirelessComm.getRudderTxPeerAddFailCount(), heapFree,
+                  heapMin, heapBlock);
+              lastHeapLog_u32 = millis();
+              packetSentThisCycle = true;
+            } else if (millis() - lastHeapLog_u32 > 60000) {
+              // healthy: heap once a minute, so a slow leak shows up in the
+              // bridge log before sending starts to fail
+              lastHeapLog_u32 = millis();
+              wirelessComm.sendLogToBridge(
+                  "Pedal:%d [HEAP] free=%u min=%u blk=%u Sent=%u", pedalId,
+                  heapFree, heapMin, heapBlock,
+                  wirelessComm.getTxSuccessCount());
+              packetSentThisCycle = true;
             }
             lastTxFail_u32 = txFail;
             lastTxErr_u32 = txErr;
@@ -5171,7 +5070,8 @@ void IRAM_ATTR_FLAG espNowCommunicationTaskTx(void *pvParameters) {
                 packetSentThisCycle = true;
               }
             }
-            if (g_espNowRudderUpdate_b) {
+            if (g_espNowRudderUpdate_b &&
+                millis() - g_lastRudderEchoOk_ms < RUDDER_SYNC_TIMEOUT_MS) {
               const DapRudder_t &rudderRx = wirelessComm.getRudderRx();
               dap_calculationVariables_st.syncPedalPosition_u32 =
                   rudderRx.payloadRudderState_st.pedalPosition_u16;
@@ -5180,6 +5080,25 @@ void IRAM_ATTR_FLAG espNowCommunicationTaskTx(void *pvParameters) {
               dap_calculationVariables_st.syncPedalForce_N_fl32 =
                   rudderRx.payloadRudderState_st.pedalForce_N_fl32;
               g_espNowRudderUpdate_b = false;
+            }
+            // No sync from the partner pedal (never received, partner off,
+            // version mismatch, MAC unknown, radio trouble): mark the
+            // partner data invalid. The rudder model then decouples and
+            // the pedal behaves like a single pedal with centering spring.
+            // Without this, the initial/last partner position stayed
+            // "valid" forever and the coupling pulled the pedal towards a
+            // phantom partner (e.g. 0 = released -> this pedal driven deep,
+            // little travel left). rudderSyncDelay_ms = 255 tells the
+            // plugin that the sync is missing.
+            // Same when only one direction works (partner does not echo our
+            // packets): both pedals must decouple, otherwise this pedal
+            // fights a partner that does not follow and feels very stiff.
+            g_espNowRudderUpdate_b = false;
+            if (millis() - g_lastRudderSyncRx_ms > RUDDER_SYNC_TIMEOUT_MS ||
+                millis() - g_lastRudderEchoOk_ms > RUDDER_SYNC_TIMEOUT_MS) {
+              dap_calculationVariables_st.syncPedalPositionRatio_fl32 = -1.0f;
+              dap_calculationVariables_st.syncPedalForce_N_fl32 = 0.0f;
+              g_currentSyncDelay_ms = RUDDER_SYNC_LOST_DELAY_MS;
             }
           } else {
             rudderPacketsUpdateLast = millis();

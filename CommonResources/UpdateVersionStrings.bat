@@ -6,7 +6,7 @@ set VERSION_FILE=%~dp0verisonDefines.txt
 :: Resolve absolute paths
 for %%i in ("%~dp0..\SimHubPlugin\VariablesStruct\constants.cs")            do set CONSTANTS_FILE=%%~fi
 for %%i in ("%~dp0..\ESP32\include\Version_Board.h")                         do set ESP32_FILE=%%~fi
-for %%i in ("%~dp0..\ESP32_master\include\Version_Board.h")                  do set ESP32_MASTER_FILE=%%~fi
+for %%i in ("%~dp0..\Bridge-ESP-IDF\main\include\BoardConfig.h")       do set BRIDGE_IDF_FILE=%%~fi
 
 :: Read version from file (strips quotes and whitespace)
 set /p VERSION=<%VERSION_FILE%
@@ -25,10 +25,10 @@ echo Updating: %ESP32_FILE%
 powershell -NoProfile -Command ^
   "(Get-Content '%ESP32_FILE%') -replace 'const char \*DAP_FIRMWARE_VERSION = \"".*?\"";', 'const char *DAP_FIRMWARE_VERSION = \""%VERSION%\"";' | Set-Content '%ESP32_FILE%'"
 
-:: 3. Update ESP32_master\include\Version_Board.h
-echo Updating: %ESP32_MASTER_FILE%
+:: 3. Update Bridge-ESP-IDF\main\include\BoardConfig.h
+echo Updating: %BRIDGE_IDF_FILE%
 powershell -NoProfile -Command ^
-  "(Get-Content '%ESP32_MASTER_FILE%') -replace '#define BRIDGE_FIRMWARE_VERSION \"".*?\""', '#define BRIDGE_FIRMWARE_VERSION \""%VERSION%\""' | Set-Content '%ESP32_MASTER_FILE%'"
+  "(Get-Content '%BRIDGE_IDF_FILE%') -replace '#define BRIDGE_FIRMWARE_VERSION \"".*?\""', '#define BRIDGE_FIRMWARE_VERSION \""%VERSION%\""' | Set-Content '%BRIDGE_IDF_FILE%'"
 
 echo.
 echo Version strings updated successfully!

@@ -512,7 +512,7 @@ namespace DiyFfbPedal.UIFunction
             try
             {
                 string pluginDir = AppDomain.CurrentDomain.BaseDirectory;
-                string docsPath = System.IO.Path.GetFullPath(System.IO.Path.Combine(pluginDir, "..", "..", "docs", "pedal_pairing_and_assignment_guide.md"));
+                string docsPath = System.IO.Path.GetFullPath(System.IO.Path.Combine(pluginDir, "..", "..", "docs", "wiki", "Wireless-pairing.md"));
                 if (System.IO.File.Exists(docsPath))
                 {
                     System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
@@ -525,7 +525,7 @@ namespace DiyFfbPedal.UIFunction
                 {
                     System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
                     {
-                        FileName = "https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/tree/master/docs/pedal_pairing_and_assignment_guide.md",
+                        FileName = "https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/blob/develop/docs/wiki/Wireless-pairing.md",
                         UseShellExecute = true
                     });
                 }

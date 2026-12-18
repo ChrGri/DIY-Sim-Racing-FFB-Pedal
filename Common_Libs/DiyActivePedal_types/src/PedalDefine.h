@@ -1,5 +1,5 @@
 #pragma once
-#define DAP_VERSION_CONFIG_U8 176U
+#define DAP_VERSION_CONFIG_U8 177U
 
 // define the payload types
 #define DAP_PAYLOAD_TYPE_CONFIG_U8 100U
@@ -43,3 +43,8 @@
 #define EOF_BYTE_1_U8 0x56U
 
 #define ASSIGNMENT_EEPROM_OFFSET_U32 9U
+
+// Rudder sync between the two rudder pedals: partner data older than this is
+// treated as missing; rudderSyncDelay_ms reports RUDDER_SYNC_LOST_DELAY_MS then.
+#define RUDDER_SYNC_TIMEOUT_MS 100U
+#define RUDDER_SYNC_LOST_DELAY_MS 255U
