@@ -109,19 +109,25 @@ StepperWithLimits::StepperWithLimits(uint8_t pinStep, uint8_t pinDirection,
       constrain(endstopDetectionThreshold_u8, 10, 50);
   Serial.printf("InvertStepperDir: %d\n", invertMotorDir_b);
 
-// 2. Give the servo time for its power-on self-test before any UART traffic.
-// Boards with a servo power switch switched it on once in setup(); wait until
-// SERVO_BOOT_TIME_MS have passed since then.
+// 2. Power on the servo. Boards with a servo power switch (PCBA V2) do it
+// once per boot from a defined state: the servo must have been off long
+// enough (also after flashing, when it may have kept running), and its RX
+// must see the UART idle level when it powers up - a floating line at
+// power-on puts the iSV57 into alarm (solid red LED, seen in 26.51.05).
 #ifdef SERVO_POWER_PIN
   {
-    uint32_t sincePowerOn_u32 = millis() - g_servoPowerOnMs_u32;
-    if (sincePowerOn_u32 < SERVO_BOOT_TIME_MS) {
-      if (ActiveSerial)
-        ActiveSerial->printf(
-            "Servo switched on, waiting for its power-on self-test (%lu ms)...\n",
-            (unsigned long)(SERVO_BOOT_TIME_MS - sincePowerOn_u32));
-      delay(SERVO_BOOT_TIME_MS - sincePowerOn_u32);
-    }
+    uint32_t sinceOff_u32 = millis() - g_servoPowerOffMs_u32;
+    if (sinceOff_u32 < SERVO_POWER_OFF_TIME_MS)
+      delay(SERVO_POWER_OFF_TIME_MS - sinceOff_u32);
+
+    isv57.begin(); // TX idle level, RX pull-up, UART running
+    delay(SERVO_POWER_ON_DELAY_AFTER_TX_MS);
+    digitalWrite(SERVO_POWER_PIN, HIGH);
+
+    if (ActiveSerial)
+      ActiveSerial->println(
+          "Servo powered, waiting for its power-on self-test (3.0s)...");
+    delay(SERVO_BOOT_TIME_MS);
   }
 #else
   // Power-on stabilization delay: Give the iSV57 internal DSP, power rails, and
@@ -287,7 +293,7 @@ void StepperWithLimits::retryServoDiscovery() {
   lastServoDiscoveryAttemptMs_u32 = now_u32;
   servoDiscoveryAttempts_u32++;
 
-  isv57.begin(); // the servo power stays on (no power cycling, see setup())
+  isv57.begin(); // the servo power stays on (no power cycling on retries)
   bool found_b = isv57.findServoAtDefaultSlaveId();
 
   bool sweepAllowed_b = true;

@@ -53,8 +53,10 @@ The firmware supports two distinct standby / sleep architectures across differen
 
 ---
 
-## 5. No Servo Power Cycling on PCBA V2 (26.51.04)
+## 5. PCBA V2: One Defined Power-Up per Boot, No Cycling on Retries
 
-Between 26.48.06 and 26.51.03 the PCBA V2 power-cycled the servo through its power MOSFET (`SERVO_POWER_PIN`): off 500 ms → on at boot, and again on every discovery retry (~every 2.5 s) while no servo answered. Every switch-on hard-charges the servo's bulk capacitors, a large inrush current through the board ground near the USB hub. Burned USB hub ICs (SL2.1S, U9) were reported on PCBA V2 with these versions.
+Between 26.48.06 and 26.51.03 the PCBA V2 power-cycled the servo through its power MOSFET (`SERVO_POWER_PIN`): off 500 ms → on at boot, **and again on every discovery retry** (~every 2.5 s) while no servo answered. Every switch-on hard-charges the servo's bulk capacitors, a large inrush current through the board ground near the USB hub. Burned USB hub ICs (SL2.1S, U9) were reported on PCBA V2 with these versions.
 
-Now the servo is switched on once in `setup()` and stays on, like on the self-solder boards that have no switch. The servo task waits `SERVO_BOOT_TIME_MS` (3 s) after the switch-on before any UART traffic; TX/RX stay released (high-Z) until then. Discovery retries only restart the UART.
+26.51.05 switched the servo on once in `setup()` with the UART pins still released (high-Z). That broke the start-up: the iSV57 powered up with a floating RX line and went into alarm (solid red LED, no homing), even after a full power cycle.
+
+Now (after 26.51.05): `setup()` switches the servo off as early as possible. The servo init then powers it up **once per boot** from a defined state: at least `SERVO_POWER_OFF_TIME_MS` (500 ms) off, UART started with TX at its idle level, 5 ms later power on, then `SERVO_BOOT_TIME_MS` (3 s) before any UART traffic. Discovery retries only restart the UART and never switch the servo power.
