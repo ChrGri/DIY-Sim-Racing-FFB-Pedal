@@ -351,6 +351,8 @@ static const uint32_t s_secondsPerMinute_u32 = 60;
 #define OTA_update
 #define USING_BUZZER
 #define BRAKE_RESISTOR_PIN_U8 4
+// TEST (hub investigation): TX never released, the MAX3232 input never floats
+#define ISV57_UART_KEEP_TX_IDLE
 #define SERVO_POWER_PIN 3
 // #define EMERGENCY_PIN_U8 6
 #define BAUDRATE3M
