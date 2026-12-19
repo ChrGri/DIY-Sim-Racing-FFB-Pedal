@@ -188,7 +188,7 @@ StepperWithLimits::StepperWithLimits(uint8_t pinStep, uint8_t pinDirection,
           "Stable servo ready signal not detected. Proceeding anyway, since "
           "servo parameters might not have been flashed yet.");
   }
-  // No ready signal: the servo is probably unpowered, keep TX released
+  // No ready signal: the servo is probably unpowered (TX stays at its idle level)
   allowSlaveIdSweep_b = isStableReady;
   // ==============================================================================
 #endif
@@ -234,7 +234,8 @@ StepperWithLimits::StepperWithLimits(uint8_t pinStep, uint8_t pinDirection,
   // 4. Configure the servo, or keep waiting for it. No ESP restart: with the
   // ESP32 on USB and the servo powered later, the restart loop kept the USB
   // COM port disappearing and drove TX into the unpowered servo on every boot.
-  // The servo task retries the discovery with the UART released in between.
+  // The servo task retries the discovery; between attempts the UART is stopped
+  // and TX stays at its idle level (Isv57Communication::end()).
   if (!isv57slaveIdFound_b || !finishServoConnection()) {
     isv57.end();
     servoFound_b = false;

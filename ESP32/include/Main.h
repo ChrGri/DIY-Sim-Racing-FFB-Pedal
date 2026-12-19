@@ -86,10 +86,15 @@ static const uint32_t s_secondsPerMinute_u32 = 60;
 //                          UART runs inverted (TX idles LOW). Without it the
 //                          board has an inverting RS232 transceiver (TX idles
 //                          HIGH).
-// ISV57_UART_KEEP_TX_IDLE  keep TX driven at its idle level at all times. Without
-//                          it TX is released (high-Z) at boot and between servo
-//                          discovery attempts, so it cannot back-feed a servo that
-//                          is still unpowered.
+// The servo TX is driven at its idle level at all times on every board
+// (ISV57_UART_KEEP_TX_IDLE, set for all boards below the board list):
+// - inverted boards (servo wired directly) idle LOW: 0 V cannot back-feed an
+//   unpowered servo (the back-feed came from TX driven HIGH there)
+// - boards with an RS232 transceiver (MAX3232 / SP3232 / RS232 module) idle
+//   HIGH into the transceiver, which decouples the servo. A released TX left
+//   the transceiver input floating: undefined output / permanent break, the
+//   servo powered up into alarm, and the input may oscillate (load on 3.3 V,
+//   noise on the board).
 
 // initial version of dev PCB for regular ESP32
 #if PCB_VERSION == 1
@@ -671,6 +676,11 @@ static const uint32_t s_secondsPerMinute_u32 = 60;
 extern Stream *ActiveSerial;
 
 #define BAUDRATE_U32 3000000U
+
+// Servo TX is never released, on all boards (see "Servo UART options" above)
+#ifndef ISV57_UART_KEEP_TX_IDLE
+#define ISV57_UART_KEEP_TX_IDLE
+#endif
 
 // Servo UART idle level and inversion, derived from the board options above
 #ifdef ISV57_UART_INVERTED

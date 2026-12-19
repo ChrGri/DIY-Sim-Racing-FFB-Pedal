@@ -60,3 +60,11 @@ Between 26.48.06 and 26.51.03 the PCBA V2 power-cycled the servo through its pow
 26.51.05 switched the servo on once in `setup()` with the UART pins still released (high-Z). That broke the start-up: the iSV57 powered up with a floating RX line and went into alarm (solid red LED, no homing), even after a full power cycle.
 
 Now (after 26.51.05): `setup()` switches the servo off as early as possible. The servo init then powers it up **once per boot** from a defined state: at least `SERVO_POWER_OFF_TIME_MS` (500 ms) off, UART started with TX at its idle level, 5 ms later power on, then `SERVO_BOOT_TIME_MS` (3 s) before any UART traffic. Discovery retries only restart the UART and never switch the servo power.
+
+### Servo TX never released (all boards)
+
+The servo TX is now driven at its idle level at all times, on every board (`ISV57_UART_KEEP_TX_IDLE` is set globally in `Main.h`). Releasing it (high-Z, since 26.48) was meant against back-feed into an unpowered servo, but:
+
+- on boards with the servo wired directly the UART is inverted and TX idles **LOW**: 0 V cannot back-feed; the original back-feed came from TX driven HIGH there,
+- on boards with an RS232 transceiver (PCBA V2: MAX3232, V5–V7: RS232 module, V8: SP3232) TX idles HIGH into the transceiver, which decouples the servo. A released TX left the transceiver input floating: undefined output / permanent break on the servo RX (servo powered up into alarm, red LED), and a floating CMOS input may oscillate.
+

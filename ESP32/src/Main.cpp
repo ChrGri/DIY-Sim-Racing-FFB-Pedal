@@ -994,10 +994,10 @@ void performPedalHomingSequence(DapConfig_t dap_config_st_homing) {
 
 void setup() {
 // 1. Immediately clamp all control pins to prevent floating state / glitches.
-// The servo UART pins stay high-Z (no drive, no pull-up) until the servo has
-// booted: its tuning UART is not isolated, and driving TX HIGH into an unpowered
-// servo back-feeds its logic, so it misses its power-on reset (solid red LED, no
-// alarm code). Isv57Communication::begin() sets the idle levels.
+// The servo TX goes to its idle level right away on every board (Main.h,
+// ISV57_UART_KEEP_TX_IDLE): LOW on boards with the servo wired directly (no
+// back-feed into an unpowered servo), HIGH into the RS232 transceiver on the
+// others (a floating transceiver input means an undefined line / break).
 #if defined(ISV57_TXPIN) && (ISV57_TXPIN >= 0)
 #ifdef ISV57_UART_KEEP_TX_IDLE
   // TX at its idle level as early as possible, e.g. a floating TX is a break
@@ -1010,7 +1010,7 @@ void setup() {
 #endif
 #ifdef SERVO_POWER_PIN
   // Boards with a servo power switch (PCBA V2): servo off as early as
-  // possible, UART pins released. StepperWithLimits powers it up ONCE per boot
+  // possible (TX already at its idle level). StepperWithLimits powers it up ONCE per boot
   // from a defined state: >= SERVO_POWER_OFF_TIME_MS off, TX at its idle
   // level, then power on, then SERVO_BOOT_TIME_MS until the first UART
   // traffic. No power cycling on discovery retries.
