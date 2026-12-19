@@ -8,5 +8,7 @@
       "--background-index",
       "--query-driver=**",
       "--compile-commands-dir=c:\\Github\\DIY-Sim-Racing-FFB-Pedal\\Bridge-ESP-IDF\\build"
-    ]
+    ],
+    "idf.port": "COM11",
+    "idf.flashType": "UART"
 }
