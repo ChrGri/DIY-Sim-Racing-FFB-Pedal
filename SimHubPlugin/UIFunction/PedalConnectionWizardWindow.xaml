@@ -1,7 +1,7 @@
 <Window x:Class="DiyFfbPedal.UIFunction.PedalConnectionWizardWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Pedal Connection Wizard"
+        Title="{SLoc DIYFFBPedalPlugin_TextWizardTitle, 'Pedal Connection Wizard'}"
         Width="520" SizeToContent="Height" MinWidth="480" MinHeight="380"
         Background="#202020" Foreground="White"
         ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
@@ -25,7 +25,7 @@
         <!-- Step 1: Select Pedal Role -->
         <Border Grid.Row="0" Style="{StaticResource Card}" Padding="12,10" Margin="0,0,0,10">
             <StackPanel>
-                <TextBlock Text="1. Select Pedal or Bridge" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="13" Foreground="#F8FAFC" Margin="0,0,0,8"/>
+                <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextWizardStep1Title, '1. Select Pedal or Bridge'}" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="13" Foreground="#F8FAFC" Margin="0,0,0,8"/>
                 <ComboBox x:Name="CmbPedalRole" Height="28" FontSize="12" Padding="6,3" SelectionChanged="CmbPedalRole_SelectionChanged"/>
             </StackPanel>
         </Border>
@@ -33,20 +33,20 @@
         <!-- Step 2: Connection Method -->
         <Border x:Name="BorderConnectionMethod" Grid.Row="1" Style="{StaticResource Card}" Padding="12,10" Margin="0,0,0,10">
             <StackPanel>
-                <TextBlock Text="2. Connection Method" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="13" Foreground="#F8FAFC" Margin="0,0,0,8"/>
+                <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextWizardStep2Title, '2. Connection Method'}" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="13" Foreground="#F8FAFC" Margin="0,0,0,8"/>
                 <StackPanel>
                     <RadioButton x:Name="RbUsb" IsChecked="True" Foreground="White" FontSize="12" Margin="0,0,0,8"
                                  Checked="ConnectionMode_Changed">
                         <TextBlock TextWrapping="Wrap">
-                            <Run Text="USB (COM Port)" FontWeight="SemiBold"/>
-                            <Run Text=" — choose this for a wired connection, or for first-time wireless pairing" Foreground="#94A3B8"/>
+                            <Run Text="{SLoc DIYFFBPedalPlugin_TextWizardUsbComPort, 'USB (COM Port)'}" FontWeight="SemiBold"/>
+                            <Run Text="{SLoc DIYFFBPedalPlugin_TextWizardUsbDesc, ' — choose this for a wired connection, or for first-time wireless pairing'}" Foreground="#94A3B8"/>
                         </TextBlock>
                     </RadioButton>
                     <RadioButton x:Name="RbWireless" Foreground="White" FontSize="12"
                                  Checked="ConnectionMode_Changed">
                         <TextBlock TextWrapping="Wrap">
-                            <Run Text="Wireless (ESP-NOW Bridge)" FontWeight="SemiBold"/>
-                            <Run Text=" — if the pedal is already paired" Foreground="#94A3B8"/>
+                            <Run Text="{SLoc DIYFFBPedalPlugin_TextWizardWirelessBridge, 'Wireless (ESP-NOW Bridge)'}" FontWeight="SemiBold"/>
+                            <Run Text="{SLoc DIYFFBPedalPlugin_TextWizardWirelessDesc, ' — if the pedal is already paired'}" Foreground="#94A3B8"/>
                         </TextBlock>
                     </RadioButton>
                 </StackPanel>
@@ -58,7 +58,7 @@
             <Grid>
                 <!-- USB Panel -->
                 <StackPanel x:Name="PanelUsb" Visibility="Visible">
-                    <TextBlock x:Name="TxtUsbPrompt" Text="For first-time connection, select the pedal's USB COM port."
+                    <TextBlock x:Name="TxtUsbPrompt" Text="{SLoc DIYFFBPedalPlugin_TextWizardUsbPrompt, 'For first-time connection, select the pedal USB COM port.'}"
                                FontSize="11.5" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,0,0,10"/>
                     <Grid Margin="0,0,0,10">
                         <Grid.ColumnDefinitions>
@@ -68,7 +68,7 @@
                         <ComboBox x:Name="CmbComPort" Grid.Column="0" DisplayMemberPath="Key" SelectedValuePath="Value"
                                   Height="28" FontSize="12" Padding="6,3" DropDownOpened="CmbComPort_DropDownOpened"/>
                     </Grid>
-                    <CheckBox x:Name="ChkAutoConnect" Content="Auto-connect this pedal on startup" IsChecked="True"
+                    <CheckBox x:Name="ChkAutoConnect" Content="{SLoc DIYFFBPedalPlugin_TextWizardAutoConnectPedal, 'Auto-connect this pedal on startup'}" IsChecked="True"
                               Foreground="#E2E8F0" FontSize="11.5"/>
                     <Border BorderBrush="#2D3545" BorderThickness="0,1,0,0" Margin="0,10,0,0" Padding="0,10,0,0">
                         <Grid>
@@ -76,9 +76,9 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="New pedal or bridge without firmware? Flash it over USB first."
+                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextWizardNewDeviceHint, 'New pedal or bridge without firmware? Flash it over USB first.'}"
                                        FontSize="11.5" Foreground="#94A3B8" TextWrapping="Wrap" VerticalAlignment="Center"/>
-                            <Button Grid.Column="1" Style="{StaticResource ToolActionPillButton}" Content="⚡ USB Flash…"
+                            <Button Grid.Column="1" Style="{StaticResource ToolActionPillButton}" Content="{SLoc DIYFFBPedalPlugin_TextWizardBtnUsbFlash, '⚡ USB Flash…'}"
                                     Height="28" Padding="12,0" Margin="8,0,0,0" Click="BtnUsbFlash_Click"
                                     ToolTip="Open the firmware flasher (pedal or bridge)"/>
                         </Grid>
@@ -87,11 +87,11 @@
 
                 <!-- Wireless Panel -->
                 <StackPanel x:Name="PanelWireless" Visibility="Collapsed">
-                    <TextBlock Text="Connect wirelessly through the ESP-NOW Bridge. If this pedal has not been paired yet, pair it in the Bridge Editor (HOME → Bridge → Edit)."
+                    <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextWizardWirelessPrompt, 'Connect wirelessly through the ESP-NOW Bridge. If this pedal has not been paired yet, pair it in the Bridge Editor (HOME → Bridge → Edit).'}"
                                FontSize="11.5" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,0,0,10"/>
-                    <TextBlock x:Name="TxtBridgeStatus" Text="Bridge status: Disconnected"
+                    <TextBlock x:Name="TxtBridgeStatus" Text="{SLoc DIYFFBPedalPlugin_TextWizardBridgeDisconnected, 'Bridge status: Disconnected'}"
                                FontSize="11.5" FontWeight="SemiBold" Foreground="#E2E8F0" Margin="0,0,0,10"/>
-                    <Button Style="{StaticResource ToolActionPillButton}" Content="Open Bridge Editor (Wireless Pairing) →"
+                    <Button Style="{StaticResource ToolActionPillButton}" Content="{SLoc DIYFFBPedalPlugin_TextWizardBtnOpenBridgeEditor, 'Open Bridge Editor (Wireless Pairing) →'}"
                             HorizontalAlignment="Left" Height="26" Padding="12,0" Click="BtnOpenWireless_Click"/>
                 </StackPanel>
             </Grid>
@@ -104,9 +104,9 @@
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <Button Grid.Column="1" Style="{StaticResource ModernPillButton}" Content="Cancel"
+            <Button Grid.Column="1" Style="{StaticResource ModernPillButton}" Content="{SLoc DIYFFBPedalPlugin_TextCancel, 'Cancel'}"
                     Width="84" Height="28" Margin="0,0,8,0" Click="BtnCancel_Click"/>
-            <Button x:Name="BtnConfirm" Grid.Column="2" Style="{StaticResource ToolActionPillButton}" Content="Connect &amp; Add Pedal"
+            <Button x:Name="BtnConfirm" Grid.Column="2" Style="{StaticResource ToolActionPillButton}" Content="{SLoc DIYFFBPedalPlugin_TextWizardBtnConnectAddPedal, 'Connect &amp; Add Pedal'}"
                     Height="28" Padding="14,0" FontWeight="SemiBold" Click="BtnConfirm_Click"/>
         </Grid>
     </Grid>

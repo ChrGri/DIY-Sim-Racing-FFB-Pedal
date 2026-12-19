@@ -30,15 +30,15 @@
                 <Grid>
                     <Rectangle RadiusX="5" RadiusY="5" Stroke="{DynamicResource AccentColorBrush}" Opacity="0.6" StrokeThickness="1.5" StrokeDashArray="4,3" IsHitTestVisible="False"/>
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="16,12">
-                        <TextBlock x:Name="TxtAddPedalTitle" Text="Add Pedal or Bridge" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="16" Foreground="#F8FAFC" HorizontalAlignment="Center"/>
-                        <TextBlock x:Name="TxtAddDescription" Text="Register a pedal (USB COM Port or Wireless) or the ESP-NOW bridge for wireless pedals." FontFamily="Segoe UI, Arial" FontSize="12" Foreground="#CBD5E1" HorizontalAlignment="Center" Margin="0,4,0,14"/>
+                        <TextBlock x:Name="TxtAddPedalTitle" Text="{SLoc DIYFFBPedalPlugin_TextHomeAddPedalOrBridge, 'Add Pedal or Bridge'}" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="16" Foreground="#F8FAFC" HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="TxtAddDescription" Text="{SLoc DIYFFBPedalPlugin_TextHomeAddDescription, 'Register a pedal (USB COM Port or Wireless) or the ESP-NOW bridge for wireless pedals.'}" FontFamily="Segoe UI, Arial" FontSize="12" Foreground="#CBD5E1" HorizontalAlignment="Center" Margin="0,4,0,14"/>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                            <Button x:Name="BtnAddPedal" Content="+ Add Pedal or Bridge" Style="{StaticResource AccentPillButton}"
+                            <Button x:Name="BtnAddPedal" Content="{SLoc DIYFFBPedalPlugin_TextHomeBtnAddPedalOrBridge, '+ Add Pedal or Bridge'}" Style="{StaticResource AccentPillButton}"
                                     Height="34" Padding="24,0" Margin="6,0" FontSize="13" FontWeight="Bold" Click="BtnAddPedal_Click"/>
                         </StackPanel>
                         <TextBlock HorizontalAlignment="Center" Margin="0,12,0,0" FontFamily="Segoe UI, Arial" FontSize="11.5" Foreground="#94A3B8">
-                            <Run Text="New device without firmware?"/>
-                            <Hyperlink Click="LnkUsbFlash_Click" Foreground="{DynamicResource AccentColorBrush}">Flash it over USB</Hyperlink>
+                            <Run Text="{SLoc DIYFFBPedalPlugin_TextHomeNewDeviceNoFirmware, 'New device without firmware?'}"/>
+                            <Hyperlink Click="LnkUsbFlash_Click" Foreground="{DynamicResource AccentColorBrush}"><Run Text="{SLoc DIYFFBPedalPlugin_TextHomeFlashOverUsb, 'Flash it over USB'}"/></Hyperlink>
                         </TextBlock>
                     </StackPanel>
                 </Grid>

@@ -49,37 +49,37 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock x:Name="TxtPedalName" Text="Brake" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="15" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TxtPedalName" Text="{SLoc DIYFFBPedalPlugin_TextPedalIdBrake, 'Brake'}" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="15" VerticalAlignment="Center"/>
                         <Border x:Name="BadgeConn" Grid.Column="1" Style="{StaticResource WebBadge}">
-                            <TextBlock x:Name="TxtConnStatus" Text="Disconnected" FontFamily="Segoe UI, Arial" FontSize="10" FontWeight="SemiBold" Foreground="#94A3B8"/>
+                            <TextBlock x:Name="TxtConnStatus" Text="{SLoc DIYFFBPedalPlugin_TextDisconnected, 'Disconnected'}" FontFamily="Segoe UI, Arial" FontSize="10" FontWeight="SemiBold" Foreground="#94A3B8"/>
                         </Border>
                     </Grid>
 
                     <StackPanel Grid.Row="1" VerticalAlignment="Center">
                         <!-- Travel -->
                         <Grid Margin="0,1">
-                            <TextBlock Text="Travel" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
+                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextTravel, 'Travel'}" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
                             <TextBlock x:Name="TxtTravel" Text="0.0 %" FontSize="10.5" FontWeight="SemiBold" Foreground="#F8FAFC" HorizontalAlignment="Right" FontFamily="Segoe UI, Arial"/>
                         </Grid>
                         <ProgressBar x:Name="BarTravel" Style="{StaticResource WebProgressBar}" Height="6" Value="0" Margin="0,1,0,3"/>
 
                         <!-- Force -->
                         <Grid Margin="0,1">
-                            <TextBlock Text="Force" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
+                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextForce, 'Force'}" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
                             <TextBlock x:Name="TxtForce" Text="0.0 kg (0.0 %)" FontSize="10.5" FontWeight="SemiBold" Foreground="#F8FAFC" HorizontalAlignment="Right" FontFamily="Segoe UI, Arial"/>
                         </Grid>
                         <ProgressBar x:Name="BarForce" Style="{StaticResource WebProgressBar}" Height="6" Opacity="0.78" Value="0" Margin="0,1,0,3"/>
 
                         <!-- Joystick -->
                         <Grid Margin="0,1">
-                            <TextBlock Text="Game output" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial" ToolTip="Value sent to the game (after the game output curve)"/>
+                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextGameOutputTitle, 'Game output'}" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial" ToolTip="Value sent to the game (after the game output curve)"/>
                             <TextBlock x:Name="TxtJoystick" Text="0.0 %" FontSize="10.5" FontWeight="SemiBold" Foreground="#F8FAFC" HorizontalAlignment="Right" FontFamily="Segoe UI, Arial"/>
                         </Grid>
                         <ProgressBar x:Name="BarJoystick" Style="{StaticResource WebProgressBar}" Height="6" Opacity="0.60" Value="0" Margin="0,1,0,5"/>
 
                         <!-- Servo state (always visible: an alarm here matters) -->
                         <Grid Margin="0,1">
-                            <TextBlock Text="Servo" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial" VerticalAlignment="Center"/>
+                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_TabTextServo, 'Servo'}" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial" VerticalAlignment="Center"/>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                 <Ellipse x:Name="ServoPwrLed" Width="8" Height="8" Fill="#FF2A3038" Stroke="#FF3A424C" StrokeThickness="1" VerticalAlignment="Center" Margin="0,0,4,0"/>
                                 <Ellipse x:Name="ServoAlmLed" Width="8" Height="8" Fill="#FF2A3038" Stroke="#FF3A424C" StrokeThickness="1" VerticalAlignment="Center" Margin="0,0,5,0"/>
@@ -90,7 +90,7 @@
                         <!-- Firmware hint: only shown when the pedal firmware is older than the plugin -->
                         <TextBlock x:Name="TxtFirmwareHint" Visibility="Collapsed" Margin="0,2,0,0" FontSize="10.5" FontFamily="Segoe UI, Arial">
                             <Hyperlink Click="FirmwareHint_Click" Foreground="#FBBF24">
-                                <Run x:Name="RunFirmwareHint" Text="⚠ Firmware update available"/>
+                                <Run x:Name="RunFirmwareHint" Text="{SLoc DIYFFBPedalPlugin_TextFirmwareUpdateAvailable, '⚠ Firmware update available'}"/>
                             </Hyperlink>
                         </TextBlock>
 
@@ -107,13 +107,13 @@
                                   DropDownOpened="CmbComPort_DropDownOpened" SelectionChanged="CmbComPort_SelectionChanged"
                                   ToolTip="COM port of this pedal (USB) (list refreshes when opened)"/>
                         <Button x:Name="BtnConnect" Grid.Column="1" Style="{StaticResource ConnectAccentPillButton}"
-                                Content="Connect" Width="68" Height="24" Margin="4,0,0,0" Padding="4,0"
+                                Content="{SLoc DIYFFBPedalPlugin_TextBtnConnect, 'Connect'}" Width="68" Height="24" Margin="4,0,0,0" Padding="4,0"
                                 Click="BtnConnect_Click"/>
                     </Grid>
                     <TextBlock x:Name="TxtWirelessOnly" Grid.Row="2" Margin="0,4,0,0" Visibility="Collapsed"
                                FontSize="10" Foreground="#94A3B8" FontFamily="Segoe UI, Arial" VerticalAlignment="Center">
-                        <Run Text="Connected through the bridge."/>
-                        <Hyperlink Click="ShowUsbRow_Click" Foreground="#60A5FA">Use USB…</Hyperlink>
+                        <Run Text="{SLoc DIYFFBPedalPlugin_TextConnectedThroughBridge, 'Connected through the bridge.'}"/>
+                        <Hyperlink Click="ShowUsbRow_Click" Foreground="#60A5FA"><Run Text="{SLoc DIYFFBPedalPlugin_TextUseUsb, 'Use USB…'}"/></Hyperlink>
                     </TextBlock>
                 </Grid>
             </Border>
@@ -128,7 +128,7 @@
                     <StackPanel Grid.Row="0" VerticalAlignment="Center">
                         <!-- Config selection + edit -->
                         <Grid Margin="0,0,0,2">
-                            <TextBlock Text="Config" FontSize="11" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"
+                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextConfig, 'Config'}" FontSize="11" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"
                                        ToolTip="The config holds all settings of this pedal (force curve, travel, effects). &#x0a;A profile (System card) stores one config per pedal."/>
                             <TextBlock x:Name="TxtConfigName" Text="-" FontSize="11" FontWeight="SemiBold" Foreground="#F8FAFC" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" MaxWidth="195" FontFamily="Segoe UI, Arial"/>
                         </Grid>
@@ -141,29 +141,29 @@
                                       FontSize="11" Height="24" MinHeight="24" Padding="4,2"
                                       SelectionChanged="CmbConfig_SelectionChanged" ToolTip="Select and apply a config for this pedal"/>
                             <Button x:Name="BtnEditConfig" Grid.Column="1" Style="{StaticResource ToolActionPillButton}"
-                                    Content="✎ Edit" Width="60" Height="24" Margin="6,0,0,0" Padding="4,0"
+                                    Content="{SLoc DIYFFBPedalPlugin_TextBtnEdit, '✎ Edit'}" Width="60" Height="24" Margin="6,0,0,0" Padding="4,0"
                                     Click="BtnEditConfig_Click" ToolTip="Open this pedal's config in the Config Editor"/>
                         </Grid>
 
                         <!-- Everyday settings -->
                         <Grid Margin="0,1">
-                            <TextBlock x:Name="TxtAbsLabel" Text="ABS Effect" FontSize="10.5" Foreground="#E2E8F0" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
+                            <TextBlock x:Name="TxtAbsLabel" Text="{SLoc DIYFFBPedalPlugin_TextAbsEffect, 'ABS Effect'}" FontSize="10.5" Foreground="#E2E8F0" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
                             <styles:SHToggleButton x:Name="TglAbs" HorizontalAlignment="Right" Width="34" Height="14"
                                                    Checked="TglAbs_Changed" Unchecked="TglAbs_Changed"/>
                         </Grid>
                         <Grid Margin="0,1">
-                            <TextBlock Text="Bite Point" FontSize="10.5" Foreground="#E2E8F0" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
+                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextBitePoint, 'Bite Point'}" FontSize="10.5" Foreground="#E2E8F0" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
                             <styles:SHToggleButton x:Name="TglBitePoint" HorizontalAlignment="Right" Width="34" Height="14"
                                                    Checked="TglBitePoint_Changed" Unchecked="TglBitePoint_Changed"/>
                         </Grid>
                         <Grid Margin="0,1">
-                            <TextBlock Text="Auto-connect pedal" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"
+                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextAutomaticPedalConnect, 'Auto-connect pedal'}" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"
                                        ToolTip="Connect this pedal automatically when SimHub starts"/>
                             <styles:SHToggleButton x:Name="TglAutoConnect" HorizontalAlignment="Right" Width="34" Height="14"
                                                    Checked="TglAutoConnect_Changed" Unchecked="TglAutoConnect_Changed"/>
                         </Grid>
                         <Grid Margin="0,1">
-                            <TextBlock Text="Wireless (via bridge)" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"
+                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextWirelessViaBridge, 'Wireless (via bridge)'}" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"
                                        ToolTip="Talk to this pedal through the ESP-NOW bridge instead of its own USB cable"/>
                             <styles:SHToggleButton x:Name="TglWireless" HorizontalAlignment="Right" Width="34" Height="14"
                                                    Checked="TglWireless_Changed" Unchecked="TglWireless_Changed"/>
@@ -181,15 +181,15 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
                 <Grid Grid.Row="0" Margin="0,0,0,4">
-                    <TextBlock Text="Pedal Tools" FontSize="11" FontWeight="SemiBold" Foreground="#94A3B8" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
+                    <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextPedalTools, 'Pedal Tools'}" FontSize="11" FontWeight="SemiBold" Foreground="#94A3B8" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
                     <Button x:Name="BtnMore" Style="{StaticResource ModernPillButton}"
                             Content="⋯" Width="24" Height="20" Padding="0" FontSize="11" HorizontalAlignment="Right"
                             Click="BtnMore_Click" ToolTip="More actions">
                         <Button.ContextMenu>
                             <ContextMenu x:Name="MoreMenu">
-                                <MenuItem Header="Print pedal sensor info" Click="MenuPedalInfo_Click"/>
+                                <MenuItem Header="{SLoc DIYFFBPedalPlugin_TextMenuPrintPedalInfo, 'Print pedal sensor info'}" Click="MenuPedalInfo_Click"/>
                                 <Separator/>
-                                <MenuItem Header="Remove pedal from dashboard…" Click="MenuRemovePedal_Click"/>
+                                <MenuItem Header="{SLoc DIYFFBPedalPlugin_TextMenuRemovePedal, 'Remove pedal from dashboard…'}" Click="MenuRemovePedal_Click"/>
                             </ContextMenu>
                         </Button.ContextMenu>
                     </Button>
@@ -198,27 +198,27 @@
                     <Button Style="{StaticResource WebToolButton}" Click="BtnRestart_Click" ToolTip="Restart pedal">
                         <StackPanel>
                             <Image Width="22" Height="22" Source="{StaticResource Restart}" />
-                            <Label Content="Restart" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                            <Label Content="{SLoc DIYFFBPedalPlugin_ButtonTextPedalRestart, 'Restart'}" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Button Style="{StaticResource WebToolButton}" Click="BtnSerialLogs_Click" ToolTip="Serial monitor of this pedal">
                         <StackPanel>
                             <Image Width="22" Height="22" Source="{StaticResource Monitor}" />
-                            <Label Content="Logs" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                            <Label Content="{SLoc DIYFFBPedalPlugin_TextToolLogs, 'Logs'}" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Button x:Name="BtnFirmware" Style="{StaticResource WebToolButton}" Click="BtnFirmware_Click" ToolTip="Update the pedal firmware (Wi-Fi or USB)">
                         <Button.ContextMenu>
                             <ContextMenu x:Name="FirmwareMenu">
-                                <MenuItem Header="Update over Wi-Fi (OTA)" Click="MenuWifiUpdate_Click"/>
-                                <MenuItem Header="Flash over USB" Click="MenuUsbFlash_Click"/>
+                                <MenuItem Header="{SLoc DIYFFBPedalPlugin_TextMenuUpdateWifiOta, 'Update over Wi-Fi (OTA)'}" Click="MenuWifiUpdate_Click"/>
+                                <MenuItem Header="{SLoc DIYFFBPedalPlugin_TextMenuFlashOverUsb, 'Flash over USB'}" Click="MenuUsbFlash_Click"/>
                                 <Separator/>
-                                <MenuItem Header="Restart into USB download mode" Click="MenuBootloader_Click"/>
+                                <MenuItem Header="{SLoc DIYFFBPedalPlugin_TextMenuRestartDownloadMode, 'Restart into USB download mode'}" Click="MenuBootloader_Click"/>
                             </ContextMenu>
                         </Button.ContextMenu>
                         <StackPanel>
                             <Image Width="22" Height="22" Source="{StaticResource FirmwareDownload}" />
-                            <Label Content="Firmware" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                            <Label Content="{SLoc DIYFFBPedalPlugin_TextToolFirmware, 'Firmware'}" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
                 </UniformGrid>
@@ -227,7 +227,7 @@
             <Border Grid.Row="1" Grid.ColumnSpan="3" BorderBrush="#2D3545" BorderThickness="0,1,0,0" Margin="0,6,0,0" Padding="0,4,0,0">
                 <TextBlock HorizontalAlignment="Left" FontSize="10.5" FontFamily="Segoe UI, Arial">
                     <Hyperlink Click="ToggleDetails_Click" Foreground="#94A3B8" TextDecorations="{x:Null}">
-                        <Run x:Name="RunDetailsToggle" Text="▸ Details"/>
+                        <Run x:Name="RunDetailsToggle" Text="{SLoc DIYFFBPedalPlugin_TextDetailsToggle, '▸ Details'}"/>
                     </Hyperlink>
                 </TextBlock>
             </Border>
@@ -244,15 +244,15 @@
                     <Border Grid.Column="0" BorderBrush="#2D3545" BorderThickness="0,0,1,0" Padding="0,0,10,0">
                     <StackPanel x:Name="PanelDetailsInfo">
                         <Grid Margin="0,1">
-                            <TextBlock Text="Angle" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
+                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextAngle, 'Angle'}" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
                             <TextBlock x:Name="TxtAngle" Text="0.0°" FontSize="10.5" FontWeight="SemiBold" Foreground="#E2E8F0" HorizontalAlignment="Right" FontFamily="Segoe UI, Arial"/>
                         </Grid>
                         <Grid Margin="0,1">
-                            <TextBlock Text="Pedal Version" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
+                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextLabelPedalVersion, 'Pedal Version'}" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
                             <TextBlock x:Name="TxtPedalVersion" Text="-" FontSize="10.5" FontWeight="SemiBold" Foreground="#E2E8F0" HorizontalAlignment="Right" FontFamily="Segoe UI, Arial"/>
                         </Grid>
                         <Grid Margin="0,1">
-                            <TextBlock Text="DAP Protocol" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
+                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextDapProtocol, 'DAP Protocol'}" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
                             <TextBlock x:Name="TxtDapProtocol" Text="-" FontSize="10.5" FontWeight="SemiBold" Foreground="#E2E8F0" HorizontalAlignment="Right" FontFamily="Segoe UI, Arial"/>
                         </Grid>
                     </StackPanel>
@@ -260,7 +260,7 @@
                     <Border Grid.Column="1" Padding="10,0,10,0">
                     <StackPanel x:Name="PanelDetailsSettings">
                         <Grid Margin="0,2,0,1">
-                            <TextBlock Text="Effect update rate" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
+                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextEffectUpdateRateLabel, 'Effect update rate'}" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
                             <ComboBox x:Name="CmbUpdateRate" HorizontalAlignment="Right" Width="74" Height="20" MinHeight="20" FontSize="10" Padding="4,0"
                                       SelectionChanged="CmbUpdateRate_SelectionChanged">
                                 <ComboBoxItem Content="15 Hz" Tag="15"/>
@@ -270,17 +270,17 @@
                             </ComboBox>
                         </Grid>
                         <Grid Margin="0,1">
-                            <TextBlock Text="Debug flags" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
+                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextDebugFlagsLabel, 'Debug flags'}" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
                             <TextBox x:Name="TxtDebugFlags" HorizontalAlignment="Right" Width="60" Height="20" MinHeight="20" FontSize="10"
                                      TextAlignment="Right" VerticalContentAlignment="Center" Padding="4,0"
                                      PreviewTextInput="TxtDebugFlags_PreviewTextInput" LostFocus="TxtDebugFlags_Commit" KeyDown="TxtDebugFlags_KeyDown"/>
                         </Grid>
                         <Grid Margin="0,1">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="Record pedal trace " FontSize="10.5" Foreground="#CBD5E1" FontFamily="Segoe UI, Arial"/>
+                                <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextRecordPedalTrace, 'Record pedal trace '}" FontSize="10.5" Foreground="#CBD5E1" FontFamily="Segoe UI, Arial"/>
                                 <TextBlock FontSize="10" VerticalAlignment="Center">
                                     <Hyperlink NavigateUri="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/blob/develop/Validation/README_visualizePedalLogs.md"
-                                               RequestNavigate="Hyperlink_RequestNavigate" Foreground="#60A5FA">(docs)</Hyperlink>
+                                               RequestNavigate="Hyperlink_RequestNavigate" Foreground="#60A5FA"><Run Text="{SLoc DIYFFBPedalPlugin_TextDocsLink, '(docs)'}"/></Hyperlink>
                                 </TextBlock>
                             </StackPanel>
                             <styles:SHToggleButton x:Name="TglTrace" HorizontalAlignment="Right" Width="34" Height="14"

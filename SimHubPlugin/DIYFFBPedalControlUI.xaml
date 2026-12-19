@@ -115,17 +115,17 @@
             <Border Grid.Row="1" VerticalAlignment="Bottom" Width="{lay:Layout ContentWidth}" HorizontalAlignment="Left" BorderBrush="#333333" BorderThickness="0,1,0,0" Margin="0,2,0,0">
                 <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                     <TextBlock FontFamily="Arial" FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#FFABB4BE" Margin="4,0">
-                        <Run Text="DIY FFB Pedal - Need help?"/>
+                        <Run Text="{SLoc DIYFFBPedalPlugin_TextFooterNeedHelp, 'DIY FFB Pedal - Need help?'}"/>
                         <Run Text="   "/>
-                        <Hyperlink NavigateUri="https://discord.gg/zTfQaxpAUz" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}">💬 Discord</Hyperlink>
+                        <Hyperlink NavigateUri="https://discord.gg/zTfQaxpAUz" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}"><Run Text="{SLoc DIYFFBPedalPlugin_TextFooterDiscord, '💬 Discord'}"/></Hyperlink>
                         <Run Text="   ·   "/>
-                        <Hyperlink NavigateUri="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/tree/develop/docs/wiki" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}">📖 Wiki</Hyperlink>
+                        <Hyperlink NavigateUri="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/tree/develop/docs/wiki" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}"><Run Text="{SLoc DIYFFBPedalPlugin_TextFooterWiki, '📖 Wiki'}"/></Hyperlink>
                         <Run Text="   ·   "/>
-                        <Hyperlink NavigateUri="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/issues" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}">🐞 Report an issue</Hyperlink>
+                        <Hyperlink NavigateUri="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/issues" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}"><Run Text="{SLoc DIYFFBPedalPlugin_TextFooterReportIssue, '🐞 Report an issue'}"/></Hyperlink>
                         <Run Text="   ·   "/>
-                        <Hyperlink NavigateUri="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal#-support-the-team" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}">☕ Support the team</Hyperlink>
+                        <Hyperlink NavigateUri="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal#-support-the-team" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}"><Run Text="{SLoc DIYFFBPedalPlugin_TextFooterSupportTeam, '☕ Support the team'}"/></Hyperlink>
                         <Run Text="   ·   "/>
-                        <Hyperlink Click="LicenseLink_Click" Foreground="{DynamicResource AccentColorBrush}">📄 License</Hyperlink>
+                        <Hyperlink Click="LicenseLink_Click" Foreground="{DynamicResource AccentColorBrush}"><Run Text="{SLoc DIYFFBPedalPlugin_TextFooterLicense, '📄 License'}"/></Hyperlink>
                     </TextBlock>
                 </ScrollViewer>
             </Border>

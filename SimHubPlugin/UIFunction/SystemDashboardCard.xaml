@@ -36,17 +36,17 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,4">
-                        <TextBlock Text="System" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="15" Foreground="#38BDF8" VerticalAlignment="Center"
+                        <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextSystemCardTitle, 'System'}" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="15" Foreground="#38BDF8" VerticalAlignment="Center"
                                    Background="Transparent" MouseLeftButtonDown="TxtSystemTitle_MouseLeftButtonDown"/>
                         <Border Style="{StaticResource WebBadge}" Margin="8,0,0,0">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="Profile: " FontSize="10" Foreground="#94A3B8"/>
-                                <TextBlock x:Name="ActiveProfile" Text="None" FontSize="10" FontWeight="Bold" Foreground="#F8FAFC" MaxWidth="150" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextSystemProfilePrefix, 'Profile: '}" FontSize="10" Foreground="#94A3B8"/>
+                                <TextBlock x:Name="ActiveProfile" Text="{SLoc DIYFFBPedalPlugin_TextNone, 'None'}" FontSize="10" FontWeight="Bold" Foreground="#F8FAFC" MaxWidth="150" TextTrimming="CharacterEllipsis"/>
                             </StackPanel>
                         </Border>
                     </StackPanel>
 
-                    <TextBlock Grid.Row="1" Text="Profile" FontSize="10.5" FontWeight="SemiBold" Foreground="#94A3B8" FontFamily="Segoe UI, Arial" Margin="0,4,0,3"
+                    <TextBlock Grid.Row="1" Text="{SLoc DIYFFBPedalPlugin_TextProfile, 'Profile'}" FontSize="10.5" FontWeight="SemiBold" Foreground="#94A3B8" FontFamily="Segoe UI, Arial" Margin="0,4,0,3"
                                ToolTip="A profile stores one config per pedal plus the game effect settings.&#x0a;Selecting a profile applies it to all pedals."/>
 
                     <Grid Grid.Row="2" VerticalAlignment="Top">
@@ -61,7 +61,7 @@
                                   SelectionChanged="CmbProfiles_SelectionChanged"
                                   ToolTip="Select a profile to apply it to all pedals"/>
                         <Button Grid.Column="1" Style="{StaticResource ToolActionPillButton}"
-                                Content="Manage…" Height="24" Margin="6,0,0,0" Padding="8,0"
+                                Content="{SLoc DIYFFBPedalPlugin_TextBtnManage, 'Manage…'}" Height="24" Margin="6,0,0,0" Padding="8,0"
                                 Click="MenuItem_Editor_Click" ToolTip="Create, rename and edit profiles"/>
                     </Grid>
 
@@ -73,7 +73,7 @@
             <Border Grid.Column="1" BorderBrush="#2D3545" BorderThickness="0,0,1,0" Padding="10,0,10,0">
                 <StackPanel VerticalAlignment="Center">
                     <Grid Margin="0,0,0,4">
-                        <TextBlock Text="Plugin Version" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
+                        <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextLabelPluginVersion, 'Plugin Version'}" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                             <TextBlock x:Name="TxtPluginVersion" Text="-" FontSize="10.5" FontWeight="SemiBold" Foreground="#E2E8F0" FontFamily="Segoe UI, Arial"
                                        ToolTip="Right-click to open Plugin Rollback"
@@ -85,27 +85,27 @@
                         </StackPanel>
                     </Grid>
                     <Grid Margin="0,0,0,4">
-                        <TextBlock Text="Protocol Version" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
+                        <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextLabelDAPVersion, 'Protocol Version'}" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
                         <TextBlock x:Name="TxtProtocolVersion" Text="-" FontSize="10.5" FontWeight="SemiBold" Foreground="#E2E8F0" FontFamily="Segoe UI, Arial"
                                    HorizontalAlignment="Right"/>
                     </Grid>
 
                     <Border BorderBrush="#2D3545" BorderThickness="0,1,0,0" Margin="0,4,0,6" Padding="0,6,0,0">
                         <StackPanel>
-                            <TextBlock Text="System Settings" FontSize="11" FontWeight="SemiBold" Foreground="#94A3B8" FontFamily="Segoe UI, Arial" Margin="0,0,0,4"/>
+                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_LabelSystemSettingTittle, 'System Settings'}" FontSize="11" FontWeight="SemiBold" Foreground="#94A3B8" FontFamily="Segoe UI, Arial" Margin="0,0,0,4"/>
                             <Grid Margin="0,3">
-                                <TextBlock Text="Auto profile switch" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
+                                <TextBlock Text="{SLoc DIYFFBPedalPlugin_LabelSystemSettingAutoProfileSwitch, 'Auto profile switch'}" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
                                 <styles:SHToggleButton x:Name="TglAutoProfileSwitch" HorizontalAlignment="Right" Width="34" Height="14"
                                                        Checked="TglAutoProfileSwitch_Changed" Unchecked="TglAutoProfileSwitch_Changed"/>
                             </Grid>
                             <Grid Margin="0,3">
-                                <TextBlock Text="vJoy Output" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
+                                <TextBlock Text="{SLoc DIYFFBPedalPlugin_LabelSystemSettingVjoyOutput, 'vJoy Output'}" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
                                 <styles:SHToggleButton x:Name="TglVjoyOutput" HorizontalAlignment="Right" Width="34" Height="14"
                                                        ToolTip="Inject joystick data to vJoy"
                                                        Checked="TglVjoyOutput_Changed" Unchecked="TglVjoyOutput_Changed"/>
                             </Grid>
                             <Grid x:Name="RowVjoyDevice" Margin="0,3" Visibility="Collapsed">
-                                <TextBlock Text="vJoy device" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial" Margin="12,0,0,0"
+                                <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextVjoyDevice, 'vJoy device'}" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial" Margin="12,0,0,0"
                                            ToolTip="vJoy device number the pedal axes are written to (see 'Configure vJoy')"/>
                                 <ComboBox x:Name="CmbVjoyDevice" HorizontalAlignment="Right" Width="60" Height="20" MinHeight="20" FontSize="10" Padding="4,0"
                                           SelectionChanged="CmbVjoyDevice_SelectionChanged"/>
@@ -122,31 +122,31 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
                 <Grid Grid.Row="0" Margin="0,0,0,4">
-                    <TextBlock Text="System Tools" FontSize="11" FontWeight="SemiBold" Foreground="#94A3B8" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
+                    <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextSystemTools, 'System Tools'}" FontSize="11" FontWeight="SemiBold" Foreground="#94A3B8" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
                 </Grid>
                 <UniformGrid Grid.Row="1" Columns="3" Rows="2" VerticalAlignment="Center" HorizontalAlignment="Center">
                     <Button Style="{StaticResource WebToolButton}" Click="BtnLivePlot_Click" ToolTip="Open Live Telemetry Plotter">
                         <StackPanel>
                             <Image Width="22" Height="22" Source="{StaticResource Chart}" />
-                            <Label Content="Live Plot" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                            <Label Content="{SLoc DIYFFBPedalPlugin_TextToolLivePlot, 'Live Plot'}" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Button x:Name="BtnRudder" Style="{StaticResource WebToolButton}" Click="BtnRudder_Click" ToolTip="Open Rudder Settings (requires the bridge and the throttle plus brake or clutch connected wirelessly)">
                         <StackPanel>
                             <Image Width="22" Height="22" Source="{StaticResource plane}" />
-                            <Label Content="Rudder" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                            <Label Content="{SLoc DIYFFBPedalPlugin_TextToolRudder, 'Rudder'}" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Button Style="{StaticResource WebToolButton}" Click="BtnPluginUpdate_Click" MouseRightButtonUp="BtnPluginRollback_Click" ToolTip="Plugin update. Left-click: update to latest. Right-click: open rollback window">
                         <StackPanel>
                             <Image Width="22" Height="22" Source="{StaticResource PluginUpdate}" />
-                            <Label Content="Update" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                            <Label Content="{SLoc DIYFFBPedalPlugin_TextToolUpdate, 'Update'}" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Button Style="{StaticResource WebToolButton}" Click="BtnLocalization_Click" ToolTip="Language (localization)">
                         <StackPanel>
                             <Image Width="22" Height="22" Source="{StaticResource Localization}" />
-                            <Label Content="Language" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                            <Label Content="{SLoc DIYFFBPedalPlugin_TextToolLanguage, 'Language'}" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
                 </UniformGrid>

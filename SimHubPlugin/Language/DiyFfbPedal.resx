@@ -1090,4 +1090,403 @@ Example (lockup steps): var l = $prop('ShakeITMotorsV3Plugin.Export.wheelsliploc
   <data name="DIYFFBPedalPlugin_TextLibraryMounted" xml:space="preserve">
     <value>Mounted "{0}" to {1} (switched off).</value>
   </data>
+  <data name="DIYFFBPedalPlugin_TextFooterNeedHelp" xml:space="preserve">
+    <value>DIY FFB Pedal - Need help?</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextFooterDiscord" xml:space="preserve">
+    <value>💬 Discord</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextFooterWiki" xml:space="preserve">
+    <value>📖 Wiki</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextFooterReportIssue" xml:space="preserve">
+    <value>🐞 Report an issue</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextFooterSupportTeam" xml:space="preserve">
+    <value>☕ Support the team</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextFooterLicense" xml:space="preserve">
+    <value>📄 License</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextDisconnected" xml:space="preserve">
+    <value>Disconnected</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextUsbAutomatic" xml:space="preserve">
+    <value>USB (automatic)</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextFirmwareUpdateAvailable" xml:space="preserve">
+    <value>⚠ Firmware update available</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextBtnConnect" xml:space="preserve">
+    <value>Connect</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextWirelessAndPairing" xml:space="preserve">
+    <value>Wireless &amp; Pairing</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextBtnEdit" xml:space="preserve">
+    <value>✎ Edit</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextWifiChannel" xml:space="preserve">
+    <value>Wi-Fi channel</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextBridgeTools" xml:space="preserve">
+    <value>Bridge Tools</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextMenuRemoveBridge" xml:space="preserve">
+    <value>Remove bridge from dashboard…</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextToolLogs" xml:space="preserve">
+    <value>Logs</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextToolFirmware" xml:space="preserve">
+    <value>Firmware</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextDetailsToggle" xml:space="preserve">
+    <value>▸ Details</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextLabelHidRate" xml:space="preserve">
+    <value>HID In/Out</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextAutoConnectComPort" xml:space="preserve">
+    <value>Auto-connect COM port</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextConfigEditorTitle" xml:space="preserve">
+    <value>Config Editor</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextOverwriteCurrentConfig" xml:space="preserve">
+    <value>Overwrite current config</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextSaveAs" xml:space="preserve">
+    <value>Save As...</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextBrowseOnlineConfigs" xml:space="preserve">
+    <value>Browse online configs…</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextGuidedSetupHeader" xml:space="preserve">
+    <value>GUIDED SETUP</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextGuidedSetupOncePerPedal" xml:space="preserve">
+    <value>SETUP · ONCE PER PEDAL</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextStepHardwareKinematics" xml:space="preserve">
+    <value>Hardware &amp; kinematics</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextGuidedSetupTuneInConfig" xml:space="preserve">
+    <value>TUNE · SAVED IN YOUR CONFIG</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextStepForceCurve" xml:space="preserve">
+    <value>Force curve</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextStepDynamicsFilter" xml:space="preserve">
+    <value>Dynamics &amp; filter</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextGameOutputTitle" xml:space="preserve">
+    <value>Game output</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextStepEffects" xml:space="preserve">
+    <value>Effects</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextStepSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextGuideStep1Of7" xml:space="preserve">
+    <value>STEP 1 OF 7</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextGuideEnterHardware" xml:space="preserve">
+    <value>Enter your hardware</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextBtnOpenGuide" xml:space="preserve">
+    <value>📖 Open guide</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextBtnBack" xml:space="preserve">
+    <value>← Back</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextBtnNext" xml:space="preserve">
+    <value>Next →</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextKeepAndStore" xml:space="preserve">
+    <value>Keep &amp; store</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextKeepHardwareValues" xml:space="preserve">
+    <value>Keep these values when applying configs or profiles (all pedals)</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextLockHardwarePage" xml:space="preserve">
+    <value>Values confirmed: lock this page for this pedal</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextCopyToOtherPedals" xml:space="preserve">
+    <value>Copy to the other pedals…</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextSaveToPedalEllipsis" xml:space="preserve">
+    <value>Save to pedal…</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextServoRegistersTitle" xml:space="preserve">
+    <value>Servo Registers</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TabTextAbsTc" xml:space="preserve">
+    <value>ABS/TC</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextBitePoint" xml:space="preserve">
+    <value>Bite Point</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextSaveProfilesNote" xml:space="preserve">
+    <value>Profiles can apply other configs per game or car; they change what the pedal runs, not what is saved on it.</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_BtnTextProgressive" xml:space="preserve">
+    <value>Progressive</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextHardwareMechanics" xml:space="preserve">
+    <value>Mechanics</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextGeneralSettingBrakeResistorMode" xml:space="preserve">
+    <value>Regen handling:</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextHardwareSafety" xml:space="preserve">
+    <value>Safety &amp; startup</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextDeadzone" xml:space="preserve">
+    <value>Centering Deadzone</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextTrimOffset" xml:space="preserve">
+    <value>Rudder Trim Offset</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextQFeelGain" xml:space="preserve">
+    <value>Airspeed Q-Feel Gain</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextHeliDamping" xml:space="preserve">
+    <value>Damping</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextHeliFriction" xml:space="preserve">
+    <value>Friction</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextHoverBias" xml:space="preserve">
+    <value>Hover Bias / Anti-Torque Trim</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextPushPullSync" xml:space="preserve">
+    <value>Pedal coupling stiffness</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextHomeAddPedalOrBridge" xml:space="preserve">
+    <value>Add Pedal or Bridge</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextHomeAddDescription" xml:space="preserve">
+    <value>Register a pedal (USB COM Port or Wireless) or the ESP-NOW bridge for wireless pedals.</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextHomeBtnAddPedalOrBridge" xml:space="preserve">
+    <value>+ Add Pedal or Bridge</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextHomeNewDeviceNoFirmware" xml:space="preserve">
+    <value>New device without firmware?</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextHomeFlashOverUsb" xml:space="preserve">
+    <value>Flash it over USB</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextConfigListContextMenuHint" xml:space="preserve">
+    <value>Right-click a config for options</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextWizardTitle" xml:space="preserve">
+    <value>Pedal Connection Wizard</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextWizardStep1Title" xml:space="preserve">
+    <value>1. Select Pedal or Bridge</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextWizardStep2Title" xml:space="preserve">
+    <value>2. Connection Method</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextWizardUsbComPort" xml:space="preserve">
+    <value>USB (COM Port)</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextWizardUsbDesc" xml:space="preserve">
+    <value> — choose this for a wired connection, or for first-time wireless pairing</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextWizardWirelessBridge" xml:space="preserve">
+    <value>Wireless (ESP-NOW Bridge)</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextWizardWirelessDesc" xml:space="preserve">
+    <value> — if the pedal is already paired</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextWizardUsbPrompt" xml:space="preserve">
+    <value>For first-time connection, select the pedal's USB COM port.</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextWizardAutoConnectPedal" xml:space="preserve">
+    <value>Auto-connect this pedal on startup</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextWizardNewDeviceHint" xml:space="preserve">
+    <value>New pedal or bridge without firmware? Flash it over USB first.</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextWizardBtnUsbFlash" xml:space="preserve">
+    <value>⚡ USB Flash…</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextWizardWirelessPrompt" xml:space="preserve">
+    <value>Connect wirelessly through the ESP-NOW Bridge. If this pedal has not been paired yet, pair it in the Bridge Editor (HOME → Bridge → Edit).</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextWizardBridgeDisconnected" xml:space="preserve">
+    <value>Bridge status: Disconnected</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextWizardBtnOpenBridgeEditor" xml:space="preserve">
+    <value>Open Bridge Editor (Wireless Pairing) →</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextWizardBtnConnectAddPedal" xml:space="preserve">
+    <value>Connect &amp; Add Pedal</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextTravel" xml:space="preserve">
+    <value>Travel</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextForce" xml:space="preserve">
+    <value>Force</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextConnectedThroughBridge" xml:space="preserve">
+    <value>Connected through the bridge.</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextUseUsb" xml:space="preserve">
+    <value>Use USB…</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextConfig" xml:space="preserve">
+    <value>Config</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextAbsEffect" xml:space="preserve">
+    <value>ABS Effect</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextWirelessViaBridge" xml:space="preserve">
+    <value>Wireless (via bridge)</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextPedalTools" xml:space="preserve">
+    <value>Pedal Tools</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextMenuPrintPedalInfo" xml:space="preserve">
+    <value>Print pedal sensor info</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextMenuRemovePedal" xml:space="preserve">
+    <value>Remove pedal from dashboard…</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextMenuUpdateWifiOta" xml:space="preserve">
+    <value>Update over Wi-Fi (OTA)</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextMenuFlashOverUsb" xml:space="preserve">
+    <value>Flash over USB</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextMenuRestartDownloadMode" xml:space="preserve">
+    <value>Restart into USB download mode</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextAngle" xml:space="preserve">
+    <value>Angle</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextDapProtocol" xml:space="preserve">
+    <value>DAP Protocol</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextEffectUpdateRateLabel" xml:space="preserve">
+    <value>Effect update rate</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextDebugFlagsLabel" xml:space="preserve">
+    <value>Debug flags</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextRecordPedalTrace" xml:space="preserve">
+    <value>Record pedal trace </value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextDocsLink" xml:space="preserve">
+    <value>(docs)</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextSystemCardTitle" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextSystemProfilePrefix" xml:space="preserve">
+    <value>Profile: </value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextNone" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextProfile" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextBtnManage" xml:space="preserve">
+    <value>Manage…</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextVjoyDevice" xml:space="preserve">
+    <value>vJoy device</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextSystemTools" xml:space="preserve">
+    <value>System Tools</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextToolLivePlot" xml:space="preserve">
+    <value>Live Plot</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextToolRudder" xml:space="preserve">
+    <value>Rudder</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextToolUpdate" xml:space="preserve">
+    <value>Update</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextToolLanguage" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextScriptButtonHint" xml:space="preserve">
+    <value>Double-click: toggle enable | Right-click: enable/disable, edit or unmount</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextBridgeEditorTitle" xml:space="preserve">
+    <value>Wireless Pairing</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextGuidedPairingHeader" xml:space="preserve">
+    <value>GUIDED PAIRING</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextGuideStep1Of5" xml:space="preserve">
+    <value>STEP 1 OF 5</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextShowAllSections" xml:space="preserve">
+    <value>Show all sections</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextBtnAction" xml:space="preserve">
+    <value>Action</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextActionDone" xml:space="preserve">
+    <value>✔ done</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextEspNowTelemetryHeader" xml:space="preserve">
+    <value>ESP-NOW WIRELESS TELEMETRY &amp; SYNC</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextTelemetryDelayPlaceholder" xml:space="preserve">
+    <value>Delay: -- ms</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextTelemetryRatePlaceholder" xml:space="preserve">
+    <value>Rate: -- Hz</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextTelemetryJitterPlaceholder" xml:space="preserve">
+    <value>Jitter: ±-- ms</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextLatencyHeader" xml:space="preserve">
+    <value>LATENCY</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextPlotTimeNow" xml:space="preserve">
+    <value>0s (now)</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextPlotAgeCycle" xml:space="preserve">
+    <value>plot age cycle</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextPedalRssiHeader" xml:space="preserve">
+    <value>PEDAL RSSI</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextRssiClutchPrefix" xml:space="preserve">
+    <value>■ Clutch: </value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextRssiBrakePrefix" xml:space="preserve">
+    <value>■ Brake: </value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextRssiThrottlePrefix" xml:space="preserve">
+    <value>■ Throttle: </value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextWifiSpectrumHeader" xml:space="preserve">
+    <value>WI-FI SPECTRUM &amp; CHANNEL OPTIMIZER</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextBtnScanSpectrum" xml:space="preserve">
+    <value>🔍 Scan Spectrum</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextWifiActivePlaceholder" xml:space="preserve">
+    <value>Active: Ch 11</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextWifiRecPlaceholder" xml:space="preserve">
+    <value>Rec: --</value>
+  </data>
+  <data name="DIYFFBPedalPlugin_TextWifiScanReadyStatus" xml:space="preserve">
+    <value>Ready. Click 'Scan Spectrum' to detect local Wi-Fi congestion and find the cleanest frequency.</value>
+  </data>
 </root>

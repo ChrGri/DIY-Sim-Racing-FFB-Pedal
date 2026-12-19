@@ -46,22 +46,22 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="Bridge" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="15" Foreground="{StaticResource BridgeBrush}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextBridgeId, 'Bridge'}" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="15" Foreground="{StaticResource BridgeBrush}" VerticalAlignment="Center"/>
                         <Border x:Name="BadgeConn" Grid.Column="1" Style="{StaticResource WebBadge}">
-                            <TextBlock x:Name="TxtConnStatus" Text="Disconnected" FontFamily="Segoe UI, Arial" FontSize="10" FontWeight="SemiBold" Foreground="#94A3B8"/>
+                            <TextBlock x:Name="TxtConnStatus" Text="{SLoc DIYFFBPedalPlugin_TextDisconnected, 'Disconnected'}" FontFamily="Segoe UI, Arial" FontSize="10" FontWeight="SemiBold" Foreground="#94A3B8"/>
                         </Border>
                     </Grid>
 
                     <StackPanel Grid.Row="1" VerticalAlignment="Center">
                         <Grid Margin="0,1">
-                            <TextBlock Text="Connection" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
-                            <TextBlock x:Name="TxtConnectionType" Text="USB (automatic)" FontSize="10.5" FontWeight="SemiBold" Foreground="#E2E8F0" HorizontalAlignment="Right" FontFamily="Segoe UI, Arial"/>
+                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextLabelConnection, 'Connection'}" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
+                            <TextBlock x:Name="TxtConnectionType" Text="{SLoc DIYFFBPedalPlugin_TextUsbAutomatic, 'USB (automatic)'}" FontSize="10.5" FontWeight="SemiBold" Foreground="#E2E8F0" HorizontalAlignment="Right" FontFamily="Segoe UI, Arial"/>
                         </Grid>
 
                         <!-- Firmware hint: only shown when the bridge firmware is older than the plugin -->
                         <TextBlock x:Name="TxtFirmwareHint" Visibility="Collapsed" Margin="0,2,0,0" FontSize="10.5" FontFamily="Segoe UI, Arial">
                             <Hyperlink Click="BtnUsbFlash_Click" Foreground="#FBBF24">
-                                <Run x:Name="RunFirmwareHint" Text="⚠ Firmware update available"/>
+                                <Run x:Name="RunFirmwareHint" Text="{SLoc DIYFFBPedalPlugin_TextFirmwareUpdateAvailable, '⚠ Firmware update available'}"/>
                             </Hyperlink>
                         </TextBlock>
 
@@ -78,7 +78,7 @@
                                   DropDownOpened="CmbComPort_DropDownOpened" SelectionChanged="CmbComPort_SelectionChanged"
                                   ToolTip="COM port of the bridge (list refreshes when opened)"/>
                         <Button x:Name="BtnConnect" Grid.Column="1" Style="{StaticResource ConnectAccentPillButton}"
-                                Content="Connect" Width="68" Height="24" Margin="4,0,0,0" Padding="4,0"
+                                Content="{SLoc DIYFFBPedalPlugin_TextBtnConnect, 'Connect'}" Width="68" Height="24" Margin="4,0,0,0" Padding="4,0"
                                 Click="BtnConnect_Click"/>
                     </Grid>
                 </Grid>
@@ -92,25 +92,25 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="Wireless &amp; Pairing" FontSize="11" FontWeight="SemiBold" Foreground="#94A3B8" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
+                        <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextWirelessAndPairing, 'Wireless &amp; Pairing'}" FontSize="11" FontWeight="SemiBold" Foreground="#94A3B8" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
                         <Button Grid.Column="1" Style="{StaticResource ToolActionPillButton}"
-                                Content="✎ Edit" Width="60" Height="24" Padding="4,0"
+                                Content="{SLoc DIYFFBPedalPlugin_TextBtnEdit, '✎ Edit'}" Width="60" Height="24" Padding="4,0"
                                 Click="BtnEdit_Click" ToolTip="Open the Bridge Editor (wireless channel, MAC pairing)"/>
                     </Grid>
                     <Grid Margin="0,1">
-                        <TextBlock Text="Wi-Fi channel" FontSize="10.5" Foreground="#CBD5E1" FontFamily="Segoe UI, Arial"/>
+                        <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextWifiChannel, 'Wi-Fi channel'}" FontSize="10.5" Foreground="#CBD5E1" FontFamily="Segoe UI, Arial"/>
                         <TextBlock x:Name="TxtWifiChannel" Text="-" FontSize="10.5" FontWeight="SemiBold" Foreground="#E2E8F0" HorizontalAlignment="Right" FontFamily="Segoe UI, Arial"/>
                     </Grid>
                     <Grid Margin="0,1">
-                        <TextBlock Text="Clutch" FontSize="10.5" Foreground="#CBD5E1" FontFamily="Segoe UI, Arial"/>
+                        <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextPedalIdClutch, 'Clutch'}" FontSize="10.5" Foreground="#CBD5E1" FontFamily="Segoe UI, Arial"/>
                         <TextBlock x:Name="TxtWirelessClutch" Text="-" FontSize="10.5" FontWeight="SemiBold" Foreground="#E2E8F0" HorizontalAlignment="Right" FontFamily="Segoe UI, Arial"/>
                     </Grid>
                     <Grid Margin="0,1">
-                        <TextBlock Text="Brake" FontSize="10.5" Foreground="#CBD5E1" FontFamily="Segoe UI, Arial"/>
+                        <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextPedalIdBrake, 'Brake'}" FontSize="10.5" Foreground="#CBD5E1" FontFamily="Segoe UI, Arial"/>
                         <TextBlock x:Name="TxtWirelessBrake" Text="-" FontSize="10.5" FontWeight="SemiBold" Foreground="#E2E8F0" HorizontalAlignment="Right" FontFamily="Segoe UI, Arial"/>
                     </Grid>
                     <Grid Margin="0,1">
-                        <TextBlock Text="Throttle" FontSize="10.5" Foreground="#CBD5E1" FontFamily="Segoe UI, Arial"/>
+                        <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextPedalIdThrottle, 'Throttle'}" FontSize="10.5" Foreground="#CBD5E1" FontFamily="Segoe UI, Arial"/>
                         <TextBlock x:Name="TxtWirelessThrottle" Text="-" FontSize="10.5" FontWeight="SemiBold" Foreground="#E2E8F0" HorizontalAlignment="Right" FontFamily="Segoe UI, Arial"/>
                     </Grid>
                 </StackPanel>
@@ -123,13 +123,13 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
                 <Grid Grid.Row="0" Margin="0,0,0,4">
-                    <TextBlock Text="Bridge Tools" FontSize="11" FontWeight="SemiBold" Foreground="#94A3B8" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
+                    <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextBridgeTools, 'Bridge Tools'}" FontSize="11" FontWeight="SemiBold" Foreground="#94A3B8" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
                     <Button x:Name="BtnMore" Style="{StaticResource ModernPillButton}"
                             Content="⋯" Width="24" Height="20" Padding="0" FontSize="11" HorizontalAlignment="Right"
                             Click="BtnMore_Click" ToolTip="More actions">
                         <Button.ContextMenu>
                             <ContextMenu x:Name="MoreMenu">
-                                <MenuItem Header="Remove bridge from dashboard…" Click="BtnRemove_Click"/>
+                                <MenuItem Header="{SLoc DIYFFBPedalPlugin_TextMenuRemoveBridge, 'Remove bridge from dashboard…'}" Click="BtnRemove_Click"/>
                             </ContextMenu>
                         </Button.ContextMenu>
                     </Button>
@@ -138,19 +138,19 @@
                     <Button Style="{StaticResource WebToolButton}" Click="BtnRestart_Click" ToolTip="Restart Bridge">
                         <StackPanel>
                             <Image Width="22" Height="22" Source="{StaticResource Restart}" />
-                            <Label Content="Restart" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                            <Label Content="{SLoc DIYFFBPedalPlugin_ButtonTextPedalRestart, 'Restart'}" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Button Style="{StaticResource WebToolButton}" Click="BtnLogs_Click" ToolTip="Open Bridge Log Monitor">
                         <StackPanel>
                             <Image Width="22" Height="22" Source="{StaticResource Monitor}" />
-                            <Label Content="Logs" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                            <Label Content="{SLoc DIYFFBPedalPlugin_TextToolLogs, 'Logs'}" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Button Style="{StaticResource WebToolButton}" Click="BtnUsbFlash_Click" ToolTip="Update the bridge firmware (flash over USB)">
                         <StackPanel>
                             <Image Width="22" Height="22" Source="{StaticResource FirmwareDownload}" />
-                            <Label Content="Firmware" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                            <Label Content="{SLoc DIYFFBPedalPlugin_TextToolFirmware, 'Firmware'}" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
                 </UniformGrid>
@@ -159,7 +159,7 @@
             <Border Grid.Row="1" Grid.ColumnSpan="3" BorderBrush="#2D3545" BorderThickness="0,1,0,0" Margin="0,6,0,0" Padding="0,4,0,0">
                 <TextBlock HorizontalAlignment="Left" FontSize="10.5" FontFamily="Segoe UI, Arial">
                     <Hyperlink Click="ToggleDetails_Click" Foreground="#94A3B8" TextDecorations="{x:Null}">
-                        <Run x:Name="RunDetailsToggle" Text="▸ Details"/>
+                        <Run x:Name="RunDetailsToggle" Text="{SLoc DIYFFBPedalPlugin_TextDetailsToggle, '▸ Details'}"/>
                     </Hyperlink>
                 </TextBlock>
             </Border>
@@ -176,15 +176,15 @@
                     <Border Grid.Column="0" BorderBrush="#2D3545" BorderThickness="0,0,1,0" Padding="0,0,10,0">
                     <StackPanel x:Name="PanelDetailsInfo">
                         <Grid Margin="0,1">
-                            <TextBlock Text="Bridge Version" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
+                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextLabelBridgeVersion, 'Bridge Version'}" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
                             <TextBlock x:Name="TxtBridgeVersion" Text="-" FontSize="10.5" FontWeight="SemiBold" Foreground="#E2E8F0" HorizontalAlignment="Right" FontFamily="Segoe UI, Arial"/>
                         </Grid>
                         <Grid Margin="0,1">
-                            <TextBlock Text="Protocol Version" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
+                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextLabelDAPVersion, 'Protocol Version'}" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
                             <TextBlock x:Name="TxtProtocolVersion" Text="-" FontSize="10.5" FontWeight="SemiBold" Foreground="#E2E8F0" HorizontalAlignment="Right" FontFamily="Segoe UI, Arial"/>
                         </Grid>
                         <Grid Margin="0,1">
-                            <TextBlock Text="HID In/Out" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
+                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextLabelHidRate, 'HID In/Out'}" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
                             <TextBlock x:Name="TxtHidRate" Text="0 / 0 Hz" FontSize="10.5" FontWeight="SemiBold" Foreground="#E2E8F0" HorizontalAlignment="Right" FontFamily="Segoe UI, Arial"/>
                         </Grid>
                     </StackPanel>
@@ -193,13 +193,13 @@
                     <Border x:Name="PanelDetailsSettings">
                         <StackPanel>
                             <Grid Margin="0,1">
-                                <TextBlock Text="Fanatec / Pico support" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"
+                                <TextBlock Text="{SLoc DIYFFBPedalPlugin_LabelSystemSettingFanatecOrPicoSupport, 'Fanatec / Pico support'}" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"
                                            ToolTip="Only for bridges that connect over a serial COM port (Fanatec / Pico). The standard bridge connects over USB by itself."/>
                                 <styles:SHToggleButton x:Name="TglFanatecOrPico" HorizontalAlignment="Right" Width="34" Height="14"
                                                        Checked="TglFanatecOrPico_Changed" Unchecked="TglFanatecOrPico_Changed"/>
                             </Grid>
                             <Grid Margin="0,1">
-                                <TextBlock Text="Auto-connect COM port" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
+                                <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextAutoConnectComPort, 'Auto-connect COM port'}" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
                                 <styles:SHToggleButton x:Name="TglAutoConnect" HorizontalAlignment="Right" Width="34" Height="14"
                                                        Checked="TglAutoConnect_Changed" Unchecked="TglAutoConnect_Changed"/>
                             </Grid>

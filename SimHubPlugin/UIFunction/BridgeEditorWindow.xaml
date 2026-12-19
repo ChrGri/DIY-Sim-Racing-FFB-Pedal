@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:lay="clr-namespace:DiyFfbPedal.UIStyles"
         xmlns:localFunction="clr-namespace:DiyFfbPedal.UIFunction"
         xmlns:styles="clr-namespace:SimHub.Plugins.Styles;assembly=SimHub.Plugins"
-        Title="Wireless Pairing"
+        Title="{SLoc DIYFFBPedalPlugin_TextBridgeEditorTitle, 'Wireless Pairing'}"
         Width="750" Height="720" MinWidth="700" MinHeight="420"
         Background="#202020" Foreground="White" WindowStartupLocation="CenterScreen"
         Closing="Window_Closing">
@@ -32,7 +32,7 @@
                         <localFunction:InfoSection_System x:Name="SystemInfo" Margin="0,5,0,0" />
                         <StackPanel HorizontalAlignment="Left" Height="22" VerticalAlignment="Top" Width="{StaticResource LayoutSidebarInnerWidth}" Orientation="Horizontal" Margin="0,2,0,0">
                             <ComboBox x:Name="SerialPortSelection_ESPNow" DropDownOpened="ESPNow_SerialPortSelection_DropDownOpened" SelectionChanged="ESPNow_SerialPortSelectionChanged" Width="130" ItemsSource="{Binding}" DisplayMemberPath="Display" SelectedValuePath="Value" FontSize="8" Height="20" HorizontalAlignment="Left" MinHeight="20"/>
-                            <Button x:Name="btn_connect_espnow_port" Style="{StaticResource ConnectPillButton}" Click="btn_connect_espnow_port_Click" Width="55" Content="Connect" Height="20" Margin="3,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" Padding="0,0,0,0" VerticalContentAlignment="Center" FontFamily="Arial" FontSize="10" MinHeight="20" />
+                            <Button x:Name="btn_connect_espnow_port" Style="{StaticResource ConnectPillButton}" Click="btn_connect_espnow_port_Click" Width="55" Content="{SLoc DIYFFBPedalPlugin_TextBtnConnect, 'Connect'}" Height="20" Margin="3,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" Padding="0,0,0,0" VerticalContentAlignment="Center" FontFamily="Arial" FontSize="10" MinHeight="20" />
                         </StackPanel>
                     </StackPanel>
                 </Border>
@@ -74,7 +74,7 @@
                         </Grid.ColumnDefinitions>
 
                         <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                            <TextBlock Text="GUIDED PAIRING" FontSize="10" FontWeight="Bold" Foreground="#94A3B8" FontFamily="Segoe UI, Arial" Margin="0,0,0,6"/>
+                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextGuidedPairingHeader, 'GUIDED PAIRING'}" FontSize="10" FontWeight="Bold" Foreground="#94A3B8" FontFamily="Segoe UI, Arial" Margin="0,0,0,6"/>
                             <StackPanel x:Name="GuideStepList"/>
                         </StackPanel>
 
@@ -88,10 +88,10 @@
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
                             <Grid Grid.Row="0">
-                                <TextBlock x:Name="GuideStepLabel" Text="STEP 1 OF 5" FontSize="10" FontWeight="Bold" Foreground="#38BDF8" FontFamily="Segoe UI, Arial"/>
+                                <TextBlock x:Name="GuideStepLabel" Text="{SLoc DIYFFBPedalPlugin_TextGuideStep1Of5, 'STEP 1 OF 5'}" FontSize="10" FontWeight="Bold" Foreground="#38BDF8" FontFamily="Segoe UI, Arial"/>
                                 <TextBlock HorizontalAlignment="Right" FontSize="10.5" FontFamily="Segoe UI, Arial">
                                     <Hyperlink Click="GuideShowAll_Click" Foreground="#94A3B8" TextDecorations="{x:Null}">
-                                        <Run x:Name="RunShowAll" Text="Show all sections"/>
+                                        <Run x:Name="RunShowAll" Text="{SLoc DIYFFBPedalPlugin_TextShowAllSections, 'Show all sections'}"/>
                                     </Hyperlink>
                                 </TextBlock>
                             </Grid>
@@ -99,12 +99,12 @@
                             <TextBlock x:Name="GuideText" Grid.Row="2" Text="-" FontSize="11.5" Foreground="#CBD5E1" FontFamily="Segoe UI, Arial" TextWrapping="Wrap"/>
                             <StackPanel x:Name="GuideChecklist" Grid.Row="3" Margin="0,6,0,0"/>
                             <StackPanel Grid.Row="5" Orientation="Horizontal" Margin="0,10,0,0">
-                                <Button x:Name="GuideAction" Style="{StaticResource AccentPillButton}" Content="Action" Height="28" Padding="16,0" FontSize="12" FontWeight="SemiBold" Click="GuideAction_Click"/>
-                                <TextBlock x:Name="GuideActionDone" Text="✔ done" Foreground="#4ADE80" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0" Visibility="Collapsed" FontFamily="Segoe UI, Arial"/>
+                                <Button x:Name="GuideAction" Style="{StaticResource AccentPillButton}" Content="{SLoc DIYFFBPedalPlugin_TextBtnAction, 'Action'}" Height="28" Padding="16,0" FontSize="12" FontWeight="SemiBold" Click="GuideAction_Click"/>
+                                <TextBlock x:Name="GuideActionDone" Text="{SLoc DIYFFBPedalPlugin_TextActionDone, '✔ done'}" Foreground="#4ADE80" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0" Visibility="Collapsed" FontFamily="Segoe UI, Arial"/>
                             </StackPanel>
                             <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
-                                <Button x:Name="GuideBack" Style="{StaticResource ToolActionPillButton}" Content="← Back" Height="28" Width="80" Margin="0,0,6,0" Click="GuideBack_Click"/>
-                                <Button x:Name="GuideNext" Style="{StaticResource ToolActionPillButton}" Content="Next →" Height="28" Width="80" Click="GuideNext_Click"/>
+                                <Button x:Name="GuideBack" Style="{StaticResource ToolActionPillButton}" Content="{SLoc DIYFFBPedalPlugin_TextBtnBack, '← Back'}" Height="28" Width="80" Margin="0,0,6,0" Click="GuideBack_Click"/>
+                                <Button x:Name="GuideNext" Style="{StaticResource ToolActionPillButton}" Content="{SLoc DIYFFBPedalPlugin_TextBtnNext, 'Next →'}" Height="28" Width="80" Click="GuideNext_Click"/>
                             </StackPanel>
                         </Grid>
                     </Grid>
@@ -127,18 +127,18 @@
                                     <Path Data="M1,2.5 A9,9 0 0,1 13,2.5 M3,5.5 A6,6 0 0,1 11,5.5 M5.5,8.5 A3,3 0 0,1 8.5,8.5" Stroke="White" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent"/>
                                     <Ellipse Width="2" Height="2" Fill="White" Canvas.Left="6" Canvas.Top="9"/>
                                 </Canvas>
-                                <TextBlock Text="ESP-NOW WIRELESS TELEMETRY &amp; SYNC" FontFamily="Arial Black" FontSize="10" VerticalAlignment="Center"/>
+                                <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextEspNowTelemetryHeader, 'ESP-NOW WIRELESS TELEMETRY &amp; SYNC'}" FontFamily="Arial Black" FontSize="10" VerticalAlignment="Center"/>
                             </StackPanel>
 
                             <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
                                 <Border Background="{DynamicResource SoftGreenBrushTrans}" BorderBrush="{DynamicResource SoftGreenBrushTrans}" BorderThickness="1" CornerRadius="3" Padding="5,1" Margin="2,0">
-                                    <TextBlock x:Name="tb_rudder_sync_delay" Text="Delay: -- ms" FontFamily="Consolas" FontSize="9" Foreground="{DynamicResource SoftGreenBrush}" FontWeight="Bold"/>
+                                    <TextBlock x:Name="tb_rudder_sync_delay" Text="{SLoc DIYFFBPedalPlugin_TextTelemetryDelayPlaceholder, 'Delay: -- ms'}" FontFamily="Consolas" FontSize="9" Foreground="{DynamicResource SoftGreenBrush}" FontWeight="Bold"/>
                                 </Border>
                                 <Border Background="#22FFFFFF" BorderBrush="#44FFFFFF" BorderThickness="1" CornerRadius="3" Padding="5,1" Margin="2,0">
-                                    <TextBlock x:Name="tb_rudder_sync_rate" Text="Rate: -- Hz" FontFamily="Consolas" FontSize="9" Foreground="#E0E0E0"/>
+                                    <TextBlock x:Name="tb_rudder_sync_rate" Text="{SLoc DIYFFBPedalPlugin_TextTelemetryRatePlaceholder, 'Rate: -- Hz'}" FontFamily="Consolas" FontSize="9" Foreground="#E0E0E0"/>
                                 </Border>
                                 <Border Background="#22FFFFFF" BorderBrush="#44FFFFFF" BorderThickness="1" CornerRadius="3" Padding="5,1" Margin="2,0">
-                                    <TextBlock x:Name="tb_rudder_sync_jitter" Text="Jitter: ±-- ms" FontFamily="Consolas" FontSize="9" Foreground="#AAAAAA"/>
+                                    <TextBlock x:Name="tb_rudder_sync_jitter" Text="{SLoc DIYFFBPedalPlugin_TextTelemetryJitterPlaceholder, 'Jitter: ±-- ms'}" FontFamily="Consolas" FontSize="9" Foreground="#AAAAAA"/>
                                 </Border>
                             </StackPanel>
                         </DockPanel>
@@ -149,7 +149,7 @@
                                 <StackPanel Orientation="Vertical">
                                     <!-- Subplot 1: Latency -->
                                     <Canvas x:Name="canvas_rudder_latency_graph" Height="87" SizeChanged="RudderTelemetryCanvas_SizeChanged" Margin="0" ClipToBounds="True">
-                                        <TextBlock Text="LATENCY" Foreground="#5500E5FF" FontSize="8" FontFamily="Arial" FontWeight="Bold" Canvas.Left="5" Canvas.Top="2"/>
+                                        <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextLatencyHeader, 'LATENCY'}" Foreground="#5500E5FF" FontSize="8" FontFamily="Arial" FontWeight="Bold" Canvas.Left="5" Canvas.Top="2"/>
 
                                         <Line X1="0" Y1="32" X2="624" Y2="32" Stroke="#18FFFFFF" StrokeDashArray="2 2"/>
                                         <TextBlock Text="20ms" Foreground="#44FFFFFF" FontSize="7" FontFamily="Consolas" Canvas.Left="4" Canvas.Top="26"/>
@@ -184,9 +184,9 @@
                                         <TextBlock Text="-3s" Foreground="#77FFFFFF" FontSize="7.5" FontFamily="Consolas" Canvas.Left="240" Canvas.Top="2"/>
                                         <TextBlock Text="-2s" Foreground="#77FFFFFF" FontSize="7.5" FontFamily="Consolas" Canvas.Left="365" Canvas.Top="2"/>
                                         <TextBlock Text="-1s" Foreground="#77FFFFFF" FontSize="7.5" FontFamily="Consolas" Canvas.Left="490" Canvas.Top="2"/>
-                                        <TextBlock Text="0s (now)" Foreground="#77FFFFFF" FontSize="7.5" FontFamily="Consolas" Canvas.Left="571" Canvas.Top="2"/>
+                                        <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextPlotTimeNow, '0s (now)'}" Foreground="#77FFFFFF" FontSize="7.5" FontFamily="Consolas" Canvas.Left="571" Canvas.Top="2"/>
 
-                                        <TextBlock Text="plot age cycle" Foreground="#55FFFFFF" FontSize="7" FontFamily="Arial" FontStyle="Italic" Canvas.Left="269" Canvas.Top="9"/>
+                                        <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextPlotAgeCycle, 'plot age cycle'}" Foreground="#55FFFFFF" FontSize="7" FontFamily="Arial" FontStyle="Italic" Canvas.Left="269" Canvas.Top="9"/>
                                     </Canvas>
                                 </StackPanel>
                             </Border>
@@ -196,12 +196,12 @@
                                     <!-- Subplot 2: Pedals RSSI -->
                                     <Canvas x:Name="canvas_rudder_rssi_graph" Height="87" SizeChanged="RudderTelemetryCanvas_SizeChanged" Margin="0" ClipToBounds="True">
                                         <StackPanel Orientation="Horizontal" Canvas.Left="5" Canvas.Top="2">
-                                            <TextBlock Text="PEDAL RSSI" Foreground="#55FFFFFF" FontSize="8" FontFamily="Arial" FontWeight="Bold" Margin="0,0,8,0"/>
-                                            <TextBlock Text="&#x25A0; Clutch: " Foreground="{StaticResource ClutchBrush}" FontSize="8" FontFamily="Arial" FontWeight="Bold"/>
+                                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextPedalRssiHeader, 'PEDAL RSSI'}" Foreground="#55FFFFFF" FontSize="8" FontFamily="Arial" FontWeight="Bold" Margin="0,0,8,0"/>
+                                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextRssiClutchPrefix, '■ Clutch: '}" Foreground="{StaticResource ClutchBrush}" FontSize="8" FontFamily="Arial" FontWeight="Bold"/>
                                             <TextBlock x:Name="tb_rssi_clutch_val" Text="--" Foreground="{StaticResource ClutchBrush}" FontSize="8" FontFamily="Consolas" Margin="0,0,8,0"/>
-                                            <TextBlock Text="&#x25A0; Brake: " Foreground="{StaticResource BrakeBrush}" FontSize="8" FontFamily="Arial" FontWeight="Bold"/>
+                                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextRssiBrakePrefix, '■ Brake: '}" Foreground="{StaticResource BrakeBrush}" FontSize="8" FontFamily="Arial" FontWeight="Bold"/>
                                             <TextBlock x:Name="tb_rssi_brake_val" Text="--" Foreground="{StaticResource BrakeBrush}" FontSize="8" FontFamily="Consolas" Margin="0,0,8,0"/>
-                                            <TextBlock Text="&#x25A0; Throttle: " Foreground="{StaticResource ThrottleBrush}" FontSize="8" FontFamily="Arial" FontWeight="Bold"/>
+                                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextRssiThrottlePrefix, '■ Throttle: '}" Foreground="{StaticResource ThrottleBrush}" FontSize="8" FontFamily="Arial" FontWeight="Bold"/>
                                             <TextBlock x:Name="tb_rssi_throttle_val" Text="--" Foreground="{StaticResource ThrottleBrush}" FontSize="8" FontFamily="Consolas"/>
                                         </StackPanel>
 
@@ -239,9 +239,9 @@
                                         <TextBlock Text="-3s" Foreground="#77FFFFFF" FontSize="7.5" FontFamily="Consolas" Canvas.Left="240" Canvas.Top="2"/>
                                         <TextBlock Text="-2s" Foreground="#77FFFFFF" FontSize="7.5" FontFamily="Consolas" Canvas.Left="365" Canvas.Top="2"/>
                                         <TextBlock Text="-1s" Foreground="#77FFFFFF" FontSize="7.5" FontFamily="Consolas" Canvas.Left="490" Canvas.Top="2"/>
-                                        <TextBlock Text="0s (now)" Foreground="#77FFFFFF" FontSize="7.5" FontFamily="Consolas" Canvas.Left="571" Canvas.Top="2"/>
+                                        <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextPlotTimeNow, '0s (now)'}" Foreground="#77FFFFFF" FontSize="7.5" FontFamily="Consolas" Canvas.Left="571" Canvas.Top="2"/>
 
-                                        <TextBlock Text="plot age cycle" Foreground="#55FFFFFF" FontSize="7" FontFamily="Arial" FontStyle="Italic" Canvas.Left="269" Canvas.Top="9"/>
+                                        <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextPlotAgeCycle, 'plot age cycle'}" Foreground="#55FFFFFF" FontSize="7" FontFamily="Arial" FontStyle="Italic" Canvas.Left="269" Canvas.Top="9"/>
                                     </Canvas>
                                 </StackPanel>
                             </Border>
@@ -265,16 +265,16 @@
                                     <Path Data="M1,2.5 A9,9 0 0,1 13,2.5 M3,5.5 A6,6 0 0,1 11,5.5 M5.5,8.5 A3,3 0 0,1 8.5,8.5" Stroke="White" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent"/>
                                     <Ellipse Width="2" Height="2" Fill="White" Canvas.Left="6" Canvas.Top="9.5"/>
                                 </Canvas>
-                                <TextBlock Text="WI-FI SPECTRUM &amp; CHANNEL OPTIMIZER" FontFamily="Arial Black" FontSize="9.5" VerticalAlignment="Center"/>
+                                <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextWifiSpectrumHeader, 'WI-FI SPECTRUM &amp; CHANNEL OPTIMIZER'}" FontFamily="Arial Black" FontSize="9.5" VerticalAlignment="Center"/>
                             </StackPanel>
 
                             <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
-                                <Button x:Name="btn_scan_wifi_channels" Click="btn_scan_wifi_channels_Click" Content="🔍 Scan Spectrum" Width="108" Height="18" Margin="0,0,4,0" Background="{DynamicResource SoftBlueBrushTrans}" Foreground="{DynamicResource SoftBlueBrush}" BorderBrush="{DynamicResource SoftBlueBrushTrans}" BorderThickness="1" FontSize="8.5" FontFamily="Arial" FontWeight="SemiBold" Cursor="Hand" VerticalAlignment="Center" ToolTip="Scan all 2.4 GHz channels (1-13) for RF interference"/>
+                                <Button x:Name="btn_scan_wifi_channels" Click="btn_scan_wifi_channels_Click" Content="{SLoc DIYFFBPedalPlugin_TextBtnScanSpectrum, '🔍 Scan Spectrum'}" Width="108" Height="18" Margin="0,0,4,0" Background="{DynamicResource SoftBlueBrushTrans}" Foreground="{DynamicResource SoftBlueBrush}" BorderBrush="{DynamicResource SoftBlueBrushTrans}" BorderThickness="1" FontSize="8.5" FontFamily="Arial" FontWeight="SemiBold" Cursor="Hand" VerticalAlignment="Center" ToolTip="Scan all 2.4 GHz channels (1-13) for RF interference"/>
                                 <Border Background="#22FFFFFF" BorderBrush="#44FFFFFF" BorderThickness="1" CornerRadius="3" Padding="5,1" Margin="2,0" VerticalAlignment="Center">
-                                    <TextBlock x:Name="tb_wifi_ch_active" Text="Active: Ch 11" FontFamily="Consolas" FontSize="8.5" Foreground="{DynamicResource SoftGreenBrush}" FontWeight="Bold"/>
+                                    <TextBlock x:Name="tb_wifi_ch_active" Text="{SLoc DIYFFBPedalPlugin_TextWifiActivePlaceholder, 'Active: Ch 11'}" FontFamily="Consolas" FontSize="8.5" Foreground="{DynamicResource SoftGreenBrush}" FontWeight="Bold"/>
                                 </Border>
                                 <Border Background="#22FFFFFF" BorderBrush="#44FFFFFF" BorderThickness="1" CornerRadius="3" Padding="5,1" Margin="2,0" VerticalAlignment="Center">
-                                    <TextBlock x:Name="tb_wifi_ch_rec" Text="Rec: --" FontFamily="Consolas" FontSize="8.5" Foreground="#E0E0E0"/>
+                                    <TextBlock x:Name="tb_wifi_ch_rec" Text="{SLoc DIYFFBPedalPlugin_TextWifiRecPlaceholder, 'Rec: --'}" FontFamily="Consolas" FontSize="8.5" Foreground="#E0E0E0"/>
                                 </Border>
                             </StackPanel>
                         </DockPanel>
@@ -302,7 +302,7 @@
                         </Border>
 
                         <Border Grid.Row="3" Background="#1100E5FF" BorderBrush="#2200E5FF" BorderThickness="1" CornerRadius="3" Padding="6,2">
-                            <TextBlock x:Name="tb_wifi_scan_status" Text="Ready. Click 'Scan Spectrum' to detect local Wi-Fi congestion and find the cleanest frequency." FontFamily="Consolas" FontSize="7.5" Foreground="#AAAAAA" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="tb_wifi_scan_status" Text="{SLoc DIYFFBPedalPlugin_TextWifiScanReadyStatus, 'Ready. Click Scan Spectrum to detect local Wi-Fi congestion and find the cleanest frequency.'}" FontFamily="Consolas" FontSize="7.5" Foreground="#AAAAAA" TextTrimming="CharacterEllipsis"/>
                         </Border>
                     </Grid>
                 </Border>
