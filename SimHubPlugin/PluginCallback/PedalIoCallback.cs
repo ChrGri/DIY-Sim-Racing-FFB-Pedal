@@ -136,10 +136,8 @@ namespace DiyFfbPedal
                     {
                         if (ESPsync_serialPort.IsOpen)
                         {
-                            if (!preserveIncomingData) ESPsync_serialPort.DiscardInBuffer();
-                            if (!preserveIncomingData) ESPsync_serialPort.DiscardOutBuffer();
-                            ESPsync_serialPort.Write(newBuffer, 0, newBuffer.Length);
-                            return true;
+                            return SerialPortGuard.TryWrite(ESPsync_serialPort, newBuffer, "Bridge action",
+                                                            !preserveIncomingData, !preserveIncomingData);
                         }
                     }
                 }
@@ -148,13 +146,9 @@ namespace DiyFfbPedal
 
                     if (_serialPort[PedalID].IsOpen)
                     {
-
-                        // clear inbuffer 
-                        if (!preserveIncomingData) _serialPort[PedalID].DiscardInBuffer();
-                        if (!preserveIncomingData) _serialPort[PedalID].DiscardOutBuffer();
-                        // send data
-                        _serialPort[PedalID].Write(newBuffer, 0, newBuffer.Length);
-                        return true;
+                        // clear inbuffer, send data; a vanished port is closed in the background
+                        return SerialPortGuard.TryWrite(_serialPort[PedalID], newBuffer, "Pedal " + PedalID + " action",
+                                                        !preserveIncomingData, !preserveIncomingData);
                     }
                 }
             }
@@ -269,12 +263,8 @@ namespace DiyFfbPedal
             {
                 if (_serialPort[PedalIDX].IsOpen)
                 {
-
-                    // clear inbuffer 
-                    _serialPort[PedalIDX].DiscardInBuffer();
-                    _serialPort[PedalIDX].DiscardOutBuffer();
-                    // send data
-                    _serialPort[PedalIDX].Write(newBuffer, 0, newBuffer.Length);
+                    // clear in/out buffers, send data; a vanished port is closed in the background
+                    SerialPortGuard.TryWrite(_serialPort[PedalIDX], newBuffer, "Pedal " + PedalIDX + " config", true, true);
                 }
             }
         }
@@ -408,12 +398,10 @@ namespace DiyFfbPedal
                 }
                 else
                 {
-                    if (_serialPort[deviceID].IsOpen && deviceID != 99)
+                    if (deviceID != 99 && _serialPort[deviceID].IsOpen)
                     {
-                        // clear inbuffer 
-                        _serialPort[deviceID].DiscardInBuffer();
-                        // send query command
-                        _serialPort[deviceID].Write(newBuffer_2, 0, newBuffer_2.Length);
+                        // clear inbuffer, send query command
+                        SerialPortGuard.TryWrite(_serialPort[deviceID], newBuffer_2, "Pedal " + deviceID + " query", true, false);
                     }
                 }
 

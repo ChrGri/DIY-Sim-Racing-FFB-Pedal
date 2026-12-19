@@ -381,6 +381,7 @@
     <Compile Include="PluginCallback\HidService.cs" />
 
     <Compile Include="PluginCallback\PedalIoCallback.cs" />
+    <Compile Include="PluginCallback\SerialPortGuard.cs" />
 
     <Compile Include="PluginCallback\ConsoleEffectPolicy.cs" />
 

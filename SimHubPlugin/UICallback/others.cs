@@ -570,12 +570,8 @@ namespace DiyFfbPedal
                     try
                     {
                         //TextBox_debugOutput.Text = "ConfigLength" + length;
-                        // clear inbuffer 
-                        Plugin._serialPort[pedalIdx].DiscardInBuffer();
-                        Plugin._serialPort[pedalIdx].DiscardOutBuffer();
-                        // send data
-                        Plugin._serialPort[pedalIdx].Write(newBuffer, 0, newBuffer.Length);
-                        //Plugin._serialPort[indexOfSelectedPedal_u].Write("\n");
+                        // clear in/out buffers, send data; a vanished port is closed in the background
+                        SerialPortGuard.TryWrite(Plugin._serialPort[pedalIdx], newBuffer, "Pedal " + pedalIdx + " config", true, true);
                     }
                     catch (Exception caughtEx)
                     {
@@ -666,8 +662,11 @@ namespace DiyFfbPedal
                     // try N times and check whether config has been received
                     for (int rep = 0; rep < 1; rep++)
                     {
-                        // send query command
-                        Plugin._serialPort[i].Write(newBuffer, 0, newBuffer.Length);
+                        // send query command; stop asking a port that just failed
+                        if (!SerialPortGuard.TryWrite(Plugin._serialPort[i], newBuffer, "Pedal " + i + " config query"))
+                        {
+                            break;
+                        }
 
                         // wait some time and check whether data has been received
                         System.Threading.Thread.Sleep(50);
@@ -770,7 +769,9 @@ namespace DiyFfbPedal
 
 
                 Plugin._serialPort[pedalIdx].ReadTimeout = 2000;
-                Plugin._serialPort[pedalIdx].WriteTimeout = 500;
+                // Writes run on the UI thread and in DataUpdate: keep a stuck write short
+                // (a config packet takes a few ms); a failed port is closed by SerialPortGuard.
+                Plugin._serialPort[pedalIdx].WriteTimeout = 200;
 
                 // https://stackoverflow.com/questions/7178655/serialport-encoding-how-do-i-get-8-bit-ascii
                 Plugin._serialPort[pedalIdx].Encoding = System.Text.Encoding.GetEncoding(28591);
