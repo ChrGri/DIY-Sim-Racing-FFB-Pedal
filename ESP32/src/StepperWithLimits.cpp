@@ -300,13 +300,8 @@ void StepperWithLimits::retryServoDiscovery() {
   lastServoDiscoveryAttemptMs_u32 = now_u32;
   servoDiscoveryAttempts_u32++;
 
-#ifdef SERVO_POWER_PIN
-  // power the servo up again from a defined state (the 24 V may have come
-  // only now); leaves the UART running
-  powerCycleServo();
-#else
+  // TEST B: no servo power cycling on discovery retries (boot power-up unchanged)
   isv57.begin();
-#endif
   bool found_b = isv57.findServoAtDefaultSlaveId();
 
   bool sweepAllowed_b = true;
