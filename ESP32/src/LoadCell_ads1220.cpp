@@ -80,11 +80,29 @@ ADS1220_WE& getADC()
     pinMode(FFB_ADS1220_CS, OUTPUT);
     digitalWrite(FFB_ADS1220_CS, HIGH);
 
-    // Initialize ADS1220
-    if (!s_adc_awe.init()) 
+    // Initialize ADS1220. On failure, keep retrying and print the raw register
+    // read-back, so the cause can be told apart from a serial log:
+    //   all 0x00 -> DOUT stuck low / no supply,  all 0xFF -> no answer (CS, SCLK, DOUT open)
+    uint32_t attempt_u32 = 0;
+    while (!s_adc_awe.init()) 
     {
-      ActiveSerial->println("ADS1220 not found!");
-      while (1);
+      attempt_u32++;
+      uint8_t regs_au8[4] = {0, 0, 0, 0};
+      s_adsSPI_sc.beginTransaction(SPISettings(500000, MSBFIRST, SPI_MODE1));
+      digitalWrite(FFB_ADS1220_CS, LOW);
+      s_adsSPI_sc.transfer(0x23); // RREG, start at reg 0, read 4 registers
+      for (uint8_t i = 0; i < 4; i++) { regs_au8[i] = s_adsSPI_sc.transfer(0x00); }
+      digitalWrite(FFB_ADS1220_CS, HIGH);
+      s_adsSPI_sc.endTransaction();
+
+      ActiveSerial->printf("ADS1220 not found! (attempt %lu) reg0..3: 0x%02X 0x%02X 0x%02X 0x%02X, DRDY=%d\n",
+                           (unsigned long)attempt_u32, regs_au8[0], regs_au8[1], regs_au8[2], regs_au8[3],
+                           digitalRead(FFB_ADS1220_DRDY));
+      if ((regs_au8[0] | regs_au8[1] | regs_au8[2] | regs_au8[3]) == 0)
+      {
+        ActiveSerial->println("Hint: all zeros -> unpowered, measure SCLK<->DGND on the ADS1220 module. ~24 Ohm = faulty module batch (SCLK shorted to GND), replace the module.");
+      }
+      delay(2000);
     }
 
     // ADS1220 Configuration
