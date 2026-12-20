@@ -86,12 +86,16 @@ python Pedal-API/test_pedal_api.py udp-stream --pedal brake --type force --mode 
     }
   }
   ```
-- **`POST /api/config` accepts both formats**:
-  - **Flat partial patch** (with `?pedal=2` or `"pedal": 2` in body):
+- **`POST /api/config` accepts both formats** (`pedal` is always required — via URL query string or JSON body; if both are present, query string wins):
+  - **Flat partial patch via query string** (`POST /api/config?pedal=2`):
     ```json
     { "maxForce": 20.0 }
     ```
-  - **Full `GET` envelope echoed back** (only the nested `"config"` object is applied):
+  - **Flat partial patch with `pedal` in body** (`POST /api/config`):
+    ```json
+    { "pedal": 2, "maxForce": 20.0 }
+    ```
+  - **Full `GET` envelope echoed back** (`POST /api/config`; only the nested `"config"` object is applied):
     ```json
     { "pedal": 2, "config": { "maxForce": 20.0 } }
     ```
