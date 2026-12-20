@@ -178,6 +178,7 @@ namespace DiyFfbPedal
 
         private ConfigEditorWindow _configEditorWindow;
         private BridgeEditorWindow _bridgeEditorWindow;
+        private WirelessDiscoveryPairingWindow _wirelessDiscoveryWindow;
         private BridgeLogMonitorWindow _bridgeLogMonitorWindow;
         private ProfileEditorWindow _profileEditorWindow;
         private RudderEditorWindow _rudderEditorWindow;
@@ -606,6 +607,33 @@ namespace DiyFfbPedal
             }
             _bridgeEditorWindow.Show();
             _bridgeEditorWindow.Activate();
+        }
+
+        public void OpenWirelessDiscoveryWindow()
+        {
+            if (_wirelessDiscoveryWindow == null)
+            {
+                _wirelessDiscoveryWindow = new WirelessDiscoveryPairingWindow(this);
+            }
+            _wirelessDiscoveryWindow.Plugin = Plugin;
+            _wirelessDiscoveryWindow.RefreshExistingTable();
+            System.Windows.Window owner = System.Windows.Window.GetWindow(this);
+            if (owner != null && _wirelessDiscoveryWindow.Owner == null)
+            {
+                _wirelessDiscoveryWindow.Owner = owner;
+            }
+            if (_wirelessDiscoveryWindow.WindowState == WindowState.Minimized)
+            {
+                _wirelessDiscoveryWindow.WindowState = WindowState.Normal;
+            }
+            _wirelessDiscoveryWindow.Show();
+            _wirelessDiscoveryWindow.Activate();
+        }
+
+        internal void NotifyBridgePairingMessage(string msg)
+        {
+            if (_wirelessDiscoveryWindow == null) return;
+            Dispatcher.InvokeAsync(() => _wirelessDiscoveryWindow?.OnBridgePairingMessage(msg));
         }
 
         public void OpenProfileEditor()

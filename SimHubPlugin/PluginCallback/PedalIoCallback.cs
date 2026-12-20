@@ -319,7 +319,8 @@ namespace DiyFfbPedal
             tmp.payloadFooter_.enfOfFrame1_u8 = ENDOFFRAMCHAR[1];
             tmp.payLoadHeader_.startOfFrame0_u8 = STARTOFFRAMCHAR[0];
             tmp.payLoadHeader_.startOfFrame1_u8 = STARTOFFRAMCHAR[1];
-            if (tmp.payloadBridgeState_.Bridge_action != (byte)bridgeAction.BRIDGE_ACTION_SET_PEDAL_WIRELESS_SYNC)
+            if (tmp.payloadBridgeState_.Bridge_action != (byte)bridgeAction.BRIDGE_ACTION_SET_PEDAL_WIRELESS_SYNC &&
+                tmp.payloadBridgeState_.Bridge_action != (byte)bridgeAction.BRIDGE_ACTION_ENABLE_PAIRING)
             {
                 tmp.payloadBridgeState_.unassignedPedalCount = 0;
                 tmp.payloadBridgeState_.Pedal_availability_0 = 0;

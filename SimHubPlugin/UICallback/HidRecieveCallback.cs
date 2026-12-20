@@ -671,6 +671,11 @@ namespace DiyFfbPedal
                             string timestamp = DateTime.Now.ToString("HH:mm:ss");
                             string textContent = $"[{timestamp}] {textContent_orig}\n";
                             QueueBridgeLog(textContent, mirrorToPedalSerialMonitor: true);
+                            if (textContent_orig.StartsWith("[PAIR_CANDIDATE]") ||
+                                textContent_orig.StartsWith("[PAIR_WINDOW]"))
+                            {
+                                NotifyBridgePairingMessage(textContent_orig);
+                            }
                             if (Plugin._calculations != null && Plugin._calculations.WebSerialLogEnabled)
                             {
                                 Plugin._calculations.AppendPedalSerialLog(textContent, Plugin.Settings != null && Plugin.Settings.Serial_auto_clean);

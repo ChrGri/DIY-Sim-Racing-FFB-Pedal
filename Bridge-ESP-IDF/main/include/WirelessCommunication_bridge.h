@@ -109,6 +109,19 @@ public:
     esp_err_t sendOtaToPedal(uint8_t pedalIdx, const DapActionOta_t &pkt);
     esp_err_t sendAssignmentSync(const DapAssignmentReg_t &pkt);
 
+    // Silent wireless discovery pairing window (separate from legacy USB flow)
+    static constexpr int MAX_PAIR_CANDIDATES = 5;
+    static constexpr int32_t PAIRING_MIN_RSSI_DBM = -85;
+    void startPairingWindow(uint32_t durationMs = 60000);
+    void stopPairingWindow();
+    bool isPairingWindowActive() const;
+    esp_err_t sendDiscoveryBeacon();
+    esp_err_t sendCandidateBeep(uint8_t candidateIdx, const DapActions_t &pkt);
+    void markPedalsNeedPairSync();
+    bool needsPairSync(uint8_t idx) const { return idx < 3 ? _pedalNeedsPairSync[idx] : false; }
+    void clearPedalNeedPairSync(uint8_t idx) { if (idx < 3) _pedalNeedsPairSync[idx] = false; }
+    void setActiveAssignmentTxSlot(int8_t slot) { _activeAssignmentTxSlot_i8 = slot; }
+
     void handleRecv(const esp_now_recv_info_t *info, const uint8_t *data, int len);
     void handleSent(esp_now_send_status_t status);
 
@@ -142,10 +155,20 @@ private:
     uint8_t _diagLastUnknownMac[6] = {0};
     volatile int8_t _txInFlightSlot_i8 = -1;
 
+    // Pairing window state
+    uint32_t _pairingWindowUntil_ms = 0;
+    bool _pairingWindowOpen_b = false;
+    uint8_t _candidateMac[MAX_PAIR_CANDIDATES][6] = {{0}};
+    int32_t _candidateRssi[MAX_PAIR_CANDIDATES] = {0};
+    uint8_t _candidateCount = 0;
+    bool _pedalNeedsPairSync[3] = {false, false, false};
+    volatile int8_t _activeAssignmentTxSlot_i8 = -1;
+
     void emitDiagLine(const char *line);
     esp_err_t sendTo(const uint8_t *mac, const uint8_t *data, size_t len);
     bool ensurePeer(const uint8_t *mac);
     void syncPeerTable();
+    void handlePairingDiscoverPacket(const esp_now_recv_info_t *info, const uint8_t *data, int len);
     void handleLogPacket(const uint8_t *data, int len);
     void handleStateBasicPacket(const uint8_t *data, uint8_t pedalTag);
     void handleStateExtendedPacket(const uint8_t *data, uint8_t pedalTag);

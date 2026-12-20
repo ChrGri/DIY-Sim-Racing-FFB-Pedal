@@ -92,6 +92,7 @@ void WifiChannelManager::handleSetChannelRequest(uint8_t newChannel)
 {
     if (newChannel < 1 || newChannel > 14) return;
     Serial.printf("[L]Switching Wi-Fi channel from %d to %d...\n", wirelessComm.getChannel(), newChannel);
+    tinyusbJoystick_.printf("Step 1: Notifying pedals %d -> %d...", wirelessComm.getChannel(), newChannel);
 
     DapWifiChannel_t fwd = {};
     fwd.payloadHeader_st.startOfFrame0_u8 = SOF_BYTE_0_U8;
@@ -108,12 +109,28 @@ void WifiChannelManager::handleSetChannelRequest(uint8_t newChannel)
         (uint8_t *)&fwd.payloadHeader_st,
         sizeof(fwd.payloadHeader_st) + sizeof(fwd.payloadWifiChannel_st));
 
-    wirelessComm.sendToAllKnownPedalsRetry((const uint8_t *)&fwd, sizeof(DapWifiChannel_t), 4, 50);
+    // Step 1: Notify all paired pedals on the OLD channel first
+    for (int i = 0; i < 4; i++) {
+        for (int p = 0; p < 3; p++) {
+            const uint8_t *mac = wirelessComm.getPedalMac((uint8_t)p);
+            if (!isAllZeroMac(mac)) {
+                esp_err_t res = wirelessComm.sendToWithRetry(mac, (const uint8_t *)&fwd, sizeof(DapWifiChannel_t), 60);
+                if (i == 0) {
+                    tinyusbJoystick_.printf("CH SET_REQ -> Slot%d res=%s", p, esp_err_to_name(res));
+                }
+                vTaskDelay(pdMS_TO_TICKS(20));
+            }
+        }
+        vTaskDelay(pdMS_TO_TICKS(50));
+    }
 
+    // Wait for pedals to finish switching channel before Bridge moves off the old channel
+    vTaskDelay(pdMS_TO_TICKS(150));
+
+    // Step 2: Switch Bridge channel and persist to NVS
+    tinyusbJoystick_.printf("Step 2: Switching Bridge -> CH %d", newChannel);
     nvsStorage.saveWifiChannel(newChannel);
     wirelessComm.setChannel(newChannel);
-
-    vTaskDelay(pdMS_TO_TICKS(20));
     esp_wifi_set_channel(newChannel, WIFI_SECOND_CHAN_NONE);
 
     fwd.payloadWifiChannel_st.command_u8 = WIFI_CH_CMD_SET_ACK;

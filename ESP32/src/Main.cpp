@@ -1276,8 +1276,11 @@ void setup() {
   ActiveSerial->printf("=====================================\n");
 #endif
 
-#ifdef Hardware_Pairing_button
+#if defined(Hardware_Pairing_button)
   pinMode(PAIRING_GPIO_U8, INPUT_PULLUP);
+#endif
+#ifdef ESPNOW_Enable
+  pinMode(0, INPUT_PULLUP); // ESP32-S3 physical BOOT button (GPIO 0)
 #endif
 
   pedalLED.setPixelColor(0, 0xff, 0xff, 0xff);
@@ -5231,13 +5234,68 @@ void miscTask(void *pvParameters) {
     global_dap_config_class.getConfig(&misc_dap_config_st, 500);
 
 #ifdef ESPNOW_Enable
-    if (g_saveWifiChannelDeferred_b) {
-      if (dap_calculationVariables_st.currentPedalPosition_u32 == 0) {
-        saveWifiChannelToEeprom(wirelessComm.getChannel());
-        g_saveWifiChannelDeferred_b = false;
-        ActiveSerial->printf("Saved Wi-Fi channel %d to EEPROM (pedal idle)\n",
-                             wirelessComm.getChannel());
+    wirelessComm.pollWirelessDiscoveryAndRecovery();
+
+    // Triple long-press physical BOOT button (GPIO 0):
+    // 1/3: 880Hz 1 beep | 2/3: 1100Hz 1 beep | 3/3: 1500Hz 2 beeps & clear pairing (15s window after release)
+    static uint32_t bootBtnDownSince_ms = 0;
+    static uint32_t bootLastRelease_ms = 0;
+    static bool bootHoldCounted_b = false;
+    static uint8_t bootHoldCount_u8 = 0;
+    static bool bootClearSkipExtraBeep_b = false;
+    uint32_t bootNow_ms = millis();
+    if (bootNow_ms > 3000 && digitalRead(0) == LOW) {
+      if (bootBtnDownSince_ms == 0) {
+        bootBtnDownSince_ms = bootNow_ms;
+        bootHoldCounted_b = false;
+      } else if (!bootHoldCounted_b &&
+                 bootNow_ms - bootBtnDownSince_ms >= 3000) {
+        bootHoldCounted_b = true;
+        bootHoldCount_u8++;
+        bootLastRelease_ms = bootNow_ms;
+        if (bootHoldCount_u8 == 1) {
+          ActiveSerial->println("[PAIR] BOOT hold 3s (1/3)");
+          Buzzer.single_beep_tone(880, 120);
+        } else if (bootHoldCount_u8 == 2) {
+          ActiveSerial->println("[PAIR] BOOT hold 3s (2/3)");
+          Buzzer.single_beep_tone(1100, 120);
+        } else {
+          bootHoldCount_u8 = 0;
+          ActiveSerial->println("[PAIR] BOOT hold 3s x3 -> clearing wireless pairing...");
+          Buzzer.single_beep_tone(1500, 180);
+          delay(150);
+          Buzzer.single_beep_tone(1500, 180);
+          bootClearSkipExtraBeep_b = true;
+          g_assignmentClear_b = true;
+        }
       }
+    } else {
+      if (bootHoldCounted_b) {
+        // Measure the 15s window starting when the button is released
+        bootLastRelease_ms = bootNow_ms;
+      }
+      bootBtnDownSince_ms = 0;
+      bootHoldCounted_b = false;
+      if (bootHoldCount_u8 > 0 && bootNow_ms - bootLastRelease_ms > 15000) {
+        bootHoldCount_u8 = 0;
+      }
+    }
+
+    // Must run BEFORE g_assignmentUpdate_b (which calls ESP.restart())
+    if (g_saveMacTableDeferred_b) {
+      DapMacAddresses_t macCfg = wirelessComm.buildCurrentMacConfig();
+      storeMacAddressesToEeprom(macCfg);
+      g_saveMacTableDeferred_b = false;
+      ActiveSerial->printf(
+          "[PAIR] Saved full MAC table & ch=%u to EEPROM\n",
+          macCfg.payloadMacAddresses_st.wifiChannel_u8);
+    }
+
+    if (g_saveWifiChannelDeferred_b) {
+      saveWifiChannelToEeprom(wirelessComm.getChannel());
+      g_saveWifiChannelDeferred_b = false;
+      ActiveSerial->printf("Saved Wi-Fi channel %d to EEPROM\n",
+                           wirelessComm.getChannel());
     }
 
 #endif
@@ -5246,6 +5304,12 @@ void miscTask(void *pvParameters) {
     if (g_assignmentClear_b) {
       g_assignmentClear_b = false;
       ActiveSerial->println("Processing CLEAR_ASSIGNMENT in miscTask...");
+      DapMacAddresses_t emptyMac = loadMacAddressesFromEeprom();
+      memset(emptyMac.payloadMacAddresses_st.macAddress_aau8, 0,
+             sizeof(emptyMac.payloadMacAddresses_st.macAddress_aau8));
+      emptyMac.payloadMacAddresses_st.ownNodeType_u8 = PEDAL_ID_UNKNOWN;
+      storeMacAddressesToEeprom(emptyMac);
+
       DapConfig_t myCfg;
       if (!global_dap_config_class.getConfig(&myCfg, 500) ||
           !isPedalConfigPlausible(myCfg)) {
@@ -5260,7 +5324,10 @@ void miscTask(void *pvParameters) {
       global_dap_config_class.setConfig(myCfg);
       global_dap_config_class.storeConfigToEeprom();
       s_localPedalType_u8 = PEDAL_ID_UNKNOWN;
-      Buzzer.single_beep_tone(1000, 100);
+      if (!bootClearSkipExtraBeep_b) {
+        Buzzer.single_beep_tone(1000, 100);
+      }
+      bootClearSkipExtraBeep_b = false;
       delay(300);
       ESP.restart();
     }

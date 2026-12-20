@@ -212,7 +212,8 @@ void WirelessCommunicationBridge::sendToAllKnownPedalsRetry(const uint8_t *data,
     for (int i = 0; i < times; i++) {
         for (int p = 0; p < 3; p++) {
             if (!isAllZeroMac(_pedalMac[p])) {
-                sendTo(_pedalMac[p], data, len);
+                sendToWithRetry(_pedalMac[p], data, len, 60);
+                vTaskDelay(pdMS_TO_TICKS(10));
             }
         }
         vTaskDelay(pdMS_TO_TICKS(delayMs));
@@ -269,7 +270,127 @@ esp_err_t WirelessCommunicationBridge::sendOtaToPedal(uint8_t pedalIdx, const Da
 esp_err_t WirelessCommunicationBridge::sendAssignmentSync(const DapAssignmentReg_t &pkt)
 {
     if (pkt.deviceId_u8 >= 3 || isAllZeroMac(_pedalMac[pkt.deviceId_u8])) return ESP_ERR_INVALID_ARG;
+    ensurePeer(_pedalMac[pkt.deviceId_u8]);
     return sendTo(_pedalMac[pkt.deviceId_u8], (const uint8_t *)&pkt, sizeof(pkt));
+}
+
+void WirelessCommunicationBridge::startPairingWindow(uint32_t durationMs)
+{
+    _candidateCount = 0;
+    memset(_candidateMac, 0, sizeof(_candidateMac));
+    memset(_candidateRssi, 0, sizeof(_candidateRssi));
+    _pairingWindowUntil_ms = getMillis() + durationMs;
+    _pairingWindowOpen_b = true;
+    Serial.printf("[L][PAIR_WINDOW] STATE=OPEN TIMEOUT=%lu\n", (unsigned long)(durationMs / 1000));
+    tinyusbJoystick_.printf("[PAIR_WINDOW] STATE=OPEN TIMEOUT=%lu", (unsigned long)(durationMs / 1000));
+}
+
+void WirelessCommunicationBridge::stopPairingWindow()
+{
+    if (!_pairingWindowOpen_b) return;
+    _pairingWindowOpen_b = false;
+    _pairingWindowUntil_ms = 0;
+    Serial.println("[L][PAIR_WINDOW] STATE=CLOSED");
+    tinyusbJoystick_.printf("[PAIR_WINDOW] STATE=CLOSED");
+}
+
+bool WirelessCommunicationBridge::isPairingWindowActive() const
+{
+    if (!_pairingWindowOpen_b) return false;
+    if ((int32_t)(_pairingWindowUntil_ms - getMillis()) <= 0) {
+        return false;
+    }
+    return true;
+}
+
+esp_err_t WirelessCommunicationBridge::sendDiscoveryBeacon()
+{
+    if (!isPairingWindowActive()) return ESP_ERR_INVALID_STATE;
+    DapAssignmentReg_t beacon = {};
+    beacon.payloadType_u8 = DAP_PAYLOAD_TYPE_ASSIGNMENT_U8;
+    beacon.magicKey_u8 = ESPNOW_ASSIGNMENT_MAGIC_KEY_U8;
+    beacon.isAdvancedPaired_u8 = 0; // 0 = discovery beacon
+    beacon.deviceId_u8 = 3;         // 3 = Bridge
+    beacon.pairStatus_au8[0] = _currentChannel; // Exact Bridge channel (prevents adjacent-channel lock like ch=9 for ch=10)
+    beacon.pairStatus_au8[3] = 1;
+    memcpy(beacon.pairedMac_aau8[3], _ownMac, 6);
+    beacon.crc_u16 = checksumCalculator((uint8_t *)&beacon,
+                                        sizeof(DapAssignmentReg_t) - sizeof(uint16_t));
+    esp_err_t res = sendBroadcast((const uint8_t *)&beacon, sizeof(beacon));
+    static uint32_t lastBeaconLogMs = 0;
+    uint32_t now = getMillis();
+    if (now - lastBeaconLogMs >= 5000) {
+        lastBeaconLogMs = now;
+        tinyusbJoystick_.printf("[PAIR] Beacon TX ch=%u res=%s", _currentChannel, esp_err_to_name(res));
+    }
+    return res;
+}
+
+esp_err_t WirelessCommunicationBridge::sendCandidateBeep(uint8_t candidateIdx, const DapActions_t &pkt)
+{
+    if (candidateIdx >= _candidateCount || isAllZeroMac(_candidateMac[candidateIdx])) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    if (!ensurePeer(_candidateMac[candidateIdx])) {
+        return ESP_FAIL;
+    }
+    return sendToWithRetry(_candidateMac[candidateIdx], (const uint8_t *)&pkt, sizeof(pkt), 100);
+}
+
+void WirelessCommunicationBridge::markPedalsNeedPairSync()
+{
+    for (int p = 0; p < 3; p++) {
+        _pedalNeedsPairSync[p] = !isAllZeroMac(_pedalMac[p]);
+    }
+}
+
+void WirelessCommunicationBridge::handlePairingDiscoverPacket(const esp_now_recv_info_t *info, const uint8_t *data, int len)
+{
+    if (len != sizeof(DapEspPairing_t)) return;
+    DapEspPairing_t pkt;
+    memcpy(&pkt, data, sizeof(DapEspPairing_t));
+    if (pkt.payloadHeader_st.payloadType_u8 != DAP_PAYLOAD_TYPE_ESPNOW_PAIRING_U8 ||
+        pkt.payloadHeader_st.version_u8 != DAP_VERSION_CONFIG_U8) {
+        tinyusbJoystick_.printf("[PAIR] Drop discover: type=%u ver=%u",
+                                pkt.payloadHeader_st.payloadType_u8,
+                                pkt.payloadHeader_st.version_u8);
+        return;
+    }
+    uint16_t crc = checksumCalculator((uint8_t *)&pkt.payloadHeader_st,
+                                      sizeof(pkt.payloadHeader_st) + sizeof(pkt.payloadEspnowInfo_st));
+    if (crc != pkt.payloadFooter_st.checkSum_u16) {
+        tinyusbJoystick_.printf("[PAIR] Drop discover: bad CRC");
+        return;
+    }
+    int32_t rssi = (info->rx_ctrl != nullptr) ? info->rx_ctrl->rssi : -100;
+    if (rssi < PAIRING_MIN_RSSI_DBM) {
+        tinyusbJoystick_.printf("[PAIR] Drop discover: weak RSSI=%d (min %d)",
+                                (int)rssi, (int)PAIRING_MIN_RSSI_DBM);
+        return;
+    }
+
+    int idx = -1;
+    for (int i = 0; i < _candidateCount; i++) {
+        if (macCheck(_candidateMac[i], info->src_addr)) {
+            idx = i;
+            break;
+        }
+    }
+    bool isNew = false;
+    if (idx < 0) {
+        if (_candidateCount >= MAX_PAIR_CANDIDATES) return;
+        idx = _candidateCount++;
+        memcpy(_candidateMac[idx], info->src_addr, 6);
+        isNew = true;
+    }
+    _candidateRssi[idx] = rssi;
+    if (isNew) {
+        const uint8_t *m = _candidateMac[idx];
+        Serial.printf("[L][PAIR_CANDIDATE] IDX=%d MAC=%02X:%02X:%02X:%02X:%02X:%02X RSSI=%d\n",
+                      idx, m[0], m[1], m[2], m[3], m[4], m[5], (int)rssi);
+        tinyusbJoystick_.printf("[PAIR_CANDIDATE] IDX=%d MAC=%02X:%02X:%02X:%02X:%02X:%02X RSSI=%d",
+                                idx, m[0], m[1], m[2], m[3], m[4], m[5], (int)rssi);
+    }
 }
 
 esp_err_t WirelessCommunicationBridge::sendTo(const uint8_t *mac, const uint8_t *data, size_t len)
@@ -374,6 +495,22 @@ void WirelessCommunicationBridge::handleRecv(const esp_now_recv_info_t *info, co
     }
 
     if (matchedSlot < 0 && !isLogPacket) {
+        if (isPairingWindowActive()) {
+            if (len == sizeof(DapEspPairing_t)) {
+                handlePairingDiscoverPacket(info, data, len);
+                return;
+            }
+            static uint32_t lastPairLenLogMs = 0;
+            if (getMillis() - lastPairLenLogMs > 2000) {
+                lastPairLenLogMs = getMillis();
+                const uint8_t *m = info->src_addr;
+                uint8_t pktType = (len > 2) ? data[2] : 0;
+                tinyusbJoystick_.printf("[PAIR] RX unknown len=%d (expect %d) type=%u from %02X:%02X:%02X:%02X:%02X:%02X",
+                                        len, (int)sizeof(DapEspPairing_t), pktType,
+                                        m[0], m[1], m[2], m[3], m[4], m[5]);
+            }
+            return;
+        }
         _diagRxUnknownMac_u32++;
         memcpy(_diagLastUnknownMac, info->src_addr, 6);
         static uint32_t lastRejectPrint_u32 = 0;
@@ -422,8 +559,15 @@ void WirelessCommunicationBridge::handleSent(esp_now_send_status_t status)
     if (_txInFlightSlot_i8 >= 0) {
         if (status == ESP_NOW_SEND_SUCCESS) {
             _diagTxOk_u32[_txInFlightSlot_i8]++;
+            if (_activeAssignmentTxSlot_i8 == _txInFlightSlot_i8) {
+                _pedalNeedsPairSync[_txInFlightSlot_i8] = false;
+                _activeAssignmentTxSlot_i8 = -1;
+            }
         } else {
             _diagTxFail_u32[_txInFlightSlot_i8]++;
+            if (_activeAssignmentTxSlot_i8 == _txInFlightSlot_i8) {
+                _activeAssignmentTxSlot_i8 = -1;
+            }
         }
         _txInFlightSlot_i8 = -1;
     }

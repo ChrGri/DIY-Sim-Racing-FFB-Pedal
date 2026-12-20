@@ -204,12 +204,21 @@ void BridgeApp::syncPairingTableToPedals()
     pairSync.pairStatus_au8[3] = 1;
     memcpy(pairSync.pairedMac_aau8[3], wirelessComm.getOwnMac(), 6);
 
-    for (int p = 0; p < 3; p++) {
-        if (pairSync.pairStatus_au8[p] == 1) {
-            pairSync.deviceId_u8 = (uint8_t)p;
-            wirelessComm.sendAssignmentSync(pairSync);
+    wirelessComm.markPedalsNeedPairSync();
+    for (int attempt = 0; attempt < 4; attempt++) {
+        for (int p = 0; p < 3; p++) {
+            if (pairSync.pairStatus_au8[p] == 1) {
+                pairSync.deviceId_u8 = (uint8_t)p;
+                pairSync.crc_u16 = checksumCalculator(
+                    (uint8_t *)&pairSync,
+                    sizeof(DapAssignmentReg_t) - sizeof(uint16_t));
+                wirelessComm.setActiveAssignmentTxSlot((int8_t)p);
+                wirelessComm.sendAssignmentSync(pairSync);
+                vTaskDelay(pdMS_TO_TICKS(25));
+            }
         }
     }
+    wirelessComm.setActiveAssignmentTxSlot(-1);
 }
 
 void BridgeApp::clearPedalAssignmentAction(uint8_t targetIdx, const DapActions_t &action)
@@ -236,6 +245,11 @@ void BridgeApp::clearPedalAssignmentAction(uint8_t targetIdx, const DapActions_t
     uint8_t zeroMac[6] = {0};
     wirelessComm.setPedalMac(targetIdx, zeroMac);
     dapBridgeState.payloadBridgeState_st.pedalAvailability_au8[targetIdx] = 0;
+
+    DapMacAddresses_t macCfg = nvsStorage.loadMacAddresses();
+    memset(macCfg.payloadMacAddresses_st.macAddress_aau8[targetIdx], 0, 6);
+    nvsStorage.storeMacAddresses(macCfg);
+    wirelessComm.applyMacConfig(macCfg);
 
     Serial.printf("[L]Cleared assignment for pedal %d and sent CLEAR_ASSIGNMENT action\n", targetIdx);
     syncPairingTableToPedals();
@@ -291,13 +305,21 @@ void BridgeApp::pushPedalAssignmentAction(uint8_t sourceTag, uint8_t newRole, co
 
     if (sourceTag != newRole) {
         wirelessComm.setPedalMac(newRole, targetMac);
-        if (sourceTag >= 3) {
+        if (sourceTag < 3) {
             uint8_t zeroMac[6] = {0};
             wirelessComm.setPedalMac(sourceTag, zeroMac);
         }
         memcpy(pairingReg.pairMac_aau8[newRole], targetMac, 6);
         pairingReg.pairStatus_au8[newRole] = 1;
         nvsStorage.storePairingReg(pairingReg);
+
+        DapMacAddresses_t macCfg = nvsStorage.loadMacAddresses();
+        memcpy(macCfg.payloadMacAddresses_st.macAddress_aau8[newRole], targetMac, 6);
+        if (sourceTag < 3) {
+            memset(macCfg.payloadMacAddresses_st.macAddress_aau8[sourceTag], 0, 6);
+        }
+        nvsStorage.storeMacAddresses(macCfg);
+        wirelessComm.applyMacConfig(macCfg);
         syncPairingTableToPedals();
     }
 }
@@ -479,12 +501,57 @@ void BridgeApp::runLedUpdateTask()
 
 void BridgeApp::runMiscTask()
 {
+    static uint32_t lastBeaconMs = 0;
+    static uint32_t lastPairRetryMs = 0;
+    static bool wasWindowOpen = false;
     for (;;) {
         if (ulTaskNotifyTake(pdTRUE, portMAX_DELAY) > 0) {
+            uint32_t now = millisNow();
+            bool isOpen = wirelessComm.isPairingWindowActive();
+            if (isOpen) {
+                wasWindowOpen = true;
+                if (now - lastBeaconMs >= 250) {
+                    lastBeaconMs = now;
+                    wirelessComm.sendDiscoveryBeacon();
+                }
+            } else if (wasWindowOpen) {
+                wasWindowOpen = false;
+                wirelessComm.stopPairingWindow();
+            }
+
+            if (now - lastPairRetryMs >= 500) {
+                lastPairRetryMs = now;
+                for (int p = 0; p < 3; p++) {
+                    if (wirelessComm.needsPairSync((uint8_t)p) &&
+                        dapBridgeState.payloadBridgeState_st.pedalAvailability_au8[p] == 1 &&
+                        !isAllZeroMac(wirelessComm.getPedalMac((uint8_t)p))) {
+                        DapAssignmentReg_t pairSync = {};
+                        pairSync.payloadType_u8 = DAP_PAYLOAD_TYPE_ASSIGNMENT_U8;
+                        pairSync.magicKey_u8 = ESPNOW_ASSIGNMENT_MAGIC_KEY_U8;
+                        pairSync.isAdvancedPaired_u8 = 1;
+                        pairSync.deviceId_u8 = (uint8_t)p;
+                        for (int j = 0; j < 3; j++) {
+                            if (!isAllZeroMac(wirelessComm.getPedalMac((uint8_t)j))) {
+                                pairSync.pairStatus_au8[j] = 1;
+                                memcpy(pairSync.pairedMac_aau8[j], wirelessComm.getPedalMac((uint8_t)j), 6);
+                            }
+                        }
+                        pairSync.pairStatus_au8[3] = 1;
+                        memcpy(pairSync.pairedMac_aau8[3], wirelessComm.getOwnMac(), 6);
+                        pairSync.crc_u16 = checksumCalculator(
+                            (uint8_t *)&pairSync,
+                            sizeof(DapAssignmentReg_t) - sizeof(uint16_t));
+                        wirelessComm.setActiveAssignmentTxSlot((int8_t)p);
+                        wirelessComm.sendAssignmentSync(pairSync);
+                        break;
+                    }
+                }
+            }
+
 #ifdef WIRELESS_DEBUG_INFO
             static uint32_t lastWirelessDiag = 0;
-            if (millisNow() - lastWirelessDiag > 5000) {
-                lastWirelessDiag = millisNow();
+            if (now - lastWirelessDiag > 5000) {
+                lastWirelessDiag = now;
                 wirelessComm.printDiag();
             }
 #endif
@@ -524,6 +591,8 @@ void BridgeApp::runHidRxTask()
                 } else if (sysAction == (uint8_t)PedalSystemAction::ASSIGNMENT_CHECK_BEEP) {
                     if (pedalIdx >= 0 && pedalIdx < 3 && !isAllZeroMac(wirelessComm.getPedalMac((uint8_t)pedalIdx))) {
                         wirelessComm.sendActionToPedal((uint8_t)pedalIdx, rxAction);
+                    } else if (pedalIdx >= 3 && pedalIdx < 8) {
+                        wirelessComm.sendCandidateBeep((uint8_t)(pedalIdx - 3), rxAction);
                     }
                 } else if (pedalIdx == PEDAL_ID_CLUTCH || pedalIdx == PEDAL_ID_BRAKE || pedalIdx == PEDAL_ID_THROTTLE) {
                     queuePedalAction(pedalIdx, rxAction);
@@ -533,9 +602,16 @@ void BridgeApp::runHidRxTask()
             if (tinyusbJoystick_.isMacAddressesGet) {
                 DapMacAddresses_t macCfg = tinyusbJoystick_.tmpMacAddresses;
                 if (macCfg.payloadHeader_st.storeToEeprom_u8 == 1) {
+                    // Legacy USB pairing flow: only persist NVS + apply config (no wireless push)
                     nvsStorage.storeMacAddresses(macCfg);
-                    Serial.println("[L]Stored MAC addresses & channel to NVS");
+                    Serial.println("[L]Stored MAC addresses & channel to NVS (legacy USB sync)");
                     wirelessComm.applyMacConfig(macCfg);
+                } else if (macCfg.payloadHeader_st.storeToEeprom_u8 == 2) {
+                    // New silent wireless pairing flow: persist NVS + close window + push to all pedals
+                    nvsStorage.storeMacAddresses(macCfg);
+                    Serial.println("[L]Stored MAC addresses & channel to NVS (wireless discovery commit)");
+                    wirelessComm.applyMacConfig(macCfg);
+                    wirelessComm.stopPairingWindow();
                     syncPairingTableToPedals();
                 }
 
@@ -571,7 +647,11 @@ void BridgeApp::runHidRxTask()
                 uint8_t act = dapBridgeActionLcl.payloadBridgeState_st.bridgeAction_u8;
 
                 if (act == BRIDGE_ACTION_ENABLE_PAIRING) {
-                    tinyusbJoystick_.printf("Pairing command didn't supported");
+                    if (dapBridgeActionLcl.payloadBridgeState_st.pedalAvailability_au8[0] == 2) {
+                        wirelessComm.stopPairingWindow();
+                    } else {
+                        wirelessComm.startPairingWindow(60000);
+                    }
                 } else if (act == BRIDGE_ACTION_RESTART) {
                     tinyusbJoystick_.printf("Bridge Restart");
                     vTaskDelay(pdMS_TO_TICKS(1000));

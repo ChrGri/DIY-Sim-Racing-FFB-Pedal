@@ -95,7 +95,8 @@
                         <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextWirelessAndPairing, 'Wireless &amp; Pairing'}" FontSize="11" FontWeight="SemiBold" Foreground="#94A3B8" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
                         <Button Grid.Column="1" Style="{StaticResource ToolActionPillButton}"
                                 Content="{SLoc DIYFFBPedalPlugin_TextBtnEdit, '✎ Edit'}" Width="60" Height="24" Padding="4,0"
-                                Click="BtnEdit_Click" ToolTip="Open the Bridge Editor (wireless channel, MAC pairing)"/>
+                                Click="BtnEdit_Click" MouseRightButtonUp="BtnEdit_RightClick"
+                                ToolTip="Open the Bridge Editor (wireless channel, MAC pairing)"/>
                     </Grid>
                     <Grid Margin="0,1">
                         <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextWifiChannel, 'Wi-Fi channel'}" FontSize="10.5" Foreground="#CBD5E1" FontFamily="Segoe UI, Arial"/>

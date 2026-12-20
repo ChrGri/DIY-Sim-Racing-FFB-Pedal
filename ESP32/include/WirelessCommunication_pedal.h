@@ -68,6 +68,7 @@ volatile uint32_t g_lastRudderSyncRx_ms = 0;
 volatile uint32_t g_lastRudderEchoOk_ms = 0;
 volatile uint32_t g_lastMasterHeartbeat_ms = 0;
 volatile bool g_saveWifiChannelDeferred_b = false;
+volatile bool g_saveMacTableDeferred_b = false;
 
 inline bool macCheck(const uint8_t *Mac_A, const uint8_t *Mac_B) {
   return memcmp(Mac_A, Mac_B, 6) == 0;
@@ -304,6 +305,75 @@ public:
   uint32_t getLastTxTime() const { return _lastTxTime; }
   uint32_t getLastRxTime() const { return _lastRxTime; }
 
+  DapMacAddresses_t buildCurrentMacConfig() const {
+    DapMacAddresses_t macCfg;
+    memset(&macCfg, 0, sizeof(macCfg));
+    macCfg.payloadHeader_st.startOfFrame0_u8 = SOF_BYTE_0_U8;
+    macCfg.payloadHeader_st.startOfFrame1_u8 = SOF_BYTE_1_U8;
+    macCfg.payloadHeader_st.payloadType_u8 = DAP_PAYLOAD_TYPE_MAC_ADDRESSES_U8;
+    macCfg.payloadHeader_st.version_u8 = DAP_VERSION_MAC_ADDRESSES_U8;
+    macCfg.payloadFooter_st.enfOfFrame0_u8 = EOF_BYTE_0_U8;
+    macCfg.payloadFooter_st.enfOfFrame1_u8 = EOF_BYTE_1_U8;
+    macCfg.payloadMacAddresses_st.wifiChannel_u8 = _currentChannel;
+    macCfg.payloadMacAddresses_st.ownNodeType_u8 = s_localPedalType_u8;
+    memcpy(macCfg.payloadMacAddresses_st.ownMacAddress_au8, _ownMac, 6);
+    memcpy(macCfg.payloadMacAddresses_st.macAddress_aau8[3], _hostMac, 6);
+    for (int i = 0; i < 3; i++) {
+      memcpy(macCfg.payloadMacAddresses_st.macAddress_aau8[i], _pedalMac[i], 6);
+    }
+    return macCfg;
+  }
+
+  void pollWirelessDiscoveryAndRecovery() {
+    if (!_started) return;
+    static const uint8_t kScanChannels[13] = {11, 1, 6, 2, 3, 4, 5, 7, 8, 9, 10, 12, 13};
+    uint32_t now = millis();
+    bool hasHost = !isAllZero(_hostMac);
+
+    // Already paired: never auto-scan channels (channel changes arrive via WIFI_CH_CMD_SET_REQ).
+    // Only unpaired pedals (!hasHost) scan silently waiting for Bridge discovery beacon.
+    if (hasHost) {
+      return;
+    }
+      // Unpaired mode: stay silent until Bridge discovery beacon locks us onto a channel
+      if (_needSendPairingReply_b && !isAllZero(_pairingBridgeMac)) {
+        _needSendPairingReply_b = false;
+        DapEspPairing_t reply = {};
+        reply.payloadHeader_st.startOfFrame0_u8 = SOF_BYTE_0_U8;
+        reply.payloadHeader_st.startOfFrame1_u8 = SOF_BYTE_1_U8;
+        reply.payloadHeader_st.payloadType_u8 = DAP_PAYLOAD_TYPE_ESPNOW_PAIRING_U8;
+        reply.payloadHeader_st.version_u8 = DAP_VERSION_CONFIG_U8;
+        reply.payloadHeader_st.pedalTag_u8 = s_localPedalType_u8;
+        reply.payloadEspnowInfo_st.deviceId_u8 = s_localPedalType_u8;
+        reply.payloadFooter_st.enfOfFrame0_u8 = EOF_BYTE_0_U8;
+        reply.payloadFooter_st.enfOfFrame1_u8 = EOF_BYTE_1_U8;
+        reply.payloadFooter_st.checkSum_u16 = checksumCalculator_u16(
+            (uint8_t *)&reply.payloadHeader_st,
+            sizeof(reply.payloadHeader_st) + sizeof(reply.payloadEspnowInfo_st));
+        esp_err_t res = sendTo(_broadcastMac, (const uint8_t *)&reply, sizeof(reply));
+        if (res != ESP_OK) {
+          delay(25);
+          res = sendTo(_broadcastMac, (const uint8_t *)&reply, sizeof(reply));
+        }
+        ActiveSerial->printf("[PAIR] Sent discovery reply on ch=%u res=%s\n",
+                             _currentChannel, esp_err_to_name(res));
+        return;
+      }
+
+      if ((int32_t)(_pairingLockUntil_ms - now) <= 0) {
+        if (!isAllZero(_pairingBridgeMac)) {
+          memset(_pairingBridgeMac, 0, 6);
+        }
+        if (now - _lastScanStep_ms >= 400) {
+          _lastScanStep_ms = now;
+          uint8_t ch = kScanChannels[_scanIdx];
+          _scanIdx = (uint8_t)((_scanIdx + 1) % 13);
+          _currentChannel = ch;
+          esp_wifi_set_channel(ch, WIFI_SECOND_CHAN_NONE);
+        }
+      }
+  }
+
   // TEMP DIAGNOSTICS for the unicast rudder-sync path - rudder is the exact
   // packet type/cadence that historically caused the TX FIFO stall this
   // repo already hit once under unicast (see the history note on sendTo()),
@@ -505,6 +575,32 @@ public:
       return;
     }
 
+    // New silent wireless discovery entry point (strictly isolated from paired traffic):
+    // When unpaired (!hasHost), allow Bridge discovery beacon / commit and beep from locked Bridge.
+    if (!hasHost) {
+      if (len == sizeof(DapAssignmentReg_t)) {
+        handleAssignmentPacket(data, false);
+        return;
+      }
+      if (!isAllZero(_pairingBridgeMac) && macCheck(src, _pairingBridgeMac) &&
+          len == sizeof(DapActions_t)) {
+        DapActions_t tmpAct;
+        memcpy(&tmpAct, data, sizeof(DapActions_t));
+        if (tmpAct.payloadHeader_st.payloadType_u8 == DAP_PAYLOAD_TYPE_ACTION_U8 &&
+            tmpAct.payloadHeader_st.version_u8 == DAP_VERSION_CONFIG_U8 &&
+            tmpAct.payloadPedalAction_st.systemAction_u8 ==
+                (uint8_t)PedalSystemAction::ASSIGNMENT_CHECK_BEEP) {
+          uint16_t crc = checksumCalculator_u16(
+              (uint8_t *)&tmpAct.payloadHeader_st,
+              sizeof(tmpAct.payloadHeader_st) + sizeof(tmpAct.payloadPedalAction_st));
+          if (crc == tmpAct.payloadFooter_st.checkSum_u16) {
+            buzzerBeepAction_b = true;
+          }
+        }
+      }
+      return;
+    }
+
     // Everything else must come from the provisioned bridge MAC.
     if (!isHostSender) {
       logDebug("RX dropped: sender not the provisioned bridge MAC");
@@ -552,7 +648,7 @@ public:
     }
 
     if (len == sizeof(DapAssignmentReg_t)) {
-      handleAssignmentPacket(data);
+      handleAssignmentPacket(data, true);
       return;
     }
 
@@ -623,6 +719,13 @@ private:
   uint32_t _diagRxFromHost_u32 = 0;
   uint32_t _diagLastHostRxMs_u32 = 0;
   uint32_t _diagRxUnknown_u32 = 0;
+
+  // Silent wireless discovery & recovery state
+  uint8_t _pairingBridgeMac[6] = {0};
+  uint32_t _pairingLockUntil_ms = 0;
+  volatile bool _needSendPairingReply_b = false;
+  uint32_t _lastScanStep_ms = 0;
+  uint8_t _scanIdx = 0;
   uint8_t _diagLastUnknownMac[6] = {0};
 
   static bool isAllZero(const uint8_t *mac) {
@@ -1110,7 +1213,7 @@ private:
     logDebug("RX WifiChannel SET_REQ -> %u", newCh);
   }
 
-  void handleAssignmentPacket(const uint8_t *data) {
+  void handleAssignmentPacket(const uint8_t *data, bool isFromProvisionedHost) {
     DapAssignmentReg_t incomingReg;
     memcpy(&incomingReg, data, sizeof(DapAssignmentReg_t));
     if (incomingReg.payloadType_u8 != DAP_PAYLOAD_TYPE_ASSIGNMENT_U8 ||
@@ -1124,26 +1227,74 @@ private:
       logDebug("RX Assignment dropped: bad CRC");
       return;
     }
-    g_lastMasterHeartbeat_ms = millis();
-    for (int p = 0; p < 3; p++) {
-      if (incomingReg.pairStatus_au8[p] == 1) {
-        memcpy(_pedalMac[p], incomingReg.pairedMac_aau8[p], 6);
+
+    // Branch A: Bridge discovery beacon (isAdvancedPaired_u8 == 0)
+    // Only unpaired pedals respond; already-paired pedals ignore beacons.
+    if (incomingReg.isAdvancedPaired_u8 == 0) {
+      if (!isFromProvisionedHost && isAllZero(_hostMac) &&
+          incomingReg.pairStatus_au8[3] == 1 &&
+          !isAllZero(incomingReg.pairedMac_aau8[3])) {
+        uint8_t bridgeCh = incomingReg.pairStatus_au8[0];
+        if (bridgeCh >= 1 && bridgeCh <= 13 && _currentChannel != bridgeCh) {
+          _currentChannel = bridgeCh;
+          esp_wifi_set_channel(bridgeCh, WIFI_SECOND_CHAN_NONE);
+        }
+        memcpy(_pairingBridgeMac, incomingReg.pairedMac_aau8[3], 6);
+        _pairingLockUntil_ms = millis() + 60000;
+        _needSendPairingReply_b = true;
+        ActiveSerial->printf(
+            "[PAIR] Beacon from %02X:%02X:%02X:%02X:%02X:%02X on ch=%u\n",
+            _pairingBridgeMac[0], _pairingBridgeMac[1], _pairingBridgeMac[2],
+            _pairingBridgeMac[3], _pairingBridgeMac[4], _pairingBridgeMac[5],
+            _currentChannel);
       }
-    }
-    if (incomingReg.pairStatus_au8[3] == 1) {
-      memcpy(_hostMac, incomingReg.pairedMac_aau8[3], 6);
+      return;
     }
 
-    if (incomingReg.deviceId_u8 < 3 &&
-        macCheck(_ownMac,
-                 incomingReg.pairedMac_aau8[incomingReg.deviceId_u8])) {
-      if (s_localPedalType_u8 != incomingReg.deviceId_u8) {
-        ActiveSerial->printf("[ESP-NOW] Pairing table sync: Bridge assigned "
-                             "this pedal to role %u!\n",
-                             incomingReg.deviceId_u8);
-        g_newAssignedRole_u8 = incomingReg.deviceId_u8;
-        g_assignmentUpdate_b = true;
+    // Branch B: Final pairing commit (isAdvancedPaired_u8 == 1)
+    int8_t mySlot = -1;
+    for (int p = 0; p < 3; p++) {
+      if (incomingReg.pairStatus_au8[p] == 1 &&
+          macCheck(_ownMac, incomingReg.pairedMac_aau8[p])) {
+        mySlot = (int8_t)p;
+        break;
       }
+    }
+    if (!isFromProvisionedHost && mySlot < 0) {
+      return;
+    }
+    if (incomingReg.pairStatus_au8[3] != 1 ||
+        isAllZero(incomingReg.pairedMac_aau8[3])) {
+      return;
+    }
+
+    g_lastMasterHeartbeat_ms = millis();
+    bool tableChanged = false;
+    for (int p = 0; p < 3; p++) {
+      uint8_t zero[6] = {0};
+      const uint8_t *target = (incomingReg.pairStatus_au8[p] == 1)
+                                  ? incomingReg.pairedMac_aau8[p]
+                                  : zero;
+      if (memcmp(_pedalMac[p], target, 6) != 0) {
+        memcpy(_pedalMac[p], target, 6);
+        tableChanged = true;
+      }
+    }
+    if (memcmp(_hostMac, incomingReg.pairedMac_aau8[3], 6) != 0) {
+      memcpy(_hostMac, incomingReg.pairedMac_aau8[3], 6);
+      tableChanged = true;
+    }
+    if (tableChanged || !isFromProvisionedHost) {
+      syncPeerTable();
+      g_saveMacTableDeferred_b = true;
+    }
+
+    if (mySlot >= 0 && s_localPedalType_u8 != (uint8_t)mySlot) {
+      ActiveSerial->printf("[ESP-NOW] Pairing table sync: Bridge assigned "
+                           "this pedal to role %d!\n",
+                           (int)mySlot);
+      g_newAssignedRole_u8 = (uint8_t)mySlot;
+      g_assignmentUpdate_b = true;
     }
     logDebug("RX Assignment accepted");
   }
@@ -1271,6 +1422,7 @@ public:
   uint32_t getTxErrCount() const { return 0; }
   const char *getLastTxErrName() const { return "-"; }
   uint32_t getRudderTxPeerAddFailCount() const { return 0; }
+  void pollWirelessDiscoveryAndRecovery() {}
   void sendLogToBridge(const char *, ...) {}
 };
 static WirelessCommunicationPedal wirelessComm;
