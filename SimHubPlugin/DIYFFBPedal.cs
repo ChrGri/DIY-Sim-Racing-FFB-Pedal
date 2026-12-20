@@ -144,6 +144,8 @@ namespace DiyFfbPedal
         public HardwareGuardService HardwareGuard;
         public ServoService ServoService;
         public HidDeviceController BridgeHidService;
+        public WebApiServer WebServer { get; private set; }
+        public EffectPipelineUdpListener EffectUdpListener { get; private set; }
         // user effect scripts streamed as offset samples to the pedals
         public EffectPipelineEngine EffectPipelines;
         public string currentGame= null;
@@ -1220,6 +1222,9 @@ namespace DiyFfbPedal
             }
             // Save settings
             this.SaveCommonSettings("GeneralSettings", Settings);
+            try { EffectUdpListener?.Dispose(); } catch { }
+            try { EffectPipelines?.DisposeExternalTimer(); } catch { }
+            try { WebServer?.Dispose(); } catch { }
             BridgeHidService.Dispose();
             // close serial communication
             if (wpfHandle != null)
@@ -1339,6 +1344,24 @@ namespace DiyFfbPedal
             HardwareGuard = new HardwareGuardService(this);
             ServoService = new ServoService(this);
             BridgeHidService = new HidDeviceController(Constants.VendorId, Constants.BridgePid, Constants.TargetUsagePage);
+            try
+            {
+                WebServer = new WebApiServer(this);
+                WebServer.Start();
+            }
+            catch (Exception ex)
+            {
+                SimHub.Logging.Current.Warn("Failed to start WebApiServer: " + ex.Message);
+            }
+            try
+            {
+                EffectUdpListener = new EffectPipelineUdpListener(this);
+                EffectUdpListener.Start();
+            }
+            catch (Exception ex)
+            {
+                SimHub.Logging.Current.Warn("Failed to start EffectPipelineUdpListener: " + ex.Message);
+            }
             EnsureFolderExistsAndProcess();
             DefaultConfigInitializing();
             for (uint pedalIdx = 0; pedalIdx < 3; pedalIdx++)

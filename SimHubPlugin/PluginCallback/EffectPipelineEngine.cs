@@ -96,10 +96,36 @@ namespace DiyFfbPedal
         // Update() runs on the telemetry thread, the UI calls from its thread
         private readonly object _sync = new object();
 
+        // ---- external high-rate UDP override channels ----
+        // External data overrides scripts for the same (pedal, offsetType) while active.
+        // Auto-clears after ExternalTimeout_s without packets so the pedal fades out safely.
+        public const double ExternalTimeout_s = 0.150;
+        private const double MinExternalSendInterval_s = 0.004; // up to 250 Hz independent of SimHub 60 Hz
+        private const int ExternalRingSize = 64;
+
+        private class ExternalChannelState
+        {
+            public bool Active;
+            public bool IsSampleMode;
+            public double LastUpdate_s;
+            public double SingleValue;
+            public readonly double[] Ring = new double[ExternalRingSize];
+            public readonly uint[] RingIndex = new uint[ExternalRingSize];
+            public readonly bool[] RingValid = new bool[ExternalRingSize];
+            public uint WriteCursor;
+            public double LastOutput;
+            public uint PacketsReceived;
+        }
+
+        private readonly ExternalChannelState[] _external = new ExternalChannelState[3 * OutputTypes];
+        private System.Threading.Timer _externalTimer;
+        private double _lastExternalSend_s = -1.0;
+
         public EffectPipelineEngine(DIY_FFB_Pedal plugin)
         {
             _plugin = plugin;
             for (int i = 0; i < _history.Length; i++) _history[i] = new History();
+            for (int i = 0; i < _external.Length; i++) _external[i] = new ExternalChannelState();
         }
 
         public static int TypeIndex(EffectPipelineOffsetType type)
@@ -405,6 +431,253 @@ namespace DiyFfbPedal
             }
         }
 
+        // ---- external high-rate UDP override API ----
+
+        public void SetExternalOffset(int pedal, EffectPipelineOffsetType type, double value)
+        {
+            int t = TypeIndex(type);
+            if (pedal < 0 || pedal > 2 || t < 0) return;
+
+            double limit, lsb;
+            GetLimit(type, out limit, out lsb);
+            if (double.IsNaN(value) || double.IsInfinity(value)) value = 0.0;
+            value = Math.Max(-limit, Math.Min(limit, value));
+
+            lock (_sync)
+            {
+                double now_s = _clock.Elapsed.TotalSeconds;
+                ExternalChannelState ext = _external[pedal * OutputTypes + t];
+                ext.Active = true;
+                ext.IsSampleMode = false;
+                ext.SingleValue = value;
+                ext.LastOutput = value;
+                ext.LastUpdate_s = now_s;
+                ext.PacketsReceived++;
+                EnsureExternalTimerLocked();
+                FlushExternalLocked(now_s, false);
+            }
+        }
+
+        public void PushExternalSamples(int pedal, EffectPipelineOffsetType type, float[] samples, int count)
+        {
+            int t = TypeIndex(type);
+            if (pedal < 0 || pedal > 2 || t < 0 || samples == null || count <= 0) return;
+            if (count > SamplesPerPacket) count = SamplesPerPacket;
+
+            double limit, lsb;
+            GetLimit(type, out limit, out lsb);
+
+            lock (_sync)
+            {
+                double now_s = _clock.Elapsed.TotalSeconds;
+                uint nowIdx = (uint)(now_s / SamplePeriod_s);
+                ExternalChannelState ext = _external[pedal * OutputTypes + t];
+
+                bool wasActive = IsExternalActiveLocked(ext, now_s);
+                if (!wasActive || !ext.IsSampleMode ||
+                    unchecked((int)(ext.WriteCursor - nowIdx)) < -SamplesPerPacket ||
+                    unchecked((int)(ext.WriteCursor - nowIdx)) > ExternalRingSize / 2)
+                {
+                    ext.WriteCursor = nowIdx;
+                }
+
+                for (int i = 0; i < count; i++)
+                {
+                    double v = samples[i];
+                    if (double.IsNaN(v) || double.IsInfinity(v)) v = 0.0;
+                    v = Math.Max(-limit, Math.Min(limit, v));
+                    uint idx = ext.WriteCursor + (uint)i;
+                    int slot = (int)(idx % ExternalRingSize);
+                    ext.Ring[slot] = v;
+                    ext.RingIndex[slot] = idx;
+                    ext.RingValid[slot] = true;
+                    ext.LastOutput = v;
+                }
+
+                ext.WriteCursor += (uint)count;
+                ext.Active = true;
+                ext.IsSampleMode = true;
+                ext.LastUpdate_s = now_s;
+                ext.PacketsReceived++;
+                EnsureExternalTimerLocked();
+                FlushExternalLocked(now_s, false);
+            }
+        }
+
+        public bool IsExternalActive(int pedal, EffectPipelineOffsetType type)
+        {
+            int t = TypeIndex(type);
+            if (pedal < 0 || pedal > 2 || t < 0) return false;
+            lock (_sync)
+            {
+                return IsExternalActiveLocked(_external[pedal * OutputTypes + t], _clock.Elapsed.TotalSeconds);
+            }
+        }
+
+        public void GetExternalStatus(int pedal, EffectPipelineOffsetType type, out bool active, out bool isSampleMode, out double lastOutput, out uint packetsReceived, out double ageMs)
+        {
+            active = false;
+            isSampleMode = false;
+            lastOutput = 0.0;
+            packetsReceived = 0;
+            ageMs = -1.0;
+
+            int t = TypeIndex(type);
+            if (pedal < 0 || pedal > 2 || t < 0) return;
+
+            lock (_sync)
+            {
+                double now_s = _clock.Elapsed.TotalSeconds;
+                ExternalChannelState ext = _external[pedal * OutputTypes + t];
+                active = IsExternalActiveLocked(ext, now_s);
+                isSampleMode = ext.IsSampleMode;
+                lastOutput = active ? ext.LastOutput : 0.0;
+                packetsReceived = ext.PacketsReceived;
+                ageMs = ext.PacketsReceived > 0 ? Math.Max(0.0, (now_s - ext.LastUpdate_s) * 1000.0) : -1.0;
+            }
+        }
+
+        public void ClearExternal(int pedal, EffectPipelineOffsetType type)
+        {
+            int t = TypeIndex(type);
+            if (pedal < 0 || pedal > 2 || t < 0) return;
+            lock (_sync)
+            {
+                ResetExternalChannelLocked(_external[pedal * OutputTypes + t]);
+            }
+        }
+
+        public void DisposeExternalTimer()
+        {
+            lock (_sync)
+            {
+                if (_externalTimer != null)
+                {
+                    _externalTimer.Dispose();
+                    _externalTimer = null;
+                }
+            }
+        }
+
+        private bool IsExternalActiveLocked(ExternalChannelState ext, double now_s)
+        {
+            if (!ext.Active) return false;
+            if ((now_s - ext.LastUpdate_s) > ExternalTimeout_s)
+            {
+                ResetExternalChannelLocked(ext);
+                return false;
+            }
+            return true;
+        }
+
+        private static void ResetExternalChannelLocked(ExternalChannelState ext)
+        {
+            ext.Active = false;
+            ext.SingleValue = 0.0;
+            ext.LastOutput = 0.0;
+            Array.Clear(ext.RingValid, 0, ext.RingValid.Length);
+        }
+
+        private void EnsureExternalTimerLocked()
+        {
+            if (_externalTimer == null)
+            {
+                _externalTimer = new System.Threading.Timer(_ => ExternalTick(), null, 4, 4);
+            }
+        }
+
+        private void ExternalTick()
+        {
+            try
+            {
+                lock (_sync)
+                {
+                    double now_s = _clock.Elapsed.TotalSeconds;
+                    bool anyActive = FlushExternalLocked(now_s, true);
+                    if (!anyActive && _externalTimer != null)
+                    {
+                        _externalTimer.Dispose();
+                        _externalTimer = null;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                SimHub.Logging.Current.Error("Effect pipeline external tick error: " + ex.Message);
+            }
+        }
+
+        private void FillExternalPacketLocked(ExternalChannelState ext, uint startIndex, double[] dest)
+        {
+            if (!ext.IsSampleMode)
+            {
+                double v = ext.SingleValue;
+                for (int i = 0; i < SamplesPerPacket; i++) dest[i] = v;
+                return;
+            }
+
+            double hold = ext.LastOutput;
+            for (int i = 0; i < SamplesPerPacket; i++)
+            {
+                uint idx = startIndex + (uint)i;
+                int slot = (int)(idx % ExternalRingSize);
+                if (ext.RingValid[slot] && ext.RingIndex[slot] == idx)
+                {
+                    hold = ext.Ring[slot];
+                    dest[i] = hold;
+                }
+                else
+                {
+                    dest[i] = hold;
+                }
+            }
+        }
+
+        private bool FlushExternalLocked(double now_s, bool fromTimer)
+        {
+            bool anyActive = false;
+            for (int i = 0; i < _external.Length; i++)
+            {
+                if (IsExternalActiveLocked(_external[i], now_s)) anyActive = true;
+            }
+            if (!anyActive) return false;
+
+            DIYFFBPedalSettings settings = _plugin.Settings;
+            if (settings == null || !settings.Pipeline_warning_ack) return true;
+
+            if (_lastExternalSend_s >= 0.0 && (now_s - _lastExternalSend_s) < MinExternalSendInterval_s)
+            {
+                return true;
+            }
+            _lastExternalSend_s = now_s;
+
+            uint startIndex = (uint)(now_s / SamplePeriod_s);
+            double[] values = new double[SamplesPerPacket];
+
+            for (int pedal = 0; pedal < 3; pedal++)
+            {
+                if (!UIFunction.ServoLedIndicator.IsPedalConnected(_plugin._calculations, pedal)) continue;
+
+                for (int t = 0; t < OutputTypes; t++)
+                {
+                    ExternalChannelState ext = _external[pedal * OutputTypes + t];
+                    if (!ext.Active) continue;
+
+                    FillExternalPacketLocked(ext, startIndex, values);
+                    EffectPipelineOffsetType type = TypeFromIndex(t);
+                    double limit, lsb;
+                    GetLimit(type, out limit, out lsb);
+                    short[] samples = new short[SamplesPerPacket];
+                    for (int i = 0; i < SamplesPerPacket; i++)
+                        samples[i] = (short)Math.Round(Math.Max(-limit, Math.Min(limit, values[i])) / lsb);
+
+                    RecordHistory(pedal, t, lsb, startIndex, samples);
+                    SendPacket((byte)pedal, (byte)t, type, startIndex, samples);
+                }
+            }
+            return true;
+        }
+
         // ---- streaming ----
 
         // Called from DataUpdate (and from the test mode clock).
@@ -500,7 +773,17 @@ namespace DiyFfbPedal
 
                 for (int t = 0; t < OutputTypes; t++)
                 {
-                    // no slot for this type: nothing is sent, the pedal fades the channel out
+                    // external UDP override takes priority for this (pedal, offsetType)
+                    ExternalChannelState ext = _external[pedal * OutputTypes + t];
+                    if (IsExternalActiveLocked(ext, now_s))
+                    {
+                        if (!UIFunction.ServoLedIndicator.IsPedalConnected(_plugin._calculations, pedal)) continue;
+                        double[] extValues = new double[SamplesPerPacket];
+                        FillExternalPacketLocked(ext, startIndex, extValues);
+                        sums[t] = extValues;
+                    }
+
+                    // no slot or external override for this type: nothing is sent, the pedal fades the channel out
                     if (sums[t] == null) continue;
                     EffectPipelineOffsetType type = TypeFromIndex(t);
                     double limit, lsb;

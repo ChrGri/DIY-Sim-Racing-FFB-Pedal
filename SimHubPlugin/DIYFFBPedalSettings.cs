@@ -152,6 +152,15 @@ namespace DiyFfbPedal
         // Hide left-side device images on Home dashboard cards for a more compact layout
         public bool HideDashboardCardImages = false;
 
+        // Embedded HTTP JSON API server (config & status)
+        public bool ApiServerEnabled = true;
+        public int ApiServerPort = 8085;
+        public bool ApiServerLocalhostOnly = true;
+
+        // Localhost-only binary UDP receiver for EffectPipeline external override
+        public bool EffectUdpEnabled = true;
+        public int EffectUdpPort = 8086;
+
     }
         
 
