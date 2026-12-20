@@ -2,145 +2,367 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Wireless Discovery Pairing (Experimental)"
-        Width="620" Height="590"
-        MinWidth="560" MinHeight="520"
+        Width="660" Height="620"
+        MinWidth="580" MinHeight="520"
         WindowStartupLocation="CenterOwner"
-        Background="#141820"
-        Foreground="#E2E8F0">
-    <Grid Margin="16">
+        Background="#202020"
+        Foreground="White">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/DiyFfbPedal;component/UIStyles/DefaultStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <Style x:Key="ThemedTabControl" TargetType="TabControl">
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="Padding" Value="0"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="TabControl">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <StackPanel Grid.Row="0" Orientation="Horizontal" IsItemsHost="True" Margin="0,0,0,8" Background="Transparent"/>
+                                <ContentPresenter Grid.Row="1" ContentSource="SelectedContent"/>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style x:Key="ThemedTabItem" TargetType="TabItem">
+                <Setter Property="FontSize" Value="12"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="FontFamily" Value="Segoe UI, Arial"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="Margin" Value="0"/>
+                <Setter Property="Padding" Value="14,6"/>
+                <Setter Property="SnapsToDevicePixels" Value="True"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="TabItem">
+                            <Border x:Name="TabBorder"
+                                    Background="#2A2A2A"
+                                    BorderBrush="#444444"
+                                    BorderThickness="1"
+                                    CornerRadius="3"
+                                    Margin="0,0,6,0"
+                                    SnapsToDevicePixels="True"
+                                    Padding="{TemplateBinding Padding}">
+                                <ContentPresenter x:Name="ContentSite"
+                                                  ContentSource="Header"
+                                                  HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter TargetName="TabBorder" Property="Background" Value="#4E4E4E"/>
+                                    <Setter TargetName="TabBorder" Property="BorderBrush" Value="{DynamicResource AccentColorBrush}"/>
+                                    <Setter Property="TextElement.Foreground" Value="#FFFFFFFF"/>
+                                </Trigger>
+                                <Trigger Property="IsSelected" Value="False">
+                                    <Setter TargetName="TabBorder" Property="Background" Value="#2A2A2A"/>
+                                    <Setter Property="TextElement.Foreground" Value="#D0D0D0"/>
+                                </Trigger>
+                                <MultiTrigger>
+                                    <MultiTrigger.Conditions>
+                                        <Condition Property="IsMouseOver" SourceName="TabBorder" Value="True"/>
+                                        <Condition Property="IsSelected" Value="False"/>
+                                    </MultiTrigger.Conditions>
+                                    <Setter TargetName="TabBorder" Property="Background" Value="#383838"/>
+                                    <Setter TargetName="TabBorder" Property="BorderBrush" Value="#666666"/>
+                                </MultiTrigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style x:Key="DangerPillButton" TargetType="Button" BasedOn="{StaticResource ModernPillButton}">
+                <Setter Property="Background" Value="#3A1F1F"/>
+                <Setter Property="BorderBrush" Value="#6B2D2D"/>
+                <Setter Property="Foreground" Value="#FCA5A5"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="border" Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="3">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="border" Property="Background" Value="#5C2B2B"/>
+                                    <Setter TargetName="border" Property="BorderBrush" Value="#EF4444"/>
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="border" Property="Background" Value="#2B1616"/>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Opacity" Value="0.4"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <Grid Margin="14">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <!-- Header -->
-        <StackPanel Grid.Row="0" Margin="0,0,0,12">
-            <TextBlock Text="Wireless Discovery Pairing" FontSize="18" FontWeight="SemiBold" Foreground="#F8FAFC"/>
-            <TextBlock Text="Bridge-initiated discovery (no pedal USB needed). To reset a paired pedal: hold BOOT 3s (1 beep) → release → hold 3s (1 beep) → release → hold 3s (2 beeps, clears pairing &amp; reboots; within 15s between holds)."
-                       FontSize="11.5" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,4,0,0"/>
+        <StackPanel Grid.Row="0" Margin="0,0,0,10">
+            <TextBlock Text="Wireless Discovery Pairing" FontSize="17" FontWeight="SemiBold" Foreground="White"/>
         </StackPanel>
 
-        <!-- Discovery controls -->
-        <Border Grid.Row="1" Background="#1E2430" BorderBrush="#2D3545" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,12">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-                <Button x:Name="BtnStartDiscovery" Grid.Column="0" Content="Start Discovery (60s)"
-                        Padding="14,6" Margin="0,0,8,0" Click="BtnStartDiscovery_Click"
-                        Background="#2563EB" Foreground="White" BorderThickness="0" Cursor="Hand"/>
-                <Button x:Name="BtnStopDiscovery" Grid.Column="1" Content="Stop"
-                        Padding="12,6" Margin="0,0,12,0" Click="BtnStopDiscovery_Click"
-                        Background="#334155" Foreground="#E2E8F0" BorderThickness="0" Cursor="Hand"/>
-                <TextBlock x:Name="TxtDiscoveryStatus" Grid.Column="2" Text="Idle"
-                           VerticalAlignment="Center" FontSize="12" Foreground="#CBD5E1"/>
-            </Grid>
-        </Border>
+        <TabControl Grid.Row="1" Style="{StaticResource ThemedTabControl}">
+            <!-- Tab 1: Discovery & Pairing -->
+            <TabItem Header="Discovery &amp; Pairing" Style="{StaticResource ThemedTabItem}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
 
-        <!-- Discovered candidates -->
-        <Border Grid.Row="2" Background="#1E2430" BorderBrush="#2D3545" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,12">
-            <DockPanel>
-                <TextBlock DockPanel.Dock="Top" Text="Discovered Candidates" FontSize="13" FontWeight="SemiBold" Foreground="#F1F5F9" Margin="0,0,0,8"/>
-                <ListView x:Name="LvCandidates" Background="Transparent" BorderThickness="0" Foreground="#E2E8F0">
-                    <ListView.ItemTemplate>
-                        <DataTemplate>
-                            <Grid Margin="0,4">
+                    <!-- Discovery controls -->
+                    <Border Grid.Row="0" Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Button x:Name="BtnStartDiscovery" Grid.Column="0" Style="{StaticResource AccentPillButton}"
+                                    Content="Start Discovery (60s)" Padding="14,6" Margin="0,0,8,0"
+                                    Click="BtnStartDiscovery_Click"/>
+                            <Button x:Name="BtnStopDiscovery" Grid.Column="1" Style="{StaticResource ModernPillButton}"
+                                    Content="Stop" Padding="12,6" Margin="0,0,12,0"
+                                    Click="BtnStopDiscovery_Click"/>
+                            <TextBlock x:Name="TxtDiscoveryStatus" Grid.Column="2" Text="Idle"
+                                       VerticalAlignment="Center" FontSize="12" Foreground="#D0D0D0"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- Discovered candidates -->
+                    <Border Grid.Row="1" Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="Discovered Candidates" FontSize="13" FontWeight="SemiBold" Foreground="White" Margin="0,0,0,8"/>
+                            <ListView x:Name="LvCandidates" Background="Transparent" BorderThickness="0" Foreground="White">
+                                <ListView.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,4">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="150"/>
+                                                <ColumnDefinition Width="75"/>
+                                                <ColumnDefinition Width="75"/>
+                                                <ColumnDefinition Width="140"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="{Binding MacAddress}" FontFamily="Consolas" VerticalAlignment="Center" Foreground="White"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding RssiText}" VerticalAlignment="Center" Foreground="{DynamicResource SoftBlueBrush}"/>
+                                            <Button Grid.Column="2" Style="{StaticResource ModernPillButton}" Content="Beep" Tag="{Binding}" Padding="8,3" Margin="0,0,8,0"
+                                                    Click="BtnCandidateBeep_Click"/>
+                                            <ComboBox Grid.Column="3" SelectedIndex="{Binding AssignedRoleIndex, Mode=TwoWay}"
+                                                      Height="24" VerticalContentAlignment="Center">
+                                                <ComboBoxItem Content="Unassigned"/>
+                                                <ComboBoxItem Content="Clutch (0)"/>
+                                                <ComboBoxItem Content="Brake (1)"/>
+                                                <ComboBoxItem Content="Throttle (2)"/>
+                                            </ComboBox>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Current Bridge table preview + Clear Assignment -->
+                    <Border Grid.Row="2" Style="{StaticResource Card}" Padding="10" Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock x:Name="TxtExistingTableTitle" Text="Existing Bridge Table (preserved for unassigned slots)"
+                                       FontSize="11.5" FontWeight="SemiBold" Foreground="#B0B0B0" Margin="0,0,0,6"/>
+                            <Grid Margin="0,2">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="150"/>
                                     <ColumnDefinition Width="75"/>
-                                    <ColumnDefinition Width="75"/>
-                                    <ColumnDefinition Width="140"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="{Binding MacAddress}" FontFamily="Consolas" VerticalAlignment="Center" Foreground="#F8FAFC"/>
-                                <TextBlock Grid.Column="1" Text="{Binding RssiText}" VerticalAlignment="Center" Foreground="#38BDF8"/>
-                                <Button Grid.Column="2" Content="Beep" Tag="{Binding}" Padding="8,3" Margin="0,0,8,0"
-                                        Click="BtnCandidateBeep_Click" Background="#334155" Foreground="#E2E8F0" BorderThickness="0" Cursor="Hand"/>
-                                <ComboBox Grid.Column="3" SelectedIndex="{Binding AssignedRoleIndex, Mode=TwoWay}"
-                                          Height="24" VerticalContentAlignment="Center">
-                                    <ComboBoxItem Content="Unassigned"/>
-                                    <ComboBoxItem Content="Clutch (0)"/>
-                                    <ComboBoxItem Content="Brake (1)"/>
-                                    <ComboBoxItem Content="Throttle (2)"/>
-                                </ComboBox>
+                                <TextBlock Grid.Column="0" Text="Clutch (0)" FontSize="11" Foreground="#B0B0B0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtSlot0Mac" Grid.Column="1" Text="--" FontFamily="Consolas" FontSize="11" Foreground="#E0E0E0" VerticalAlignment="Center"/>
+                                <Button Grid.Column="2" Style="{StaticResource ModernPillButton}" Content="Clear" Tag="0" Padding="8,2" Click="BtnClearSlotAssignment_Click"
+                                        Foreground="#FCA5A5" FontSize="10.5"/>
                             </Grid>
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
-            </DockPanel>
-        </Border>
+                            <Grid Margin="0,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="75"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Brake (1)" FontSize="11" Foreground="#B0B0B0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtSlot1Mac" Grid.Column="1" Text="--" FontFamily="Consolas" FontSize="11" Foreground="#E0E0E0" VerticalAlignment="Center"/>
+                                <Button Grid.Column="2" Style="{StaticResource ModernPillButton}" Content="Clear" Tag="1" Padding="8,2" Click="BtnClearSlotAssignment_Click"
+                                        Foreground="#FCA5A5" FontSize="10.5"/>
+                            </Grid>
+                            <Grid Margin="0,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="75"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Throttle (2)" FontSize="11" Foreground="#B0B0B0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtSlot2Mac" Grid.Column="1" Text="--" FontFamily="Consolas" FontSize="11" Foreground="#E0E0E0" VerticalAlignment="Center"/>
+                                <Button Grid.Column="2" Style="{StaticResource ModernPillButton}" Content="Clear" Tag="2" Padding="8,2" Click="BtnClearSlotAssignment_Click"
+                                        Foreground="#FCA5A5" FontSize="10.5"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
 
-        <!-- Current Bridge table preview + Clear Assignment -->
-        <Border Grid.Row="3" Background="#1E2430" BorderBrush="#2D3545" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,0,12">
-            <StackPanel>
-                <Grid Margin="0,0,0,6">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" x:Name="TxtExistingTableTitle" Text="Existing Bridge Table (preserved for unassigned slots)"
-                               FontSize="11.5" FontWeight="SemiBold" Foreground="#94A3B8" VerticalAlignment="Center"/>
-                    <ComboBox x:Name="CmbWifiChannel" Grid.Column="1" Width="72" Height="22" Margin="0,0,6,0"
-                              VerticalContentAlignment="Center" FontSize="11"/>
-                    <Button Grid.Column="2" Content="Apply CH" Padding="8,3" Margin="0,0,8,0"
-                            Click="BtnApplyChannel_Click"
-                            Background="#1D4ED8" Foreground="#EFF6FF" FontSize="11" BorderThickness="0" Cursor="Hand"/>
-                    <Button Grid.Column="3" Content="Clear All" Padding="10,3"
-                            Click="BtnClearAllAssignments_Click"
-                            Background="#7F1D1D" Foreground="#FEE2E2" FontSize="11" BorderThickness="0" Cursor="Hand"/>
+                    <!-- Commit footer -->
+                    <Grid Grid.Row="3">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="TxtCommitStatus" Grid.Column="0" VerticalAlignment="Center" FontSize="11.5" Foreground="#B0B0B0" TextWrapping="Wrap"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <Button Style="{StaticResource DangerPillButton}" Content="Clear Pairing"
+                                    Padding="12,7" Margin="0,0,8,0" FontWeight="SemiBold"
+                                    Click="BtnClearAllAssignments_Click"
+                                    ToolTip="Clear assignments for all 3 pedals"/>
+                            <Button x:Name="BtnCommitSync" Style="{StaticResource AccentPillButton}"
+                                    Content="Commit &amp; Sync All Pedals" Padding="16,7" FontWeight="SemiBold"
+                                    Click="BtnCommitSync_Click"/>
+                        </StackPanel>
+                    </Grid>
                 </Grid>
-                <Grid Margin="0,2">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="75"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="Clutch (0)" FontSize="11" Foreground="#94A3B8" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="TxtSlot0Mac" Grid.Column="1" Text="--" FontFamily="Consolas" FontSize="11" Foreground="#CBD5E1" VerticalAlignment="Center"/>
-                    <Button Grid.Column="2" Content="Clear" Tag="0" Padding="8,2" Click="BtnClearSlotAssignment_Click"
-                            Background="#334155" Foreground="#FCA5A5" FontSize="10.5" BorderThickness="0" Cursor="Hand"/>
-                </Grid>
-                <Grid Margin="0,2">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="75"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="Brake (1)" FontSize="11" Foreground="#94A3B8" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="TxtSlot1Mac" Grid.Column="1" Text="--" FontFamily="Consolas" FontSize="11" Foreground="#CBD5E1" VerticalAlignment="Center"/>
-                    <Button Grid.Column="2" Content="Clear" Tag="1" Padding="8,2" Click="BtnClearSlotAssignment_Click"
-                            Background="#334155" Foreground="#FCA5A5" FontSize="10.5" BorderThickness="0" Cursor="Hand"/>
-                </Grid>
-                <Grid Margin="0,2">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="75"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="Throttle (2)" FontSize="11" Foreground="#94A3B8" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="TxtSlot2Mac" Grid.Column="1" Text="--" FontFamily="Consolas" FontSize="11" Foreground="#CBD5E1" VerticalAlignment="Center"/>
-                    <Button Grid.Column="2" Content="Clear" Tag="2" Padding="8,2" Click="BtnClearSlotAssignment_Click"
-                            Background="#334155" Foreground="#FCA5A5" FontSize="10.5" BorderThickness="0" Cursor="Hand"/>
-                </Grid>
-            </StackPanel>
-        </Border>
+            </TabItem>
 
-        <!-- Commit footer -->
-        <Grid Grid.Row="4">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <TextBlock x:Name="TxtCommitStatus" Grid.Column="0" VerticalAlignment="Center" FontSize="11.5" Foreground="#94A3B8" TextWrapping="Wrap"/>
-            <Button x:Name="BtnCommitSync" Grid.Column="1" Content="Commit &amp; Sync All Pedals"
-                    Padding="16,7" Click="BtnCommitSync_Click"
-                    Background="#16A34A" Foreground="White" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand"/>
-        </Grid>
+            <!-- Tab 2: Wi-Fi Channel & Scan -->
+            <TabItem Header="Wi-Fi Channel" Style="{StaticResource ThemedTabItem}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Scan controls -->
+                    <Border Grid.Row="0" Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8">
+                        <DockPanel LastChildFill="False">
+                            <Button x:Name="BtnScanWifiChannels" DockPanel.Dock="Left" Style="{StaticResource AccentPillButton}"
+                                    Content="Scan Channels (1-13)" Padding="14,6" Margin="0,0,10,0"
+                                    Click="BtnScanWifiChannels_Click"
+                                    ToolTip="Scan all 2.4 GHz channels (1-13) for RF interference"/>
+                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                                <Border Background="#22FFFFFF" BorderBrush="#44FFFFFF" BorderThickness="1" CornerRadius="3" Padding="8,4" Margin="0,0,6,0">
+                                    <TextBlock x:Name="TxtChannelActive" Text="Active: CH --" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource SoftGreenBrush}" FontWeight="Bold"/>
+                                </Border>
+                                <Border Background="#22FFFFFF" BorderBrush="#44FFFFFF" BorderThickness="1" CornerRadius="3" Padding="8,4">
+                                    <TextBlock x:Name="TxtChannelRec" Text="Rec: --" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource SoftBlueBrush}"/>
+                                </Border>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Spectrum chart -->
+                    <Border Grid.Row="1" Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                                <TextBlock DockPanel.Dock="Left" Text="2.4 GHz Channel Congestion (click a bar to select)"
+                                           FontSize="13" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Rectangle Width="8" Height="8" Fill="#00E676" Margin="0,0,4,0"/>
+                                    <TextBlock Text="Low" FontSize="10.5" Foreground="#B0B0B0" Margin="0,0,8,0"/>
+                                    <Rectangle Width="8" Height="8" Fill="#FFA726" Margin="0,0,4,0"/>
+                                    <TextBlock Text="Med" FontSize="10.5" Foreground="#B0B0B0" Margin="0,0,8,0"/>
+                                    <Rectangle Width="8" Height="8" Fill="#FF5252" Margin="0,0,4,0"/>
+                                    <TextBlock Text="High" FontSize="10.5" Foreground="#B0B0B0"/>
+                                </StackPanel>
+                            </DockPanel>
+
+                            <Border Grid.Row="1" Background="#EE141720" BorderBrush="#22FFFFFF" BorderThickness="1" CornerRadius="4" Padding="10,12" MinHeight="160">
+                                <ItemsControl x:Name="IcWifiChannelBars">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Rows="1" Columns="13"/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="3,0" ToolTip="{Binding Tooltip}" Cursor="Hand" MouseLeftButtonUp="WifiChannelBar_Click" Tag="{Binding}">
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="*"/>
+                                                    <RowDefinition Height="20"/>
+                                                </Grid.RowDefinitions>
+                                                <Border Grid.Row="0" VerticalAlignment="Bottom" Height="{Binding BarHeight}"
+                                                        Background="{Binding BarColor}" BorderBrush="{DynamicResource AccentColorBrush}"
+                                                        BorderThickness="{Binding HighlightThickness}" CornerRadius="2,2,0,0"/>
+                                                <TextBlock Grid.Row="1" Text="{Binding ChannelLabel}" FontFamily="Consolas" FontSize="11"
+                                                           FontWeight="{Binding LabelWeight}" Foreground="{Binding LabelColor}"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Bottom"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Border>
+
+                            <Border Grid.Row="2" Background="#11FFFFFF" BorderBrush="#22FFFFFF" BorderThickness="1" CornerRadius="3" Padding="8,5" Margin="0,8,0,0">
+                                <TextBlock x:Name="TxtWifiScanStatus" Text="Ready. Click Scan Channels to detect local Wi-Fi congestion and find the cleanest channel."
+                                           FontFamily="Consolas" FontSize="11" Foreground="#D0D0D0" TextWrapping="Wrap"/>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <!-- Apply channel card -->
+                    <Border Grid.Row="2" Style="{StaticResource Card}" Padding="12" Margin="0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid Grid.Row="0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Target Channel:" VerticalAlignment="Center" FontSize="12" Foreground="#D0D0D0" Margin="0,0,10,0"/>
+                                <ComboBox x:Name="CmbWifiChannel" Grid.Column="1" Width="90" Height="28" Margin="0,0,10,0"
+                                          VerticalContentAlignment="Center" FontSize="12" SelectionChanged="CmbWifiChannel_SelectionChanged"/>
+                                <Button x:Name="BtnApplyChannel" Grid.Column="2" Style="{StaticResource AccentPillButton}"
+                                        Content="Apply CH" Padding="16,6" FontWeight="SemiBold"
+                                        Click="BtnApplyChannel_Click"/>
+                                <TextBlock Grid.Column="3" Text="Online pedals switch automatically."
+                                           VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="11" Foreground="#B0B0B0"/>
+                            </Grid>
+                            <TextBlock x:Name="TxtChannelStatus" Grid.Row="1" Margin="0,8,0,0" FontSize="11.5" Foreground="#B0B0B0" TextWrapping="Wrap"/>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <!-- Footer hint -->
+        <Border Grid.Row="2" BorderBrush="#333333" BorderThickness="0,1,0,0" Margin="0,10,0,0" Padding="4,6,4,0">
+            <TextBlock Text="Bridge-initiated discovery (no pedal USB needed). To reset a paired pedal: hold BOOT 3s (1 beep) → release → hold 3s (1 beep) → release → hold 3s (2 beeps, clears pairing &amp; reboots; within 15s between holds)."
+                       FontSize="11" Foreground="#FFABB4BE" TextWrapping="Wrap" TextAlignment="Center"/>
+        </Border>
     </Grid>
 </Window>

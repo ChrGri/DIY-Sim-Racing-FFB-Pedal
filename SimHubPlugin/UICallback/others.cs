@@ -1478,6 +1478,7 @@ namespace DiyFfbPedal
                     foreach (var bar in WifiChannelBars) ApplyWifiBarHighlight(bar);
                     ToastNotification("Wi-Fi Channel Switch", $"Switched active channel to {wc.payloadWifiChannel_.currentChannel_u8}");
                 }
+                _wirelessDiscoveryWindow?.OnWifiChannelResponse(wc);
             });
         }
 

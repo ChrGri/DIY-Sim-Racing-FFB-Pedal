@@ -6,6 +6,8 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace DiyFfbPedal.UIFunction
@@ -47,20 +49,25 @@ namespace DiyFfbPedal.UIFunction
         private readonly DIYFFBPedalControlUI _ownerUi;
         private readonly DispatcherTimer _countdownTimer;
         private int _remainingSeconds;
+        private byte _currentChannel = 0;
+        private byte _recommendedChannel = 0;
+        private byte _selectedChannel = 0;
 
         public DIY_FFB_Pedal Plugin { get; set; }
         public ObservableCollection<DiscoveryCandidateRow> Candidates { get; } = new ObservableCollection<DiscoveryCandidateRow>();
+        public ObservableCollection<WifiChannelBar> WifiChannelBars { get; } = new ObservableCollection<WifiChannelBar>();
 
         public WirelessDiscoveryPairingWindow(DIYFFBPedalControlUI ownerUi)
         {
             InitializeComponent();
             _ownerUi = ownerUi;
             LvCandidates.ItemsSource = Candidates;
-            for (int ch = 1; ch <= 13; ch++)
+            for (int ch = 1; ch <= payloadWifiChannel.ChannelCount; ch++)
             {
                 CmbWifiChannel.Items.Add($"CH {ch}");
             }
             CmbWifiChannel.SelectedIndex = 10; // default CH 11
+            InitWifiChannelBars();
 
             _countdownTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             _countdownTimer.Tick += (s, e) =>
@@ -101,9 +108,145 @@ namespace DiyFfbPedal.UIFunction
             TxtSlot1Mac.Text = (macs.Length > 1 && !string.IsNullOrWhiteSpace(macs[1])) ? macs[1] : "--";
             TxtSlot2Mac.Text = (macs.Length > 2 && !string.IsNullOrWhiteSpace(macs[2])) ? macs[2] : "--";
             TxtExistingTableTitle.Text = $"Existing Bridge Table (CH: {Plugin.Settings.ActiveWifiChannel})";
-            if (Plugin.Settings.ActiveWifiChannel >= 1 && Plugin.Settings.ActiveWifiChannel <= 13)
+            if (Plugin.Settings.ActiveWifiChannel >= 1 && Plugin.Settings.ActiveWifiChannel <= payloadWifiChannel.ChannelCount)
             {
-                CmbWifiChannel.SelectedIndex = Plugin.Settings.ActiveWifiChannel - 1;
+                _currentChannel = (byte)Plugin.Settings.ActiveWifiChannel;
+                TxtChannelActive.Text = $"Active: CH {_currentChannel}";
+                CmbWifiChannel.SelectedIndex = _currentChannel - 1;
+                foreach (var bar in WifiChannelBars)
+                {
+                    ApplyWifiBarHighlight(bar);
+                    bar.Refresh();
+                }
+            }
+        }
+
+        private void InitWifiChannelBars()
+        {
+            WifiChannelBars.Clear();
+            for (int ch = 1; ch <= payloadWifiChannel.ChannelCount; ch++)
+            {
+                WifiChannelBars.Add(new WifiChannelBar
+                {
+                    Channel = ch,
+                    ChannelLabel = ch.ToString(),
+                    BarHeight = 6,
+                    BarColor = new SolidColorBrush(Color.FromRgb(60, 68, 82)),
+                    HighlightThickness = new Thickness(0),
+                    Tooltip = $"Channel {ch}: not scanned yet",
+                    LabelWeight = FontWeights.Normal,
+                    LabelColor = new SolidColorBrush(Color.FromRgb(148, 163, 184))
+                });
+            }
+            IcWifiChannelBars.ItemsSource = WifiChannelBars;
+        }
+
+        private static Brush GetCongestionBrush(byte score)
+        {
+            if (score <= 25) return new SolidColorBrush(Color.FromRgb(0, 230, 118));
+            if (score <= 60) return new SolidColorBrush(Color.FromRgb(255, 167, 38));
+            return new SolidColorBrush(Color.FromRgb(255, 82, 82));
+        }
+
+        private void ApplyWifiBarHighlight(WifiChannelBar bar)
+        {
+            bool isCurrent = bar.Channel == _currentChannel;
+            bool isRecommended = bar.Channel == _recommendedChannel;
+            bool isSelected = bar.Channel == _selectedChannel;
+
+            bar.HighlightThickness = isSelected ? new Thickness(2) : (isCurrent || isRecommended) ? new Thickness(1.5) : new Thickness(0);
+            bar.LabelWeight = (isCurrent || isSelected) ? FontWeights.Bold : FontWeights.Normal;
+            bar.LabelColor = isSelected ? new SolidColorBrush(Color.FromRgb(0, 229, 255)) :
+                              isCurrent ? new SolidColorBrush(Color.FromRgb(0, 230, 118)) :
+                              isRecommended ? new SolidColorBrush(Color.FromRgb(56, 189, 248)) :
+                              new SolidColorBrush(Color.FromRgb(148, 163, 184));
+        }
+
+        public void OnWifiChannelResponse(DAP_wifi_channel_st wc)
+        {
+            if (wc.payloadWifiChannel_.command_u8 == Constants.WIFI_CH_CMD_SCAN_RES)
+            {
+                _currentChannel = wc.payloadWifiChannel_.currentChannel_u8;
+                _recommendedChannel = wc.payloadWifiChannel_.recommendedChannel_u8;
+
+                TxtChannelActive.Text = $"Active: CH {_currentChannel}";
+                TxtChannelRec.Text = $"Rec: CH {_recommendedChannel}";
+
+                for (int ch = 1; ch <= payloadWifiChannel.ChannelCount && ch - 1 < WifiChannelBars.Count; ch++)
+                {
+                    var bar = WifiChannelBars[ch - 1];
+                    byte score = wc.payloadWifiChannel_.GetApScore(ch);
+                    byte apCount = wc.payloadWifiChannel_.GetApCount(ch);
+                    sbyte rssi = wc.payloadWifiChannel_.GetRssi(ch);
+
+                    bar.BarHeight = 6 + (score / 100.0) * 124.0;
+                    bar.BarColor = GetCongestionBrush(score);
+                    ApplyWifiBarHighlight(bar);
+
+                    string rssiText = apCount > 0 ? $"{rssi} dBm" : "no signal";
+                    string suffix = ch == _currentChannel ? " (active)" : ch == _recommendedChannel ? " (recommended)" : "";
+                    bar.Tooltip = $"Channel {ch}: {apCount} AP{(apCount == 1 ? "" : "s")}, {rssiText}, congestion {score}%{suffix}";
+                    bar.Refresh();
+                }
+
+                if (_recommendedChannel >= 1 && _recommendedChannel <= payloadWifiChannel.ChannelCount)
+                {
+                    _selectedChannel = _recommendedChannel;
+                    CmbWifiChannel.SelectedIndex = _recommendedChannel - 1;
+                    foreach (var bar in WifiChannelBars)
+                    {
+                        ApplyWifiBarHighlight(bar);
+                        bar.Refresh();
+                    }
+                }
+
+                TxtWifiScanStatus.Text = $"Scan complete. Recommended: CH {_recommendedChannel}. Click Apply CH to switch.";
+                TxtWifiScanStatus.Foreground = new SolidColorBrush(Color.FromRgb(0, 230, 118));
+            }
+            else if (wc.payloadWifiChannel_.command_u8 == Constants.WIFI_CH_CMD_SET_ACK)
+            {
+                _currentChannel = wc.payloadWifiChannel_.currentChannel_u8;
+                TxtChannelActive.Text = $"Active: CH {_currentChannel}";
+                RefreshExistingTable();
+
+                TxtWifiScanStatus.Text = $"Channel {_currentChannel} applied successfully! Master & Pedals synchronized.";
+                TxtWifiScanStatus.Foreground = new SolidColorBrush(Color.FromRgb(0, 229, 255));
+                TxtChannelStatus.Text = $"Confirmed CH {_currentChannel} from Bridge.";
+                TxtChannelStatus.Foreground = new SolidColorBrush(Color.FromRgb(0, 230, 118));
+            }
+        }
+
+        private void BtnScanWifiChannels_Click(object sender, RoutedEventArgs e)
+        {
+            if (_ownerUi == null) return;
+            TxtWifiScanStatus.Text = "Scanning all 2.4 GHz channels (1-13)... please wait (~1s)...";
+            TxtWifiScanStatus.Foreground = new SolidColorBrush(Color.FromRgb(255, 235, 59));
+            _ownerUi.SendWifiChannelCommand(Constants.WIFI_CH_CMD_SCAN_REQ);
+        }
+
+        private void WifiChannelBar_Click(object sender, MouseButtonEventArgs e)
+        {
+            if (!(sender is FrameworkElement fe) || !(fe.Tag is WifiChannelBar clicked)) return;
+            _selectedChannel = (byte)clicked.Channel;
+            CmbWifiChannel.SelectedIndex = clicked.Channel - 1;
+            foreach (var bar in WifiChannelBars)
+            {
+                ApplyWifiBarHighlight(bar);
+                bar.Refresh();
+            }
+            TxtChannelRec.Text = $"Rec: CH {clicked.Channel}";
+            TxtWifiScanStatus.Text = $"Channel {clicked.Channel} selected. Click Apply CH to switch.";
+            TxtWifiScanStatus.Foreground = new SolidColorBrush(Color.FromRgb(0, 229, 255));
+        }
+
+        private void CmbWifiChannel_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (CmbWifiChannel.SelectedIndex < 0 || CmbWifiChannel.SelectedIndex >= payloadWifiChannel.ChannelCount) return;
+            _selectedChannel = (byte)(CmbWifiChannel.SelectedIndex + 1);
+            foreach (var bar in WifiChannelBars)
+            {
+                ApplyWifiBarHighlight(bar);
+                bar.Refresh();
             }
         }
 
@@ -116,7 +259,8 @@ namespace DiyFfbPedal.UIFunction
             Plugin.Settings.ActiveWifiChannel = targetCh;
             Plugin.SavePluginSettings();
             RefreshExistingTable();
-            TxtCommitStatus.Text = $"Sent Wi-Fi channel change request -> CH {targetCh} (online pedals follow automatically).";
+            TxtChannelStatus.Text = $"Sent Wi-Fi channel change request -> CH {targetCh} (online pedals follow automatically).";
+            TxtChannelStatus.Foreground = new SolidColorBrush(Color.FromRgb(255, 235, 59));
         }
 
         private void SendActionDirectToBridge(DAP_action_st action, byte pedalTag)
@@ -372,6 +516,7 @@ namespace DiyFfbPedal.UIFunction
 
             _countdownTimer.Stop();
             _remainingSeconds = 0;
+            Candidates.Clear();
             RefreshExistingTable();
             TxtCommitStatus.Text = "Committed & syncing to all pedals over ESP-NOW.";
             TxtDiscoveryStatus.Text = "Committed";
