@@ -35,7 +35,9 @@ inline DapMacAddresses_t loadMacAddressesFromEeprom() {
     if (crc == macCfg.payloadFooter_st.checkSum_u16) {
       esp_read_mac(macCfg.payloadMacAddresses_st.ownMacAddress_au8,
                    ESP_MAC_WIFI_STA);
-      macCfg.payloadMacAddresses_st.ownNodeType_u8 = s_localPedalType_u8;
+      if (s_localPedalType_u8 < 3) {
+        macCfg.payloadMacAddresses_st.ownNodeType_u8 = s_localPedalType_u8;
+      }
       return macCfg;
     }
   }

@@ -1076,21 +1076,38 @@ void setup() {
     earlyConfigValid_b = false;
   }
 
-  if (earlyConfigValid_b) {
-    dap_config_st_local.payloadPedalConfig_st.pedalType_u8 =
-        dap_config_st_eeprom.payloadPedalConfig_st.pedalType_u8;
-  } else if (dap_config_st_eeprom.payloadPedalConfig_st.pedalType_u8 <=
-             PEDAL_ID_UNKNOWN) {
-    dap_config_st_local.payloadPedalConfig_st.pedalType_u8 =
-        dap_config_st_eeprom.payloadPedalConfig_st.pedalType_u8;
-  } else {
-    // Erased flash reads 0xFF - without this the zero-initialized local
-    // config keeps role 0, and every freshly erased pedal boots (and
-    // persists its safe defaults) as the Clutch.
-    dap_config_st_local.payloadPedalConfig_st.pedalType_u8 = PEDAL_ID_UNKNOWN;
+  // Priority order for boot role:
+  // 1) Version-independent MAC table (slot match first, then ownNodeType_u8)
+  // 2) Valid EEPROM DapConfig_t pedalType_u8
+  // 3) PEDAL_ID_UNKNOWN (4) for freshly erased flash
+  {
+    uint8_t recoveredRole = PEDAL_ID_UNKNOWN;
+    uint8_t ownMac[6] = {0};
+    esp_read_mac(ownMac, ESP_MAC_WIFI_STA);
+    DapMacAddresses_t bootMacs = loadMacAddressesFromEeprom();
+    recoveredRole = resolveRoleFromMacTable(bootMacs, ownMac);
+    if (recoveredRole == PEDAL_ID_UNKNOWN &&
+        bootMacs.payloadMacAddresses_st.ownNodeType_u8 < 3) {
+      recoveredRole = bootMacs.payloadMacAddresses_st.ownNodeType_u8;
+    }
+
+    if (recoveredRole < 3) {
+      dap_config_st_local.payloadPedalConfig_st.pedalType_u8 = recoveredRole;
+    } else if (earlyConfigValid_b) {
+      dap_config_st_local.payloadPedalConfig_st.pedalType_u8 =
+          dap_config_st_eeprom.payloadPedalConfig_st.pedalType_u8;
+    } else if (dap_config_st_eeprom.payloadPedalConfig_st.pedalType_u8 <=
+               PEDAL_ID_UNKNOWN) {
+      dap_config_st_local.payloadPedalConfig_st.pedalType_u8 =
+          dap_config_st_eeprom.payloadPedalConfig_st.pedalType_u8;
+    } else {
+      // Erased flash reads 0xFF - without this the zero-initialized local
+      // config keeps role 0, and every freshly erased pedal boots (and
+      // persists its safe defaults) as the Clutch.
+      dap_config_st_local.payloadPedalConfig_st.pedalType_u8 = PEDAL_ID_UNKNOWN;
+    }
   }
-  // Keep s_localPedalType_u8 in sync with the role read from DapConfig_t
-  // (overrides any MAC-table assignment).
+  // Keep s_localPedalType_u8 in sync with the resolved boot role.
   s_localPedalType_u8 = dap_config_st_local.payloadPedalConfig_st.pedalType_u8;
 
 #ifdef PEDAL_HARDWARE_ASSIGNMENT
