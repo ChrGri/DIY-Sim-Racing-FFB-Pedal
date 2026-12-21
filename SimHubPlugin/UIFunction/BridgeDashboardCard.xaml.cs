@@ -30,8 +30,6 @@ namespace DiyFfbPedal.UIFunction
         private int _hidRateRotateStep;
         private bool _detailsOpen;
 
-        public event Action EditRequested;
-        public event Action ExperimentalEditRequested;
         public event Action<string> ToolRequested;
         public event Action RemoveRequested;
 
@@ -263,12 +261,6 @@ namespace DiyFfbPedal.UIFunction
             MoreMenu.IsOpen = true;
         }
 
-        private void BtnEdit_Click(object sender, RoutedEventArgs e) => EditRequested?.Invoke();
-        private void BtnEdit_RightClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
-        {
-            e.Handled = true;
-            ExperimentalEditRequested?.Invoke();
-        }
         private void BtnRestart_Click(object sender, RoutedEventArgs e) => ToolRequested?.Invoke("restart");
         private void BtnLogs_Click(object sender, RoutedEventArgs e) => ToolRequested?.Invoke("logs");
         private void BtnUsbFlash_Click(object sender, RoutedEventArgs e) => ToolRequested?.Invoke("usb");

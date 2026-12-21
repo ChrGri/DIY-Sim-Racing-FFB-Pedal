@@ -49,10 +49,6 @@ namespace DiyFfbPedal.UIFunction
             CardSystem.ToggleCompactImagesRequested -= System_ToggleCompactImagesRequested;
             CardSystem.ToggleCompactImagesRequested += System_ToggleCompactImagesRequested;
             CardBridge.Initialize(plugin, parent);
-            CardBridge.EditRequested -= Bridge_EditRequested;
-            CardBridge.EditRequested += Bridge_EditRequested;
-            CardBridge.ExperimentalEditRequested -= Bridge_ExperimentalEditRequested;
-            CardBridge.ExperimentalEditRequested += Bridge_ExperimentalEditRequested;
             CardBridge.ToolRequested -= Bridge_ToolRequested;
             CardBridge.ToolRequested += Bridge_ToolRequested;
             CardBridge.RemoveRequested -= Bridge_RemoveRequested;
@@ -174,16 +170,6 @@ namespace DiyFfbPedal.UIFunction
         {
             parent?.ExecuteBridgeTool("usb");
             RefreshComPorts();
-        }
-
-        private void Bridge_EditRequested()
-        {
-            parent?.OpenBridgeEditor();
-        }
-
-        private void Bridge_ExperimentalEditRequested()
-        {
-            parent?.OpenWirelessDiscoveryWindow();
         }
 
         private void Bridge_ToolRequested(string tool)

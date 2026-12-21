@@ -1,17 +1,81 @@
 #pragma once
-#ifdef ESPNOW_Enable
 #include "DiyActivePedal_types.h"
-#include "ESPNowW.h"
-#include "StepperMovementStrategy_Rudder.h"
 #include <Arduino.h>
 #include <EEPROM.h>
+#include <esp_mac.h>
+#include <string.h>
+
+static volatile uint8_t s_localPedalType_u8 = PEDAL_ID_UNKNOWN;
+
+inline bool macCheck(const uint8_t *Mac_A, const uint8_t *Mac_B) {
+  return memcmp(Mac_A, Mac_B, 6) == 0;
+}
+
+inline uint8_t resolveRoleFromMacTable(const DapMacAddresses_t &macCfg,
+                                       const uint8_t ownMac[6]) {
+  for (int slot = 0; slot < 3; slot++) {
+    if (macCheck(ownMac,
+                 macCfg.payloadMacAddresses_st.macAddress_aau8[slot])) {
+      return (uint8_t)slot;
+    }
+  }
+  return PEDAL_ID_UNKNOWN;
+}
+
+inline DapMacAddresses_t loadMacAddressesFromEeprom() {
+  DapMacAddresses_t macCfg;
+  EEPROM.get(DAP_MAC_ADDRESSES_EEPROM_OFFSET_U32, macCfg);
+  if (macCfg.payloadHeader_st.payloadType_u8 ==
+          DAP_PAYLOAD_TYPE_MAC_ADDRESSES_U8 &&
+      macCfg.payloadHeader_st.version_u8 == DAP_VERSION_MAC_ADDRESSES_U8) {
+    uint16_t crc =
+        checksumCalculator_u16((uint8_t *)(&(macCfg.payloadHeader_st)),
+                               sizeof(macCfg.payloadHeader_st) +
+                                   sizeof(macCfg.payloadMacAddresses_st));
+    if (crc == macCfg.payloadFooter_st.checkSum_u16) {
+      esp_read_mac(macCfg.payloadMacAddresses_st.ownMacAddress_au8,
+                   ESP_MAC_WIFI_STA);
+      macCfg.payloadMacAddresses_st.ownNodeType_u8 = s_localPedalType_u8;
+      return macCfg;
+    }
+  }
+  memset(&macCfg, 0, sizeof(macCfg));
+  macCfg.payloadHeader_st.startOfFrame0_u8 = SOF_BYTE_0_U8;
+  macCfg.payloadHeader_st.startOfFrame1_u8 = SOF_BYTE_1_U8;
+  macCfg.payloadHeader_st.payloadType_u8 = DAP_PAYLOAD_TYPE_MAC_ADDRESSES_U8;
+  macCfg.payloadHeader_st.version_u8 = DAP_VERSION_MAC_ADDRESSES_U8;
+  macCfg.payloadFooter_st.enfOfFrame0_u8 = EOF_BYTE_0_U8;
+  macCfg.payloadFooter_st.enfOfFrame1_u8 = EOF_BYTE_1_U8;
+  macCfg.payloadMacAddresses_st.wifiChannel_u8 = 11;
+  esp_read_mac(macCfg.payloadMacAddresses_st.ownMacAddress_au8,
+               ESP_MAC_WIFI_STA);
+  macCfg.payloadMacAddresses_st.ownNodeType_u8 = s_localPedalType_u8;
+  return macCfg;
+}
+
+inline void storeMacAddressesToEeprom(DapMacAddresses_t &macCfg) {
+  macCfg.payloadHeader_st.startOfFrame0_u8 = SOF_BYTE_0_U8;
+  macCfg.payloadHeader_st.startOfFrame1_u8 = SOF_BYTE_1_U8;
+  macCfg.payloadHeader_st.payloadType_u8 = DAP_PAYLOAD_TYPE_MAC_ADDRESSES_U8;
+  macCfg.payloadHeader_st.version_u8 = DAP_VERSION_MAC_ADDRESSES_U8;
+  macCfg.payloadFooter_st.enfOfFrame0_u8 = EOF_BYTE_0_U8;
+  macCfg.payloadFooter_st.enfOfFrame1_u8 = EOF_BYTE_1_U8;
+  macCfg.payloadFooter_st.checkSum_u16 = checksumCalculator_u16(
+      (uint8_t *)(&(macCfg.payloadHeader_st)),
+      sizeof(macCfg.payloadHeader_st) + sizeof(macCfg.payloadMacAddresses_st));
+  EEPROM.put(DAP_MAC_ADDRESSES_EEPROM_OFFSET_U32, macCfg);
+  EEPROM.commit();
+}
+
+#ifdef ESPNOW_Enable
+#include "ESPNowW.h"
+#include "StepperMovementStrategy_Rudder.h"
 #include <WiFi.h>
 #include <esp_heap_caps.h>
 #include <esp_wifi.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
 static const bool IS_ESPNOW_ENABLED = true;
 
@@ -22,8 +86,6 @@ static const bool IS_ESPNOW_ENABLED = true;
 #define ESPNOW_LOG_MAGIC_KEY_U8 0x99
 #define ESPNOW_LOG_MAGIC_KEY_2_U8 0x97
 #define ESPNOW_ASSIGNMENT_MAGIC_KEY_U8 0x99
-
-static volatile uint8_t s_localPedalType_u8 = PEDAL_ID_UNKNOWN;
 
 // --- Pedal-behavior state flags -----------------------------------------
 // These are business-logic flags that Main.cpp reads/writes regardless of
@@ -69,53 +131,6 @@ volatile uint32_t g_lastRudderEchoOk_ms = 0;
 volatile uint32_t g_lastMasterHeartbeat_ms = 0;
 volatile bool g_saveWifiChannelDeferred_b = false;
 volatile bool g_saveMacTableDeferred_b = false;
-
-inline bool macCheck(const uint8_t *Mac_A, const uint8_t *Mac_B) {
-  return memcmp(Mac_A, Mac_B, 6) == 0;
-}
-
-inline DapMacAddresses_t loadMacAddressesFromEeprom() {
-  DapMacAddresses_t macCfg;
-  EEPROM.get(DAP_MAC_ADDRESSES_EEPROM_OFFSET_U32, macCfg);
-  if (macCfg.payloadHeader_st.payloadType_u8 ==
-          DAP_PAYLOAD_TYPE_MAC_ADDRESSES_U8 &&
-      macCfg.payloadHeader_st.version_u8 == DAP_VERSION_MAC_ADDRESSES_U8) {
-    uint16_t crc =
-        checksumCalculator_u16((uint8_t *)(&(macCfg.payloadHeader_st)),
-                               sizeof(macCfg.payloadHeader_st) +
-                                   sizeof(macCfg.payloadMacAddresses_st));
-    if (crc == macCfg.payloadFooter_st.checkSum_u16) {
-      WiFi.macAddress(macCfg.payloadMacAddresses_st.ownMacAddress_au8);
-      macCfg.payloadMacAddresses_st.ownNodeType_u8 = s_localPedalType_u8;
-      return macCfg;
-    }
-  }
-  memset(&macCfg, 0, sizeof(macCfg));
-  macCfg.payloadHeader_st.startOfFrame0_u8 = SOF_BYTE_0_U8;
-  macCfg.payloadHeader_st.startOfFrame1_u8 = SOF_BYTE_1_U8;
-  macCfg.payloadHeader_st.payloadType_u8 = DAP_PAYLOAD_TYPE_MAC_ADDRESSES_U8;
-  macCfg.payloadHeader_st.version_u8 = DAP_VERSION_MAC_ADDRESSES_U8;
-  macCfg.payloadFooter_st.enfOfFrame0_u8 = EOF_BYTE_0_U8;
-  macCfg.payloadFooter_st.enfOfFrame1_u8 = EOF_BYTE_1_U8;
-  macCfg.payloadMacAddresses_st.wifiChannel_u8 = 11;
-  WiFi.macAddress(macCfg.payloadMacAddresses_st.ownMacAddress_au8);
-  macCfg.payloadMacAddresses_st.ownNodeType_u8 = s_localPedalType_u8;
-  return macCfg;
-}
-
-inline void storeMacAddressesToEeprom(DapMacAddresses_t &macCfg) {
-  macCfg.payloadHeader_st.startOfFrame0_u8 = SOF_BYTE_0_U8;
-  macCfg.payloadHeader_st.startOfFrame1_u8 = SOF_BYTE_1_U8;
-  macCfg.payloadHeader_st.payloadType_u8 = DAP_PAYLOAD_TYPE_MAC_ADDRESSES_U8;
-  macCfg.payloadHeader_st.version_u8 = DAP_VERSION_MAC_ADDRESSES_U8;
-  macCfg.payloadFooter_st.enfOfFrame0_u8 = EOF_BYTE_0_U8;
-  macCfg.payloadFooter_st.enfOfFrame1_u8 = EOF_BYTE_1_U8;
-  macCfg.payloadFooter_st.checkSum_u16 = checksumCalculator_u16(
-      (uint8_t *)(&(macCfg.payloadHeader_st)),
-      sizeof(macCfg.payloadHeader_st) + sizeof(macCfg.payloadMacAddresses_st));
-  EEPROM.put(DAP_MAC_ADDRESSES_EEPROM_OFFSET_U32, macCfg);
-  EEPROM.commit();
-}
 
 // The Wi-Fi channel is persisted only as wifiChannel_u8 of the stored MAC
 // table, which is what applyMacConfig() applies at boot. (A separate channel

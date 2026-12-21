@@ -460,9 +460,9 @@ char *g_apHost_pc;
 #include "ota.h"
 #endif
 
-// ESPNOW
-#ifdef ESPNOW_Enable
+// ESPNOW (shared MAC/role helpers are always included)
 #include "WirelessCommunication_pedal.h"
+#ifdef ESPNOW_Enable
 TaskHandle_t Task6;
 #endif
 
@@ -495,11 +495,12 @@ void IRAM_ATTR_FLAG configHandlingTask(void *pvParameters) {
     // check if config update is available
     if (xQueueReceive(s_configUpdateAvailableQueue, &configPackage_st,
                       portMAX_DELAY) == pdPASS) {
-#ifdef ESPNOW_Enable
       // Always enforce the locally stored assignment over what an incoming
       // config packet says. The bridge may send an outdated pedalType (e.g.
       // Clutch=0) which would silently overwrite the EEPROM-loaded Brake/
       // Throttle role. s_localPedalType_u8 is authoritative when valid (<3).
+      // Explicit saves (storeToEeprom_u8 == 1) update the role from
+      // DapConfig_t and override any previous MAC-table assignment.
       if (configPackage_st.config_st.payloadHeader_st.storeToEeprom_u8 == 1) {
         s_localPedalType_u8 =
             configPackage_st.config_st.payloadPedalConfig_st.pedalType_u8;
@@ -507,7 +508,6 @@ void IRAM_ATTR_FLAG configHandlingTask(void *pvParameters) {
         configPackage_st.config_st.payloadPedalConfig_st.pedalType_u8 =
             s_localPedalType_u8;
       }
-#endif
 
       // Enforce plausibility of configuration
       if (!isPedalConfigPlausible(configPackage_st.config_st, ActiveSerial)) {
@@ -1089,6 +1089,9 @@ void setup() {
     // persists its safe defaults) as the Clutch.
     dap_config_st_local.payloadPedalConfig_st.pedalType_u8 = PEDAL_ID_UNKNOWN;
   }
+  // Keep s_localPedalType_u8 in sync with the role read from DapConfig_t
+  // (overrides any MAC-table assignment).
+  s_localPedalType_u8 = dap_config_st_local.payloadPedalConfig_st.pedalType_u8;
 
 #ifdef PEDAL_HARDWARE_ASSIGNMENT
   pinMode(CFG1_U8, INPUT_PULLUP);
@@ -4134,7 +4137,6 @@ void IRAM_ATTR_FLAG serialCommunicationTaskRx(void *pvParameters) {
                   DAP_VERSION_MAC_ADDRESSES_U8) {
             structIsValid = false;
           } else {
-#ifdef ESPNOW_Enable
             if (received_macs.payloadHeader_st.storeToEeprom_u8 == 1) {
               storeMacAddressesToEeprom(received_macs);
               wirelessComm.applyMacConfig(received_macs);
@@ -4212,7 +4214,8 @@ void IRAM_ATTR_FLAG serialCommunicationTaskRx(void *pvParameters) {
             replyMacs.payloadHeader_st.pedalTag_u8 = s_localPedalType_u8;
             replyMacs.payloadMacAddresses_st.ownNodeType_u8 =
                 s_localPedalType_u8;
-            WiFi.macAddress(replyMacs.payloadMacAddresses_st.ownMacAddress_au8);
+            esp_read_mac(replyMacs.payloadMacAddresses_st.ownMacAddress_au8,
+                         ESP_MAC_WIFI_STA);
             replyMacs.payloadFooter_st.enfOfFrame0_u8 = EOF_BYTE_0_U8;
             replyMacs.payloadFooter_st.enfOfFrame1_u8 = EOF_BYTE_1_U8;
             replyMacs.payloadFooter_st.checkSum_u16 = checksumCalculator_u16(
@@ -4221,7 +4224,6 @@ void IRAM_ATTR_FLAG serialCommunicationTaskRx(void *pvParameters) {
                     sizeof(replyMacs.payloadMacAddresses_st));
             usbManager.write((const uint8_t *)&replyMacs,
                              sizeof(DapMacAddresses_t));
-#endif
           }
           break;
         }
@@ -5235,6 +5237,7 @@ void miscTask(void *pvParameters) {
 
 #ifdef ESPNOW_Enable
     wirelessComm.pollWirelessDiscoveryAndRecovery();
+#endif
 
     // Triple long-press physical BOOT button (GPIO 0):
     // 1/3: 880Hz 1 beep | 2/3: 1100Hz 1 beep | 3/3: 1500Hz 2 beeps & clear pairing (15s window after release)
@@ -5256,15 +5259,44 @@ void miscTask(void *pvParameters) {
         if (bootHoldCount_u8 == 1) {
           ActiveSerial->println("[PAIR] BOOT hold 3s (1/3)");
           Buzzer.single_beep_tone(880, 120);
+#ifdef USING_LED
+          pedalLED.setPixelColor(0, 0xFF, 0xFF, 0xFF);
+          pedalLED.show();
+          delay(120);
+          pedalLED.setPixelColor(0, 0x00, 0x00, 0x00);
+          pedalLED.show();
+#endif
         } else if (bootHoldCount_u8 == 2) {
           ActiveSerial->println("[PAIR] BOOT hold 3s (2/3)");
           Buzzer.single_beep_tone(1100, 120);
+#ifdef USING_LED
+          pedalLED.setPixelColor(0, 0xFF, 0xFF, 0xFF);
+          pedalLED.show();
+          delay(120);
+          pedalLED.setPixelColor(0, 0x00, 0x00, 0x00);
+          pedalLED.show();
+#endif
         } else {
           bootHoldCount_u8 = 0;
-          ActiveSerial->println("[PAIR] BOOT hold 3s x3 -> clearing wireless pairing...");
+          ActiveSerial->println("[PAIR] BOOT hold 3s x3 -> clearing pairing / assignment...");
           Buzzer.single_beep_tone(1500, 180);
+#ifdef USING_LED
+          pedalLED.setPixelColor(0, 0xFF, 0xFF, 0xFF);
+          pedalLED.show();
           delay(150);
+          pedalLED.setPixelColor(0, 0x00, 0x00, 0x00);
+          pedalLED.show();
+#else
+          delay(150);
+#endif
           Buzzer.single_beep_tone(1500, 180);
+#ifdef USING_LED
+          pedalLED.setPixelColor(0, 0xFF, 0xFF, 0xFF);
+          pedalLED.show();
+          delay(150);
+          pedalLED.setPixelColor(0, 0x00, 0x00, 0x00);
+          pedalLED.show();
+#endif
           bootClearSkipExtraBeep_b = true;
           g_assignmentClear_b = true;
         }
@@ -5281,6 +5313,7 @@ void miscTask(void *pvParameters) {
       }
     }
 
+#ifdef ESPNOW_Enable
     // Must run BEFORE g_assignmentUpdate_b (which calls ESP.restart())
     if (g_saveMacTableDeferred_b) {
       DapMacAddresses_t macCfg = wirelessComm.buildCurrentMacConfig();
@@ -5297,10 +5330,9 @@ void miscTask(void *pvParameters) {
       ActiveSerial->printf("Saved Wi-Fi channel %d to EEPROM\n",
                            wirelessComm.getChannel());
     }
-
 #endif
-// make buzzer sound actions here
-#ifdef ESPNOW_Enable
+
+    // Assignment clear/update persistence (enabled with or without ESP-NOW)
     if (g_assignmentClear_b) {
       g_assignmentClear_b = false;
       ActiveSerial->println("Processing CLEAR_ASSIGNMENT in miscTask...");
@@ -5356,6 +5388,7 @@ void miscTask(void *pvParameters) {
       ESP.restart();
     }
 
+#ifdef ESPNOW_Enable
     if (g_configUpdateBuzzer_b) {
       Buzzer.single_beep_tone(700, 50);
       g_configUpdateBuzzer_b = false;

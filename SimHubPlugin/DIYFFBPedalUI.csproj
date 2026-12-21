@@ -516,6 +516,9 @@
     <Compile Include="UIFunction\WirelessDiscoveryPairingWindow.xaml.cs">
       <DependentUpon>WirelessDiscoveryPairingWindow.xaml</DependentUpon>
     </Compile>
+    <Compile Include="UIFunction\WiredAssignmentWindow.xaml.cs">
+      <DependentUpon>WiredAssignmentWindow.xaml</DependentUpon>
+    </Compile>
     <Compile Include="UIFunction\ProfileEditorWindow.xaml.cs">
       <DependentUpon>ProfileEditorWindow.xaml</DependentUpon>
     </Compile>
@@ -937,6 +940,10 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="UIFunction\WirelessDiscoveryPairingWindow.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="UIFunction\WiredAssignmentWindow.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

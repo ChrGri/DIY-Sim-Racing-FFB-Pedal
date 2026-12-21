@@ -149,6 +149,18 @@
                             <Label Content="{SLoc DIYFFBPedalPlugin_TextToolLanguage, 'Language'}" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
+                    <Button x:Name="BtnEdit" Style="{StaticResource WebToolButton}" Click="BtnEdit_Click" ToolTip="Role Assignment (Wired Assignment / Wireless Pairing)">
+                        <Button.ContextMenu>
+                            <ContextMenu x:Name="EditMenu">
+                                <MenuItem Header="Wired Assignment" Click="MenuItem_WiredAssignment_Click"/>
+                                <MenuItem Header="Wireless Pairing" Click="MenuItem_WirelessPairing_Click" PreviewMouseRightButtonUp="MenuItem_WirelessPairing_RightClick" ToolTip="Left-click: Bridge Editor (classic pairing) · Right-click: Wireless Discovery"/>
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                        <StackPanel>
+                            <Image Width="22" Height="22" Source="{StaticResource WifiAssignment}" />
+                            <Label Content="Role" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
                 </UniformGrid>
             </Grid>
         </Grid>
