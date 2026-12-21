@@ -3,10 +3,19 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:styles="clr-namespace:SimHub.Plugins.Styles;assembly=SimHub.Plugins"
         mc:Ignorable="d"
         Title="WLAN OTA Firmware Flasher" Height="580" Width="500"
         WindowStartupLocation="CenterScreen"
         Background="#FF252525" Foreground="White">
+
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/DiyFfbPedal;component/UIStyles/DefaultStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
 
     <Grid Margin="15">
         <Grid.RowDefinitions>
@@ -37,6 +46,7 @@
         <StackPanel Grid.Row="1" Margin="0,0,0,15">
             <TextBlock Text="WiFi SSID:" FontWeight="Bold" Margin="0,0,0,5" Foreground="#FFCCCCCC"/>
             <TextBox x:Name="TxtSSID" Height="28" VerticalContentAlignment="Center" Padding="5,0" Background="#FF333333" Foreground="White" BorderBrush="#FF555555"/>
+            <TextBlock Text="Note: Only 2.4 GHz-only Wi-Fi SSIDs are supported. 5 GHz and dual-band combined SSIDs are not supported." FontSize="10" Foreground="#FCD34D" TextWrapping="Wrap" Margin="0,4,0,0"/>
         </StackPanel>
 
         <!-- 3. WiFi Password -->
@@ -47,8 +57,8 @@
 
         <!-- 4. Firmware Dropdown -->
         <StackPanel Grid.Row="3" Margin="0,0,0,15">
-            <TextBlock Text="Firmware Version:" FontWeight="Bold" Margin="0,0,0,5" Foreground="#FFCCCCCC"/>
-            <ComboBox x:Name="CboFirmware" Height="28" SelectionChanged="CboFirmware_SelectionChanged" DisplayMemberPath="Key" SelectedValuePath="Value" Background="#FF333333" Foreground="Black" />
+            <TextBlock Text="Hardware:" FontWeight="Bold" Margin="0,0,0,5" Foreground="#FFCCCCCC"/>
+            <ComboBox x:Name="CboFirmware" Height="28" SelectionChanged="CboFirmware_SelectionChanged" DisplayMemberPath="Key" SelectedValuePath="Value" Background="#FF333333" Foreground="White" />
         </StackPanel>
 
         <!-- 5. Custom File Panel (hidden by default) -->
@@ -60,12 +70,12 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <TextBox x:Name="TxtBinPath" Grid.Column="0" Height="28" Margin="0,0,5,0" IsReadOnly="True" VerticalContentAlignment="Center" Background="#FF333333" Foreground="White" BorderBrush="#FF555555"/>
-                <Button x:Name="BtnBrowse" Grid.Column="1" Content="Browse..." Width="100" Height="28" Click="BtnBrowse_Click" Background="#FF444444" Foreground="White" BorderBrush="#FF555555"/>
+                <styles:SHButtonPrimary x:Name="BtnBrowse" Grid.Column="1" Content="Browse..." Width="100" Height="28" Click="BtnBrowse_Click"/>
             </Grid>
         </StackPanel>
 
         <!-- 6. Flash Button -->
-        <Button x:Name="BtnFlash" Grid.Row="5" Content="🚀 Start WiFi OTA Update" Height="45" FontSize="14" FontWeight="Bold" Click="BtnFlash_Click" Margin="0,5,0,15" Background="#FF007ACC" Foreground="White" BorderThickness="0" Cursor="Hand"/>
+        <styles:SHButtonPrimary x:Name="BtnFlash" Grid.Row="5" Content="Start OTA" Height="38" FontSize="12.5" FontWeight="SemiBold" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" Click="BtnFlash_Click" Margin="0,5,0,15"/>
 
         <!-- 7. Log Output Area -->
         <Border Grid.Row="6" BorderBrush="#FF555555" BorderThickness="1" Background="#FF1E1E1E" CornerRadius="3">

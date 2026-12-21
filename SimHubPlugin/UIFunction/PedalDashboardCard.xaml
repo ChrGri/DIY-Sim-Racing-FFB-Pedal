@@ -201,21 +201,13 @@
                             <Label Content="{SLoc DIYFFBPedalPlugin_ButtonTextPedalRestart, 'Restart'}" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
-                    <Button Style="{StaticResource WebToolButton}" Click="BtnSerialLogs_Click" ToolTip="Serial monitor of this pedal">
+                    <Button x:Name="BtnLogs" Style="{StaticResource WebToolButton}" Click="BtnSerialLogs_Click" ToolTip="Serial monitor of this pedal">
                         <StackPanel>
                             <Image Width="22" Height="22" Source="{StaticResource Monitor}" />
                             <Label Content="{SLoc DIYFFBPedalPlugin_TextToolLogs, 'Logs'}" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
-                    <Button x:Name="BtnFirmware" Style="{StaticResource WebToolButton}" Click="BtnFirmware_Click" ToolTip="Update the pedal firmware (Wi-Fi or USB)">
-                        <Button.ContextMenu>
-                            <ContextMenu x:Name="FirmwareMenu">
-                                <MenuItem Header="{SLoc DIYFFBPedalPlugin_TextMenuUpdateWifiOta, 'Update over Wi-Fi (OTA)'}" Click="MenuWifiUpdate_Click"/>
-                                <MenuItem Header="{SLoc DIYFFBPedalPlugin_TextMenuFlashOverUsb, 'Flash over USB'}" Click="MenuUsbFlash_Click"/>
-                                <Separator/>
-                                <MenuItem Header="{SLoc DIYFFBPedalPlugin_TextMenuRestartDownloadMode, 'Restart into USB download mode'}" Click="MenuBootloader_Click"/>
-                            </ContextMenu>
-                        </Button.ContextMenu>
+                    <Button x:Name="BtnFirmware" Style="{StaticResource WebToolButton}" Click="BtnFirmware_Click" ToolTip="Open pedal firmware update dialog (USB Flash / OTA)">
                         <StackPanel>
                             <Image Width="22" Height="22" Source="{StaticResource FirmwareDownload}" />
                             <Label Content="{SLoc DIYFFBPedalPlugin_TextToolFirmware, 'Firmware'}" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>

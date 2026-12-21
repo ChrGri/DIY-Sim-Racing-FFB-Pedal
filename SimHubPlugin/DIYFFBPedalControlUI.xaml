@@ -102,6 +102,7 @@
             <Border Grid.Row="0" HorizontalAlignment="Left" MinHeight="830" VerticalAlignment="Top" Width="{lay:Layout ContentWidth}" CornerRadius="5,5,5,5" Margin="0,3,0,0">
                         <StackPanel MinHeight="830" Width="{lay:Layout ContentWidth}" HorizontalAlignment="Left" VerticalAlignment="Top">
                             <localFunction:HomeDashboard x:Name="HomeDashboardSection" HorizontalAlignment="Left" Width="{lay:Layout PageWidth}"/>
+                            <ContentControl x:Name="InlineSubPageHost" Visibility="Collapsed" HorizontalAlignment="Left" Width="{lay:Layout PageWidth}"/>
                             <!-- Hidden compatibility hosts for legacy references (e.g. DIYFFBPedal.cs _joystick / InfoSection) -->
                             <localFunction:SettingSection_Pedal x:Name="PedalSettingsSection" Visibility="Collapsed" ConfigChanged="Tab_ConfigChanged" SettingsChanged="Tab_SettingsChanged" CalculationChanged="Tab_CalculationChanged"/>
                             <localFunction:InfoSection_Pedal x:Name="PedalInfo" Visibility="Collapsed"/>

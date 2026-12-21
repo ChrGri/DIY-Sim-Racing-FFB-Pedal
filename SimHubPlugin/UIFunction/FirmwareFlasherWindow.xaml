@@ -24,16 +24,19 @@
                     <styles:SHButtonPrimary Content="Browse..." Width="70" Height="25" Margin="5,0,0,0" Click="BtnBrowse_Click"/>
                 </StackPanel>
 
-                <Grid Margin="0,0,0,0">
+                <Grid Margin="0,4,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="10"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="8"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <styles:SHButtonPrimary x:Name="BtnFlash" Content="Flash Firmware" Height="30" Click="BtnFlash_Click" Grid.Column="0"/>
                     <styles:SHButtonPrimary x:Name="BtnEraseEeprom" Content="Reset EEPROM" Height="30" Click="BtnEraseEeprom_Click" Grid.Column="2"/>
+                    <styles:SHButtonPrimary x:Name="BtnBootloader" Content="Bootloader" Height="30" Click="BtnBootloader_Click" Grid.Column="4" ToolTip="Restart pedal into USB download / bootloader mode (V4 / V5 / V6 / PCBA V2.x)"/>
                 </Grid>
-                <TextBlock Text="Tip: If connection fails, hold BOOT, press &amp; release RST, then click Flash / Reset." FontSize="10" Foreground="#AAAAAA" Margin="0,4,0,0" HorizontalAlignment="Center"/>
+                <TextBlock Text="Tip: Click Bootloader to enter USB download mode, or hold BOOT, press &amp; release RST, then click Flash / Reset." FontSize="10" Foreground="#AAAAAA" Margin="0,4,0,0" HorizontalAlignment="Center" TextWrapping="Wrap"/>
 
                 <TextBox x:Name="TxtLog" Height="125" Margin="0,6,0,0" IsReadOnly="True" Background="#1E1E1E" Foreground="LightGreen" FontFamily="Consolas" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap"/>
             </StackPanel>

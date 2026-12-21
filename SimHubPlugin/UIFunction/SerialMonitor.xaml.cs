@@ -17,10 +17,16 @@ namespace DiyFfbPedal
     public partial class SerialMonitor_Window : Window
     {
         DIYFFBPedalControlUI _main_UI;
-        public SerialMonitor_Window(DIYFFBPedalControlUI Main_UI)
+        public int PedalIndex { get; }
+        public SerialMonitor_Window(DIYFFBPedalControlUI Main_UI, int pedalIndex = 0)
         {
             InitializeComponent();
             _main_UI = Main_UI;
+            PedalIndex = pedalIndex;
+            if (pedalIndex >= 0 && pedalIndex < PedalConstStrings.PedalID.Length)
+            {
+                Title = $"Serial Monitor - {PedalConstStrings.PedalID[pedalIndex]} (USB only)";
+            }
             if (_main_UI.Plugin.Settings.Serial_auto_clean)
             {
                 Checkbox_Serial_Window_Auto_Remove_Serial_Text.IsChecked = true;
@@ -28,6 +34,16 @@ namespace DiyFfbPedal
             else
             {
                 Checkbox_Serial_Window_Auto_Remove_Serial_Text.IsChecked = false;
+            }
+
+            if (_main_UI?.Plugin?._calculations != null)
+            {
+                string buffered = _main_UI.Plugin._calculations.GetPedalSerialLog(PedalIndex, DIYFFBPedalControlUI.MaxBridgeLogChars);
+                if (!string.IsNullOrEmpty(buffered))
+                {
+                    TextBox_SerialMonitor.Text = buffered;
+                    TextBox_SerialMonitor.ScrollToEnd();
+                }
             }
 
             Closed += (sender, args) =>
@@ -42,6 +58,23 @@ namespace DiyFfbPedal
         private void btn_Serial_Window_clear_Click(object sender, RoutedEventArgs e)
         {
             TextBox_SerialMonitor.Clear();
+            _main_UI?.Plugin?._calculations?.ClearPedalSerialLog(PedalIndex);
+        }
+
+        private void btn_Serial_Window_export_Click(object sender, RoutedEventArgs e)
+        {
+            if (_main_UI == null) return;
+            string pedalName = PedalIndex >= 0 && PedalIndex < PedalConstStrings.PedalID.Length
+                ? PedalConstStrings.PedalID[PedalIndex].ToLowerInvariant()
+                : $"pedal{PedalIndex}";
+            string title = PedalIndex >= 0 && PedalIndex < PedalConstStrings.PedalID.Length
+                ? $"Export {PedalConstStrings.PedalID[PedalIndex]} Serial Logs"
+                : "Export Pedal Serial Logs";
+            _main_UI.ExportLogToFile(
+                _main_UI.Plugin?._calculations?.GetPedalSerialLog(PedalIndex),
+                TextBox_SerialMonitor.Text,
+                $"pedal_{pedalName}_log",
+                title);
         }
 
         private void Checkbox_Serial_Window_Auto_Remove_Serial_Text_Checked(object sender, RoutedEventArgs e)

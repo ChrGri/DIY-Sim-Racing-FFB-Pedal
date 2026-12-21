@@ -180,6 +180,7 @@ namespace DiyFfbPedal
         private BridgeEditorWindow _bridgeEditorWindow;
         private WirelessDiscoveryPairingWindow _wirelessDiscoveryWindow;
         private WiredAssignmentWindow _wiredAssignmentWindow;
+        private RoleSelectionWindow _roleSelectionWindow;
         private BridgeLogMonitorWindow _bridgeLogMonitorWindow;
         private ProfileEditorWindow _profileEditorWindow;
         private RudderEditorWindow _rudderEditorWindow;
@@ -588,68 +589,68 @@ namespace DiyFfbPedal
             win.ShowDialog();
         }
 
-        public void OpenBridgeEditor()
+        public void OpenRoleSelectionWindow(int initialTabIndex = 0)
         {
-            if (_bridgeEditorWindow == null) return;
+            if (_wiredAssignmentWindow == null)
+            {
+                _wiredAssignmentWindow = new WiredAssignmentWindow(this);
+            }
+            if (_bridgeEditorWindow == null)
+            {
+                _bridgeEditorWindow = new BridgeEditorWindow(this);
+            }
+            if (_wirelessDiscoveryWindow == null)
+            {
+                _wirelessDiscoveryWindow = new WirelessDiscoveryPairingWindow(this);
+            }
+
+            _wiredAssignmentWindow.Plugin = Plugin;
+            _wiredAssignmentWindow.RefreshStatus();
             if (SystemWireless_Tab != null)
             {
                 SystemWireless_Tab.Plugin = Plugin;
                 SystemWireless_Tab.ParentUI = this;
                 SystemWireless_Tab.UpdateLiveTable();
             }
+            _wirelessDiscoveryWindow.Plugin = Plugin;
+            _wirelessDiscoveryWindow.RefreshExistingTable();
+
+            if (_roleSelectionWindow == null)
+            {
+                _roleSelectionWindow = new RoleSelectionWindow(
+                    _wiredAssignmentWindow,
+                    _bridgeEditorWindow,
+                    _wirelessDiscoveryWindow);
+            }
+
+            _roleSelectionWindow.SelectTab(initialTabIndex);
+
             System.Windows.Window owner = System.Windows.Window.GetWindow(this);
-            if (owner != null && _bridgeEditorWindow.Owner == null)
+            if (owner != null && _roleSelectionWindow.Owner == null)
             {
-                _bridgeEditorWindow.Owner = owner;
+                _roleSelectionWindow.Owner = owner;
             }
-            if (_bridgeEditorWindow.WindowState == WindowState.Minimized)
+            if (_roleSelectionWindow.WindowState == WindowState.Minimized)
             {
-                _bridgeEditorWindow.WindowState = WindowState.Normal;
+                _roleSelectionWindow.WindowState = WindowState.Normal;
             }
-            _bridgeEditorWindow.Show();
-            _bridgeEditorWindow.Activate();
+            _roleSelectionWindow.Show();
+            _roleSelectionWindow.Activate();
+        }
+
+        public void OpenBridgeEditor()
+        {
+            OpenRoleSelectionWindow(1);
         }
 
         public void OpenWiredAssignmentWindow()
         {
-            if (_wiredAssignmentWindow == null)
-            {
-                _wiredAssignmentWindow = new WiredAssignmentWindow(this);
-            }
-            _wiredAssignmentWindow.Plugin = Plugin;
-            _wiredAssignmentWindow.RefreshStatus();
-            System.Windows.Window owner = System.Windows.Window.GetWindow(this);
-            if (owner != null && _wiredAssignmentWindow.Owner == null)
-            {
-                _wiredAssignmentWindow.Owner = owner;
-            }
-            if (_wiredAssignmentWindow.WindowState == WindowState.Minimized)
-            {
-                _wiredAssignmentWindow.WindowState = WindowState.Normal;
-            }
-            _wiredAssignmentWindow.Show();
-            _wiredAssignmentWindow.Activate();
+            OpenRoleSelectionWindow(0);
         }
 
         public void OpenWirelessDiscoveryWindow()
         {
-            if (_wirelessDiscoveryWindow == null)
-            {
-                _wirelessDiscoveryWindow = new WirelessDiscoveryPairingWindow(this);
-            }
-            _wirelessDiscoveryWindow.Plugin = Plugin;
-            _wirelessDiscoveryWindow.RefreshExistingTable();
-            System.Windows.Window owner = System.Windows.Window.GetWindow(this);
-            if (owner != null && _wirelessDiscoveryWindow.Owner == null)
-            {
-                _wirelessDiscoveryWindow.Owner = owner;
-            }
-            if (_wirelessDiscoveryWindow.WindowState == WindowState.Minimized)
-            {
-                _wirelessDiscoveryWindow.WindowState = WindowState.Normal;
-            }
-            _wirelessDiscoveryWindow.Show();
-            _wirelessDiscoveryWindow.Activate();
+            OpenRoleSelectionWindow(2);
         }
 
         internal void NotifyBridgePairingMessage(string msg)
@@ -732,6 +733,22 @@ namespace DiyFfbPedal
                 return true;
             }
             return false;
+        }
+
+        public void ShowInlineSubPage(System.Windows.UIElement content)
+        {
+            if (InlineSubPageHost == null || HomeDashboardSection == null) return;
+            InlineSubPageHost.Content = content;
+            HomeDashboardSection.Visibility = Visibility.Collapsed;
+            InlineSubPageHost.Visibility = Visibility.Visible;
+        }
+
+        public void CloseInlineSubPage()
+        {
+            if (InlineSubPageHost == null || HomeDashboardSection == null) return;
+            InlineSubPageHost.Visibility = Visibility.Collapsed;
+            InlineSubPageHost.Content = null;
+            HomeDashboardSection.Visibility = Visibility.Visible;
         }
 
         public void OpenPluginUpdater()
@@ -1349,7 +1366,7 @@ namespace DiyFfbPedal
             OpenServoRegisterWindow();
         }
 
-        private const int MaxBridgeLogChars = 32768;
+        internal const int MaxBridgeLogChars = 32768;
         private readonly object _bridgeLogLock = new object();
         private readonly StringBuilder _pendingBridgeLog = new StringBuilder();
         private readonly StringBuilder _pendingPedalMirrorLog = new StringBuilder();
@@ -1366,6 +1383,7 @@ namespace DiyFfbPedal
         internal void QueueBridgeLog(string text, bool mirrorToPedalSerialMonitor = false)
         {
             if (string.IsNullOrEmpty(text)) return;
+            Plugin?._calculations?.AppendBridgeLog(text);
             lock (_bridgeLogLock)
             {
                 _pendingBridgeLog.Append(text);
@@ -1418,7 +1436,7 @@ namespace DiyFfbPedal
 
             if (!string.IsNullOrEmpty(bridgeBatch))
             {
-                AppendBridgeLogImmediate(bridgeBatch);
+                AppendBridgeLogImmediate(bridgeBatch, recordToBuffer: false);
             }
             if (!string.IsNullOrEmpty(pedalBatch) && _serial_monitor_window != null && _serial_monitor_window.IsLoaded)
             {
@@ -1430,14 +1448,50 @@ namespace DiyFfbPedal
             }
         }
 
-        internal void AppendBridgeLogImmediate(string text)
+        internal void AppendBridgeLogImmediate(string text, bool recordToBuffer = true)
         {
-            if (string.IsNullOrEmpty(text) || TextBox_serialMonitor_bridge == null) return;
+            if (string.IsNullOrEmpty(text)) return;
+            if (recordToBuffer)
+            {
+                Plugin?._calculations?.AppendBridgeLog(text);
+            }
+            if (TextBox_serialMonitor_bridge == null) return;
             if (Plugin?.Settings != null && Plugin.Settings.Serial_auto_clean_bridge && TextBox_serialMonitor_bridge.LineCount > 100)
             {
                 TextBox_serialMonitor_bridge.Clear();
             }
             AppendTextCapped(TextBox_serialMonitor_bridge, text, MaxBridgeLogChars);
+        }
+
+        internal void ExportLogToFile(string logText, string fallbackText, string defaultPrefix, string dialogTitle)
+        {
+            string raw = string.IsNullOrEmpty(logText) ? fallbackText : logText;
+            if (string.IsNullOrEmpty(raw))
+            {
+                System.Windows.MessageBox.Show("No log data to export.", dialogTitle, MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            // Normalize mixed \r\n, \r, \n line endings to Windows CRLF so .txt files display proper line breaks everywhere.
+            string normalized = raw.Replace("\r\n", "\n").Replace("\r", "\n").Replace("\n", "\r\n");
+
+            var dlg = new Microsoft.Win32.SaveFileDialog
+            {
+                Title = dialogTitle,
+                Filter = "Text files (*.txt)|*.txt|All files (*.*)|*.*",
+                FileName = $"{defaultPrefix}_{DateTime.Now:yyyyMMdd_HHmmss}.txt"
+            };
+            if (dlg.ShowDialog() == true)
+            {
+                try
+                {
+                    System.IO.File.WriteAllText(dlg.FileName, normalized, Encoding.UTF8);
+                }
+                catch (Exception ex)
+                {
+                    System.Windows.MessageBox.Show($"Failed to export log:\n{ex.Message}", dialogTitle, MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+            }
         }
 
         private static void AppendTextCapped(System.Windows.Controls.TextBox tb, string text, int maxChars)

@@ -992,58 +992,35 @@ namespace DiyFfbPedal
 
 
 
-                            // print all non identified structs to serial monitor
-                            // If non known array datatype was received, assume a text message was received and print it
-                            // only print debug messages when debug mode is active as it degrades performance
-                            if (/*Debug_check.IsChecked == true|| */_serial_monitor_window != null || Plugin._calculations.WebSerialLogEnabled)
+                            // Always capture unassigned printable ASCII bytes into the background serial log buffer.
+                            // UI auto-clear and TextBox rendering only run when the Serial Monitor window is open.
+                            if (!sofHasBeenReceivedEofNotYet)
                             {
                                 // Create a list to hold filtered elements
                                 List<byte> filteredList = new List<byte>();
 
-                                // Todo: dont print any bytes, where SOF has started, but no EOF was received yet
-                                if (!sofHasBeenReceivedEofNotYet)
+                                for (int i = 0; i < currentBufferLength; i++)
                                 {
-                                    for (int i = 0; i < currentBufferLength; i++)
+                                    if (bufferByteAssignedToStruct_class[i] == 0)  // copy only if not true
                                     {
-                                        //if (!bufferByteAssignedToStruct[i]) // copy only if not true
-                                        //{
-                                        //    filteredList.Add(buffer_appended[pedalSelected][i]);
-                                        //}
-
-                                        if (bufferByteAssignedToStruct_class[i] == 0)  // copy only if not true
+                                        byte b = buffer_appended[pedalSelected][i];
+                                        // Nur druckbare ASCII-Zeichen und reguläre Leerzeichen/Zeilenumbrüche zulassen
+                                        if ((b >= 32 && b <= 126) || b == '\r' || b == '\n' || b == '\t')
                                         {
-                                            byte b = buffer_appended[pedalSelected][i];
-                                            // Nur druckbare ASCII-Zeichen und reguläre Leerzeichen/Zeilenumbrüche zulassen
-                                            if ((b >= 32 && b <= 126) || b == '\r' || b == '\n' || b == '\t')
-                                            {
-                                                filteredList.Add(b);
-                                            }
+                                            filteredList.Add(b);
                                         }
                                     }
+                                }
 
-                                    // observation:
-                                    // 1) last packet not finished yet. Its printed in the monitor though.
-                                    // 2) first two bytes are 170 and 86 --> EOF from last frame?
-                                    // 3) FIXED on 11.08.2025: Some corrupted packets in the middle of the buffer, although SOF and EOF are visible. Exp datalength = 44, measured data length = 307 - 264 + 1 = 44
-
-
-
-                                    // Convert to array
-                                    byte[] newArray = filteredList.ToArray();
-                                    int size = newArray.Length;
+                                byte[] newArray = filteredList.ToArray();
+                                int size = newArray.Length;
+                                if (size > 0)
+                                {
                                     string resultString = Encoding.GetEncoding(28591).GetString(newArray);
-                                    if (size > 0)
+                                    Plugin._calculations?.AppendPedalSerialLog(pedalSelected, resultString);
+                                    if (_serial_monitor_window != null && _serial_monitor_window.PedalIndex == pedalSelected)
                                     {
-                                        if (_serial_monitor_window != null)
-                                        {
-                                            //_serial_monitor_window.TextBox_SerialMonitor.Text += resultString + "\n";
-                                            _serial_monitor_window.TextBox_SerialMonitor.Text += resultString;
-                                            _serial_monitor_window.TextBox_SerialMonitor.ScrollToEnd();
-                                        }
-                                        if (Plugin._calculations.WebSerialLogEnabled)
-                                        {
-                                            Plugin._calculations.AppendPedalSerialLog(resultString, Plugin.Settings != null && Plugin.Settings.Serial_auto_clean);
-                                        }
+                                        AppendTextCapped(_serial_monitor_window.TextBox_SerialMonitor, resultString, MaxBridgeLogChars);
                                     }
                                 }
                             }

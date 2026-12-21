@@ -59,6 +59,7 @@ namespace DiyFfbPedal.UIFunction
 
         public DIY_FFB_Pedal Plugin { get; set; }
         public bool AllowClose { get; set; }
+        public Action EmbeddedCloseRequested { get; set; }
         public ObservableCollection<WiredAssignmentSlotRow> Slots { get; } = new ObservableCollection<WiredAssignmentSlotRow>();
 
         private static Brush Frozen(Color c)
@@ -419,6 +420,11 @@ namespace DiyFfbPedal.UIFunction
 
         private void BtnClose_Click(object sender, RoutedEventArgs e)
         {
+            if (EmbeddedCloseRequested != null)
+            {
+                EmbeddedCloseRequested();
+                return;
+            }
             Hide();
         }
 

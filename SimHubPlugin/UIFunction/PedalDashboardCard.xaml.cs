@@ -518,17 +518,26 @@ namespace DiyFfbPedal.UIFunction
             menu.IsOpen = true;
         }
 
-        public void OpenFirmwareMenu() => OpenMenuBelow(BtnFirmware, FirmwareMenu);
-        private void BtnFirmware_Click(object sender, RoutedEventArgs e) => OpenMenuBelow(BtnFirmware, FirmwareMenu);
-        private void FirmwareHint_Click(object sender, RoutedEventArgs e) => OpenMenuBelow(BtnFirmware, FirmwareMenu);
+        public void OpenFirmwareMenu()
+        {
+            if (_parent == null) return;
+            var win = new PedalFirmwareWindow(
+                _plugin,
+                PedalIndex,
+                PedalNames[PedalIndex],
+                tool => ToolRequested?.Invoke(PedalIndex, tool))
+            {
+                Owner = Window.GetWindow(this)
+            };
+            win.ShowDialog();
+        }
+        private void BtnFirmware_Click(object sender, RoutedEventArgs e) => OpenFirmwareMenu();
+        private void FirmwareHint_Click(object sender, RoutedEventArgs e) => OpenFirmwareMenu();
         private void BtnMore_Click(object sender, RoutedEventArgs e) => OpenMenuBelow(BtnMore, MoreMenu);
 
         private void BtnRestart_Click(object sender, RoutedEventArgs e) => ToolRequested?.Invoke(PedalIndex, "restart");
         private void BtnSerialLogs_Click(object sender, RoutedEventArgs e) => ToolRequested?.Invoke(PedalIndex, "logs");
         private void MenuPedalInfo_Click(object sender, RoutedEventArgs e) => ToolRequested?.Invoke(PedalIndex, "info");
-        private void MenuBootloader_Click(object sender, RoutedEventArgs e) => ToolRequested?.Invoke(PedalIndex, "bootloader");
-        private void MenuWifiUpdate_Click(object sender, RoutedEventArgs e) => ToolRequested?.Invoke(PedalIndex, "ota");
-        private void MenuUsbFlash_Click(object sender, RoutedEventArgs e) => ToolRequested?.Invoke(PedalIndex, "usb");
         private void MenuRemovePedal_Click(object sender, RoutedEventArgs e) => RemoveRequested?.Invoke(PedalIndex);
     }
 

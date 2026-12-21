@@ -1034,81 +1034,62 @@ namespace DiyFfbPedal
 
 
 
-                                // print all non identified structs to serial monitor
-                                // If non known array datatype was received, assume a text message was received and print it
-                                // only print debug messages when debug mode is active as it degrades performance
-                            if (_serial_monitor_window != null || (Plugin._calculations != null && Plugin._calculations.WebSerialLogEnabled))
+                            // Always capture [L] / E ( log lines into the background serial log buffer.
+                            // Main bridge UI / SimHub log / Serial Monitor window updates follow existing visibility checks.
+                            if (!sofHasBeenReceivedEofNotYet)
                             {
-                                // Create a list to hold filtered elements
                                 List<byte> filteredList = new List<byte>();
 
-                                // Todo: dont print any bytes, where SOF has started, but no EOF was received yet
-                                if (!sofHasBeenReceivedEofNotYet)
+                                for (int i = 0; i < currentBufferLength; i++)
                                 {
-                                    for (int i = 0; i < currentBufferLength; i++)
+                                    if (bufferByteAssignedToStruct_class[i] == 0)  // copy only if not true
                                     {
-                                        //if (!bufferByteAssignedToStruct[i]) // copy only if not true
-                                        //{
-                                        //    filteredList.Add(buffer_appended[pedalSelected][i]);
-                                        //}
-
-                                        if (bufferByteAssignedToStruct_class[i] == 0)  // copy only if not true
+                                        byte b = buffer_appended[3][i];
+                                        // Nur druckbare ASCII-Zeichen und reguläre Leerzeichen/Zeilenumbrüche zulassen
+                                        if ((b >= 32 && b <= 126) || b == '\r' || b == '\n' || b == '\t')
                                         {
-                                            byte b = buffer_appended[3][i];
-                                            // Nur druckbare ASCII-Zeichen und reguläre Leerzeichen/Zeilenumbrüche zulassen
-                                            if ((b >= 32 && b <= 126) || b == '\r' || b == '\n' || b == '\t')
-                                            {
-                                                filteredList.Add(b);
-                                            }
+                                            filteredList.Add(b);
                                         }
                                     }
+                                }
 
-                                    // observation:
-                                    // 1) last packet not finished yet. Its printed in the monitor though.
-                                    // 2) first two bytes are 170 and 86 --> EOF from last frame?
-                                    // 3) FIXED on 11.08.2025: Some corrupted packets in the middle of the buffer, although SOF and EOF are visible. Exp datalength = 44, measured data length = 307 - 264 + 1 = 44
-
-
-
-                                    // Convert to array
-                                    byte[] newArray = filteredList.ToArray();
-                                    int size = newArray.Length;
+                                byte[] newArray = filteredList.ToArray();
+                                if (newArray.Length > 3)
+                                {
                                     string resultString = Encoding.GetEncoding(28591).GetString(newArray);
-
                                     if (resultString.Length > 3)
                                     {
-                                        bool autoClean = Plugin.Settings != null && Plugin.Settings.Serial_auto_clean;
+                                        bool emitToLiveOutputs = _serial_monitor_window != null || (Plugin._calculations != null && Plugin._calculations.WebSerialLogEnabled);
                                         string str_chk = resultString.Substring(0, 3);
                                         if (String.Equals(str_chk, "[L]"))
                                         {
-                                            string temp = resultString.Substring(3, resultString.Length - 3);
-                                            AppendBridgeLogImmediate(temp + "\n");
-                                            if (_serial_monitor_window != null)
+                                            string temp = resultString.Substring(3, resultString.Length - 3) + "\n";
+                                            Plugin._calculations?.AppendBridgeLog(temp);
+                                            if (emitToLiveOutputs)
                                             {
-                                                AppendTextCapped(_serial_monitor_window.TextBox_SerialMonitor, temp + "\n", MaxBridgeLogChars);
+                                                AppendBridgeLogImmediate(temp, recordToBuffer: false);
+                                                if (_serial_monitor_window != null)
+                                                {
+                                                    AppendTextCapped(_serial_monitor_window.TextBox_SerialMonitor, temp, MaxBridgeLogChars);
+                                                }
+                                                SimHub.Logging.Current.Info(temp.TrimEnd('\n'));
                                             }
-                                            if (Plugin._calculations != null && Plugin._calculations.WebSerialLogEnabled)
-                                            {
-                                                Plugin._calculations.AppendPedalSerialLog(temp + "\n", autoClean);
-                                            }
-
-                                            SimHub.Logging.Current.Info(temp);
                                         }
                                         if (String.Equals(str_chk, "E ("))
                                         {
-                                            AppendBridgeLogImmediate(resultString + "\n");
-                                            SimHub.Logging.Current.Info(resultString);
-                                            if (_serial_monitor_window != null)
+                                            string temp = resultString + "\n";
+                                            Plugin._calculations?.AppendBridgeLog(temp);
+                                            if (emitToLiveOutputs)
                                             {
-                                                AppendTextCapped(_serial_monitor_window.TextBox_SerialMonitor, resultString + "\n", MaxBridgeLogChars);
-                                            }
-                                            if (Plugin._calculations != null && Plugin._calculations.WebSerialLogEnabled)
-                                            {
-                                                Plugin._calculations.AppendPedalSerialLog(resultString + "\n", autoClean);
+                                                AppendBridgeLogImmediate(temp, recordToBuffer: false);
+                                                SimHub.Logging.Current.Info(resultString);
+                                                if (_serial_monitor_window != null)
+                                                {
+                                                    AppendTextCapped(_serial_monitor_window.TextBox_SerialMonitor, temp, MaxBridgeLogChars);
+                                                }
                                             }
                                         }
                                     }
-
                                 }
                             }
 

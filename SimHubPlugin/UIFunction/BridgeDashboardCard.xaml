@@ -134,7 +134,7 @@
                             <Label Content="{SLoc DIYFFBPedalPlugin_ButtonTextPedalRestart, 'Restart'}" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
-                    <Button Style="{StaticResource WebToolButton}" Click="BtnLogs_Click" ToolTip="Open Bridge Log Monitor">
+                    <Button x:Name="BtnLogs" Style="{StaticResource WebToolButton}" Click="BtnLogs_Click" ToolTip="Open Bridge Log Monitor">
                         <StackPanel>
                             <Image Width="22" Height="22" Source="{StaticResource Monitor}" />
                             <Label Content="{SLoc DIYFFBPedalPlugin_TextToolLogs, 'Logs'}" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>

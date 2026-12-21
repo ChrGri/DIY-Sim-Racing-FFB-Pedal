@@ -115,7 +115,7 @@ namespace DiyFfbPedal.UIFunction
                 {
                     TxtHostnameHint.Text = "Default: pedal_ota.local (PlatformIO listening mode)";
                 }
-                BtnFlash.Content = "📡 Wake Up Pedal for PlatformIO OTA";
+                BtnFlash.Content = "Wake Up Pedal for PlatformIO OTA";
             }
             else
             {
@@ -125,7 +125,7 @@ namespace DiyFfbPedal.UIFunction
                 {
                     TxtHostnameHint.Text = $"Default: {defaultHostname} (Alternatively enter the IP, e.g. 192.168.178.50)";
                 }
-                BtnFlash.Content = "🚀 Start WiFi OTA Update";
+                BtnFlash.Content = "Start OTA";
             }
         }
 

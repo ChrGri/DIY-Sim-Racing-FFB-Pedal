@@ -513,6 +513,12 @@
     <Compile Include="UIFunction\BridgeLogMonitorWindow.xaml.cs">
       <DependentUpon>BridgeLogMonitorWindow.xaml</DependentUpon>
     </Compile>
+    <Compile Include="UIFunction\PedalFirmwareWindow.xaml.cs">
+      <DependentUpon>PedalFirmwareWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="UIFunction\RoleSelectionWindow.xaml.cs">
+      <DependentUpon>RoleSelectionWindow.xaml</DependentUpon>
+    </Compile>
     <Compile Include="UIFunction\WirelessDiscoveryPairingWindow.xaml.cs">
       <DependentUpon>WirelessDiscoveryPairingWindow.xaml</DependentUpon>
     </Compile>
@@ -936,6 +942,14 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="UIFunction\BridgeLogMonitorWindow.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="UIFunction\PedalFirmwareWindow.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="UIFunction\RoleSelectionWindow.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

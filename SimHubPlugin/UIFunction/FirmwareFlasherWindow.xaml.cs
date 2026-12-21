@@ -13,6 +13,12 @@ namespace DiyFfbPedal.UIFunction
     {
         private readonly DIY_FFB_Pedal _plugin;
         private readonly EspFlasher _flasher;
+        public Action BootloaderRequested { get; set; }
+
+        private void BtnBootloader_Click(object sender, RoutedEventArgs e)
+        {
+            BootloaderRequested?.Invoke();
+        }
 
         public FirmwareFlasherWindow(DIY_FFB_Pedal plugin)
         {

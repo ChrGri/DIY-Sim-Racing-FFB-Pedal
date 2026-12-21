@@ -289,6 +289,12 @@ namespace DiyFfbPedal
         }
         private void btn_SerialMonitorWindow_Click(object sender, RoutedEventArgs e)
         {
+            int targetPedal = (int)indexOfSelectedPedal_u;
+            if (_serial_monitor_window != null && _serial_monitor_window.IsVisible && _serial_monitor_window.PedalIndex != targetPedal)
+            {
+                _serial_monitor_window.Close();
+                _serial_monitor_window = null;
+            }
             if (_serial_monitor_window == null || !_serial_monitor_window.IsVisible)
             {
 
@@ -298,7 +304,7 @@ namespace DiyFfbPedal
                     Pedal_Log_warning_1st_show_b = false;
                 }
 
-                _serial_monitor_window = new SerialMonitor_Window(this); // Create a new side window
+                _serial_monitor_window = new SerialMonitor_Window(this, targetPedal); // Create a new side window
                 double screenWidth = SystemParameters.PrimaryScreenWidth;
                 double screenHeight = SystemParameters.PrimaryScreenHeight;
                 _serial_monitor_window.Left = screenWidth / 2 - _serial_monitor_window.Width / 2;
@@ -1548,6 +1554,7 @@ namespace DiyFfbPedal
         internal void btn_serial_clear_bridge_Click(object sender, RoutedEventArgs e)
         {
             TextBox_serialMonitor_bridge.Clear();
+            Plugin?._calculations?.ClearBridgeLog();
         }
 
         unsafe internal void btn_Bridge_print_debug_Click(object sender, RoutedEventArgs e)
@@ -1636,10 +1643,16 @@ namespace DiyFfbPedal
         unsafe private void btn_Printlog_Click(object sender, RoutedEventArgs e)
         {
 
+            int targetPedal = (int)indexOfSelectedPedal_u;
+            if (_serial_monitor_window != null && _serial_monitor_window.IsVisible && _serial_monitor_window.PedalIndex != targetPedal)
+            {
+                _serial_monitor_window.Close();
+                _serial_monitor_window = null;
+            }
             if (_serial_monitor_window == null || !_serial_monitor_window.IsVisible)
             {
 
-                _serial_monitor_window = new SerialMonitor_Window(this); // Create a new side window
+                _serial_monitor_window = new SerialMonitor_Window(this, targetPedal); // Create a new side window
                 double screenWidth = SystemParameters.PrimaryScreenWidth;
                 double screenHeight = SystemParameters.PrimaryScreenHeight;
                 _serial_monitor_window.Left = screenWidth / 2 - _serial_monitor_window.Width / 2;

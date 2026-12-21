@@ -182,22 +182,7 @@ namespace DiyFfbPedal.UIFunction
             RefreshSummary();
         }
 
-        private void BtnEdit_Click(object sender, RoutedEventArgs e)
-        {
-            if (EditMenu == null || BtnEdit == null) return;
-            EditMenu.PlacementTarget = BtnEdit;
-            EditMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
-            EditMenu.IsOpen = true;
-        }
-
-        private void MenuItem_WiredAssignment_Click(object sender, RoutedEventArgs e) => _parent?.OpenWiredAssignmentWindow();
-        private void MenuItem_WirelessPairing_Click(object sender, RoutedEventArgs e) => _parent?.OpenBridgeEditor();
-        private void MenuItem_WirelessPairing_RightClick(object sender, MouseButtonEventArgs e)
-        {
-            e.Handled = true;
-            if (EditMenu != null) EditMenu.IsOpen = false;
-            _parent?.OpenWirelessDiscoveryWindow();
-        }
+        private void BtnEdit_Click(object sender, RoutedEventArgs e) => _parent?.OpenRoleSelectionWindow(0);
         private void BtnLivePlot_Click(object sender, RoutedEventArgs e) => _parent?.OpenLivePlotWindow();
         private void BtnRudder_Click(object sender, RoutedEventArgs e) => _parent?.OpenRudderEditor();
         private void BtnPluginUpdate_Click(object sender, RoutedEventArgs e) => _parent?.btn_Plugin_OTA_Click(sender, e);

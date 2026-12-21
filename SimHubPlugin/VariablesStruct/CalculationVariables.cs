@@ -234,45 +234,96 @@ namespace DiyFfbPedal
         }
 
         public volatile bool WebSerialLogEnabled = false;
-        private readonly object _pedalSerialLogLock = new object();
-        private readonly StringBuilder _pedalSerialLog = new StringBuilder();
-        private const int MaxPedalSerialLogChars = 65536;
+        private readonly object[] _pedalSerialLogLocks = new object[] { new object(), new object(), new object() };
+        private readonly StringBuilder[] _pedalSerialLogs = new StringBuilder[] { new StringBuilder(), new StringBuilder(), new StringBuilder() };
+        private readonly object _bridgeLogBufferLock = new object();
+        private readonly StringBuilder _bridgeLogBuffer = new StringBuilder();
+        private const int MaxPedalSerialLogChars = 2 * 1024 * 1024; // ~4 MB RAM per buffer for export
 
-        public void AppendPedalSerialLog(string text, bool autoClean)
+        private static void AppendToRingBuffer(StringBuilder sb, object syncLock, string text, int maxChars)
         {
             if (string.IsNullOrEmpty(text)) return;
-            lock (_pedalSerialLogLock)
+            lock (syncLock)
             {
-                if (autoClean)
+                sb.Append(text);
+                if (sb.Length > maxChars)
                 {
-                    int lines = 0;
-                    for (int i = 0; i < _pedalSerialLog.Length; i++)
+                    // Drop the oldest ~25% in one chunk (aligned to a newline when possible) to keep appends fast.
+                    int targetDrop = sb.Length - (maxChars * 3 / 4);
+                    int cut = targetDrop;
+                    int searchEnd = Math.Min(sb.Length, targetDrop + 512);
+                    for (int i = targetDrop; i < searchEnd; i++)
                     {
-                        if (_pedalSerialLog[i] == '\n') lines++;
+                        if (sb[i] == '\n')
+                        {
+                            cut = i + 1;
+                            break;
+                        }
                     }
-                    if (lines > 300) _pedalSerialLog.Clear();
+                    sb.Remove(0, Math.Min(cut, sb.Length));
                 }
-                _pedalSerialLog.Append(text);
-                if (_pedalSerialLog.Length > MaxPedalSerialLogChars)
+            }
+        }
+
+        private static string ReadFromRingBuffer(StringBuilder sb, object syncLock, int maxChars)
+        {
+            lock (syncLock)
+            {
+                if (maxChars <= 0 || sb.Length <= maxChars)
                 {
-                    _pedalSerialLog.Remove(0, _pedalSerialLog.Length - MaxPedalSerialLogChars);
+                    return sb.ToString();
                 }
+
+                int start = sb.Length - maxChars;
+                int searchEnd = Math.Min(sb.Length, start + 512);
+                for (int i = start; i < searchEnd; i++)
+                {
+                    if (sb[i] == '\n')
+                    {
+                        if (i + 1 < sb.Length) start = i + 1;
+                        break;
+                    }
+                }
+                return sb.ToString(start, sb.Length - start);
             }
         }
 
-        public string GetPedalSerialLog()
+        public void AppendPedalSerialLog(int pedalIndex, string text)
         {
-            lock (_pedalSerialLogLock)
+            if (pedalIndex < 0 || pedalIndex >= _pedalSerialLogs.Length) return;
+            AppendToRingBuffer(_pedalSerialLogs[pedalIndex], _pedalSerialLogLocks[pedalIndex], text, MaxPedalSerialLogChars);
+        }
+
+        public string GetPedalSerialLog(int pedalIndex, int maxChars = 0)
+        {
+            if (pedalIndex < 0 || pedalIndex >= _pedalSerialLogs.Length) return string.Empty;
+            return ReadFromRingBuffer(_pedalSerialLogs[pedalIndex], _pedalSerialLogLocks[pedalIndex], maxChars);
+        }
+
+        public void ClearPedalSerialLog(int pedalIndex)
+        {
+            if (pedalIndex < 0 || pedalIndex >= _pedalSerialLogs.Length) return;
+            lock (_pedalSerialLogLocks[pedalIndex])
             {
-                return _pedalSerialLog.ToString();
+                _pedalSerialLogs[pedalIndex].Clear();
             }
         }
 
-        public void ClearPedalSerialLog()
+        public void AppendBridgeLog(string text)
         {
-            lock (_pedalSerialLogLock)
+            AppendToRingBuffer(_bridgeLogBuffer, _bridgeLogBufferLock, text, MaxPedalSerialLogChars);
+        }
+
+        public string GetBridgeLog(int maxChars = 0)
+        {
+            return ReadFromRingBuffer(_bridgeLogBuffer, _bridgeLogBufferLock, maxChars);
+        }
+
+        public void ClearBridgeLog()
+        {
+            lock (_bridgeLogBufferLock)
             {
-                _pedalSerialLog.Clear();
+                _bridgeLogBuffer.Clear();
             }
         }
     }

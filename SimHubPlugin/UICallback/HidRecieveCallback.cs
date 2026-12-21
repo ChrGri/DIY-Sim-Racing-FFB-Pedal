@@ -676,10 +676,6 @@ namespace DiyFfbPedal
                             {
                                 NotifyBridgePairingMessage(textContent_orig);
                             }
-                            if (Plugin._calculations != null && Plugin._calculations.WebSerialLogEnabled)
-                            {
-                                Plugin._calculations.AppendPedalSerialLog(textContent, Plugin.Settings != null && Plugin.Settings.Serial_auto_clean);
-                            }
                         }
                     }
                     return;
