@@ -485,6 +485,25 @@ public:
     return res;
   }
 
+  static constexpr uint8_t RSSI_PROBE_MAGIC_0_U8 = 0xD5;
+  static constexpr uint8_t RSSI_PROBE_MAGIC_1_U8 = 0x51;
+  static constexpr size_t RSSI_PROBE_LEN = 4;
+
+  // Lightweight periodic broadcast probe so sibling pedals can record this
+  // pedal's RSSI even when Rudder sync is inactive. No ACK / no retries.
+  esp_err_t sendRssiProbeBroadcast() {
+    if (!_started || isAllZero(_hostMac) || !esp_now_is_peer_exist(_broadcastMac)) {
+      return ESP_ERR_INVALID_STATE;
+    }
+    uint8_t pkt[RSSI_PROBE_LEN] = {
+        RSSI_PROBE_MAGIC_0_U8,
+        RSSI_PROBE_MAGIC_1_U8,
+        s_localPedalType_u8,
+        0x01, // probe format version
+    };
+    return sendBroadcast(pkt, sizeof(pkt));
+  }
+
   void sendLogToBridge(const char *fmt, ...) {
     if (!_started || isAllZero(_hostMac)) return;
     uint8_t buffer[250];
@@ -577,6 +596,11 @@ public:
       if (isHostSender) {
         _rssi[3] = info->rx_ctrl->rssi;
       }
+    }
+
+    if (len == (int)RSSI_PROBE_LEN && data[0] == RSSI_PROBE_MAGIC_0_U8 &&
+        data[1] == RSSI_PROBE_MAGIC_1_U8) {
+      return;
     }
 
     _lastRxTime = millis();
@@ -1511,6 +1535,7 @@ public:
   const char *getLastTxErrName() const { return "-"; }
   uint32_t getRudderTxPeerAddFailCount() const { return 0; }
   void pollWirelessDiscoveryAndRecovery() {}
+  int sendRssiProbeBroadcast() { return -1; }
   void sendLogToBridge(const char *, ...) {}
   void sendLogToBridgeReliable(const char *, ...) {}
   void waitTxIdle(uint32_t = 20) const {}

@@ -5185,6 +5185,27 @@ void IRAM_ATTR_FLAG espNowCommunicationTaskTx(void *pvParameters) {
 #endif
         }
 
+        // Periodically broadcast a 4-byte RSSI probe so sibling pedals update
+        // their peer RSSI table even when Rudder sync is disabled.
+        if (pedalId < 3 && !packetSentThisCycle) {
+          static constexpr uint32_t kRssiProbeIntervalMs = 60000;
+          static bool s_rssiProbeInit_b = false;
+          static uint32_t s_lastRssiProbeMs = 0;
+          uint32_t nowMs = millis();
+          if (!s_rssiProbeInit_b) {
+            s_rssiProbeInit_b = true;
+            // Stagger first probe shortly after boot: 3s, 4s, 5s
+            uint32_t firstDelayMs = 3000U + (uint32_t)pedalId * 1000U;
+            s_lastRssiProbeMs = nowMs - (kRssiProbeIntervalMs - firstDelayMs);
+          }
+          if ((uint32_t)(nowMs - s_lastRssiProbeMs) >= kRssiProbeIntervalMs) {
+            if (wirelessComm.sendRssiProbeBroadcast() == ESP_OK) {
+              s_lastRssiProbeMs = nowMs;
+              packetSentThisCycle = true;
+            }
+          }
+        }
+
 #ifdef WIRELESS_DEBUG_INFO
         // TEMP DIAGNOSTIC: wireless link status every 5s, see printDiag().
         static uint32_t s_lastLinkDiagLogTime = 0;

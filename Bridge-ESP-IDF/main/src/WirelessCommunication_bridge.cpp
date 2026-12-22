@@ -472,6 +472,11 @@ void WirelessCommunicationBridge::handleRecv(const esp_now_recv_info_t *info, co
         return;
     }
 
+    // Ignore pedal-to-pedal RSSI probe broadcasts (4 bytes, magic 0xD5 0x51).
+    if (len == 4 && data[0] == 0xD5 && data[1] == 0x51) {
+        return;
+    }
+
     bool isLogPacket = (len >= 4 &&
                         data[0] == DAP_PAYLOAD_TYPE_ESPNOW_LOG_U8 &&
                         data[1] == ESPNOW_LOG_MAGIC_KEY_U8 &&
