@@ -305,156 +305,49 @@ namespace DiyFfbPedal
                                 int destBuffLength = srcBufferOffset_1 - srcBufferOffset_0;
 
                                 // check for pedal extended state struct
-                                if ((destBuffLength == sizeof(DAP_state_extended_st)))
+                                if (destBuffLength == sizeof(DAP_state_extended_st) && Plugin.BridgeHidPackets != null)
                                 {
-
-                                    // parse byte array as config struct
-                                    DAP_state_extended_st pedalState_ext_read_st = getStateExtFromBytes(destinationArray);
-
-                                    // check whether receive struct is plausible
-                                    DAP_state_extended_st* v_state = &pedalState_ext_read_st;
-                                    byte* p_state = (byte*)v_state;
-
-                                    // payload type check
-                                    bool check_payload_state_b = false;
-                                    if (pedalState_ext_read_st.payloadHeader_.payloadType == Constants.pedalStateExtendedPayload_type)
+                                    if (Plugin.BridgeHidPackets.ProcessExtendedStatePacket(
+                                        destinationArray,
+                                        PacketTransport.WirelessBridgeSerial,
+                                        0xFFFF,
+                                        out DAP_state_extended_st pedalState_ext_read_st))
                                     {
-                                        check_payload_state_b = true;
-                                    }
-
-                                    // CRC check
-                                    bool check_crc_state_b = false;
-                                    if (Plugin.checksumCalc(p_state, sizeof(payloadHeader) + sizeof(payloadPedalState_Extended)) == pedalState_ext_read_st.payloadFooter_.checkSum)
-                                    {
-                                        check_crc_state_b = true;
-                                    }
-
-                                    if ((check_payload_state_b) && check_crc_state_b)
-                                    {
-
                                         bufferByteAssignedToStruct.AsSpan(srcBufferOffset_0, sizeof(DAP_state_extended_st)).Fill(true);
                                         bufferByteAssignedToStruct_class.AsSpan(srcBufferOffset_0, sizeof(DAP_state_extended_st)).Fill(2);
                                         lastTrueElementIndex = Math.Max(lastTrueElementIndex, srcBufferOffset_0 + sizeof(DAP_state_extended_st));
 
-										UInt16 pedalSelectedFromPacket_u16 = pedalState_ext_read_st.payloadHeader_.PedalTag;
-
+                                        UInt16 pedalSelectedFromPacket_u16 = pedalState_ext_read_st.payloadHeader_.PedalTag;
                                         if (pedalSelectedFromPacket_u16 < 3 && !Plugin.Settings.Pedal_ESPNow_Sync_flag[pedalSelectedFromPacket_u16])
                                         {
                                             continue;
                                         }
 
-                                        if (pedalSelectedFromPacket_u16 >= 0 && pedalSelectedFromPacket_u16 < 3 && Plugin != null && Plugin._calculations != null)
+                                        if (indexOfSelectedPedal_u == pedalSelectedFromPacket_u16 &&
+                                            Plugin._calculations.dumpPedalToResponseFile[indexOfSelectedPedal_u])
                                         {
-                                            Plugin._calculations.pedalState_extended[pedalSelectedFromPacket_u16] = pedalState_ext_read_st;
-                                            Plugin._calculations.pedalState_extended_counter[pedalSelectedFromPacket_u16]++;
-                                            Plugin._calculations.OnExtendedStateReceived?.Invoke((int)pedalSelectedFromPacket_u16, pedalState_ext_read_st);
-                                        }
-										
-                                        if (indexOfSelectedPedal_u == pedalSelectedFromPacket_u16)
-                                        {
+                                            string currentDirectory = Directory.GetCurrentDirectory();
+                                            string filePath = currentDirectory + "\\PluginsData\\Common" + "\\DiyFfbPedalStateLog_" + indexOfSelectedPedal_u.ToString() + ".txt";
 
-                                            if (Plugin._calculations.dumpPedalToResponseFile[indexOfSelectedPedal_u])
-                                            //if (dumpPedalToResponseFile[indexOfSelectedPedal_u])
+                                            if (Plugin._calculations.dumpPedalToResponseFile_clearFile[indexOfSelectedPedal_u])
                                             {
-                                                // Specify the path to the file
-                                                string currentDirectory = Directory.GetCurrentDirectory();
-                                                string filePath = currentDirectory + "\\PluginsData\\Common" + "\\DiyFfbPedalStateLog_" + indexOfSelectedPedal_u.ToString() + ".txt";
-
-
-                                                // delete file 
-                                                if (true == Plugin._calculations.dumpPedalToResponseFile_clearFile[indexOfSelectedPedal_u])
-                                                {
-                                                    Plugin._calculations.dumpPedalToResponseFile_clearFile[indexOfSelectedPedal_u] = false;
-                                                    File.Delete(filePath);
-
-                                                    // write header
-                                                    if (!File.Exists(filePath))
-                                                    {
-                                                        WritePedalConfigForTrace(filePath, pedalSelectedFromPacket_u16);
-
-                                                        using (StreamWriter writer = new StreamWriter(filePath, true))
-                                                        {
-                                                            // Write the content to the file
-                                                            writer.Write("WriterIdx");
-                                                            writer.Write(", servoStateCycleCount_u32");
-                                                            writer.Write(", servoPositionTarget_i32");
-                                                            writer.Write(", servoPositionFeedback_i32");
-                                                            writer.Write(", servoPositionError_i16");
-                                                            writer.Write(", servoVoltage_fl32");
-                                                            writer.Write(", servoCurrentPercent_i16");
-                                                            writer.Write(", servoVelocityRpm_i16");
-
-                                                            writer.Write(", timeInUs_u32");
-                                                            writer.Write(", cycleCount_u32");
-                                                            writer.Write(", pedalForceRaw_fl32");
-                                                            writer.Write(", pedalForceFiltered_fl32");
-                                                            writer.Write(", forceVelEst_fl32");
-                                                            writer.Write(", targetPosition_i32");
-                                                            writer.Write(", currentSpeedInHz_i32");
-                                                            writer.Write(", brakeResistorState_b");
-                                                            writer.Write(", oscillationMonitorValue_u8");
-
-                                                            writer.Write(", admittance_expectedForce_N");
-                                                            writer.Write(", admittance_isOscillating");
-                                                            writer.Write(", admittance_admittancePsi_N");
-                                                            writer.Write(", admittance_virtualMass_kg");
-                                                            writer.Write(", admittance_virtualDamping_Ns_m");
-
-                                                            writer.Write(", admittance_virtualPosition_m");
-                                                            writer.Write(", admittance_virtualVelocity_mps");
-                                                            writer.Write(", admittance_virtualAcceleration_mps2");
-
-                                                            writer.Write("\n");
-                                                        }
-
-                                                    }
-                                                }
-
-
-
-
-
+                                                Plugin._calculations.dumpPedalToResponseFile_clearFile[indexOfSelectedPedal_u] = false;
+                                                File.Delete(filePath);
+                                            }
+                                            if (!File.Exists(filePath))
+                                            {
+                                                WritePedalConfigForTrace(filePath, pedalSelectedFromPacket_u16);
                                                 using (StreamWriter writer = new StreamWriter(filePath, true))
                                                 {
-                                                    var state = pedalState_ext_read_st.payloadPedalExtendedState_;
-                                                    writeCntr++;
-
-                                                    // Build the entire string in one line using interpolation
-
-                                                    writer.WriteLine(
-                                                        $"{writeCntr}" +
-
-                                                        $",{state.servoStateCycleCount_u32}" +
-                                                        $",{state.servoPositionTarget_i32}" +
-                                                        $",{state.servoPositionFeedback_i32}" +
-                                                        $",{state.servoPositionError_i16}" +
-                                                        $",{state.servoVoltage0p1V_i16 / 10.0f}" +
-                                                        $",{state.servoCurrentPercent_i16}" +
-                                                        $",{state.servoVelocityRpm_i16}" +
-
-                                                        $",{state.timeInUs_u32}" +
-                                                        $",{state.cycleCount_u32}" +
-                                                        $",{state.pedalForceRaw_fl32}" +
-                                                        $",{state.pedalForceFiltered_fl32}" +
-                                                        $",{state.forceVelEst_fl32}" +
-                                                        $",{state.targetPosition_i32}" +
-                                                        $",{state.currentSpeedInHz_i32}" +
-                                                        $",{state.brakeResistorState_b}" +
-                                                        $",{state.oscillationMonitorValue_u8}" +
-                                                        $",{state.admittance_expectedForce_N}" +
-                                                        $",{state.admittance_isOscillating}" +
-                                                        $",{state.admittance_admittancePsi_N}" + 
-                                                        $",{state.admittance_virtualMass_kg}" +
-                                                        $",{state.admittance_virtualDamping_Ns_m}" +
-                                                        $",{state.admittance_virtualPosition_m}" +
-                                                        $",{state.admittance_virtualVelocity_mps}" +
-                                                        $",{state.admittance_virtualAcceleration_mps2}"
-                                                        );
-
+                                                    writer.Write(PedalTraceHeader + "\n");
                                                 }
+                                            }
 
-
-
+                                            using (StreamWriter writer = new StreamWriter(filePath, true))
+                                            {
+                                                var state = pedalState_ext_read_st.payloadPedalExtendedState_;
+                                                writeCntr++;
+                                                writer.WriteLine(FormatPedalTraceRow(writeCntr, state, Pedal_position_reading[pedalSelectedFromPacket_u16], HostTimeUnixMsForTrace()));
                                             }
                                         }
                                     }
@@ -472,157 +365,41 @@ namespace DiyFfbPedal
                                 int srcBufferOffset_1 = validPairsBasicStruct[pairId].Item2;
                                 int destBuffLength = srcBufferOffset_1 - srcBufferOffset_0;
 
-                                // check for pedal extended state struct
-                                if ((destBuffLength == sizeof(DAP_state_basic_st)))
+                                // check for pedal basic state struct
+                                if (destBuffLength == sizeof(DAP_state_basic_st) && Plugin.BridgeHidPackets != null)
                                 {
-
-                                    // copy bytes to subarray
                                     Buffer.BlockCopy(buffer_appended[bridgeBufferIndex], srcBufferOffset_0, destinationArray, 0, sizeof(DAP_state_basic_st));
 
-                                    // parse byte array as config struct
-                                    DAP_state_basic_st pedalState_read_st = getStateFromBytes(destinationArray);
-
-                                    // check whether receive struct is plausible
-                                    DAP_state_basic_st* v_state = &pedalState_read_st;
-                                    byte* p_state = (byte*)v_state;
-
-                                    // payload type check
-                                    bool check_payload_state_b = false;
-                                    if (pedalState_read_st.payloadHeader_.payloadType == Constants.pedalStateBasicPayload_type)
+                                    if (Plugin.BridgeHidPackets.ProcessBasicStatePacket(
+                                        destinationArray,
+                                        PacketTransport.WirelessBridgeSerial,
+                                        0xFFFF,
+                                        out DAP_state_basic_st pedalState_read_st))
                                     {
-                                        check_payload_state_b = true;
-                                    }
-
-                                    //Pedal version and Plugin DAP version check
-                                    int pedalSelected = pedalState_read_st.payloadHeader_.PedalTag;
-                                    Pedal_version[pedalSelected] = pedalState_read_st.payloadHeader_.version;
-                                    
-
-                                    // CRC check
-                                    bool check_crc_state_b = false;
-                                    if (Plugin.checksumCalc(p_state, sizeof(payloadHeader) + sizeof(payloadPedalState_Basic)) == pedalState_read_st.payloadFooter_.checkSum)
-                                    {
-                                        check_crc_state_b = true;
-                                    }
-
-                                    if ((check_payload_state_b) && check_crc_state_b)
-                                    {
+                                        int pedalSelected = pedalState_read_st.payloadHeader_.PedalTag;
+                                        Pedal_version[pedalSelected] = pedalState_read_st.payloadHeader_.version;
+                                        Pedal_position_reading[pedalSelected] = Plugin.BridgeHidPackets.PedalPositionReading[pedalSelected];
 
                                         bufferByteAssignedToStruct.AsSpan(srcBufferOffset_0, sizeof(DAP_state_basic_st)).Fill(true);
                                         lastTrueElementIndex = Math.Max(lastTrueElementIndex, srcBufferOffset_0 + sizeof(DAP_state_basic_st));
-										
-										UInt16 pedalSelectedFromPacket_u16 = pedalState_read_st.payloadHeader_.PedalTag;
-
-                                        // Ignore wireless data if wireless communication is disabled for this pedal
-                                        if (pedalSelectedFromPacket_u16 < 3 && !Plugin.Settings.Pedal_ESPNow_Sync_flag[pedalSelectedFromPacket_u16])
-                                        {
-                                            Plugin._calculations.pedalWirelessStatus[pedalSelectedFromPacket_u16] = WirelessConnectStateEnum.PEDAL_DISCONNECT;
-                                            Plugin._calculations.rssi[pedalSelectedFromPacket_u16] = 0;
-                                            if (Plugin.Settings.vjoy_output_flag == 1 && Plugin._calculations._joystick != null)
-                                            {
-                                                switch (pedalSelectedFromPacket_u16)
-                                                {
-                                                    case 0:
-                                                        Plugin._calculations._joystick.SetAxis(0, Plugin.Settings.vjoy_order, HID_USAGES.HID_USAGE_RX);
-                                                        break;
-                                                    case 1:
-                                                        Plugin._calculations._joystick.SetAxis(0, Plugin.Settings.vjoy_order, HID_USAGES.HID_USAGE_RY);
-                                                        break;
-                                                    case 2:
-                                                        Plugin._calculations._joystick.SetAxis(0, Plugin.Settings.vjoy_order, HID_USAGES.HID_USAGE_RZ);
-                                                        break;
-                                                }
-                                            }
-                                            continue;
-                                        }
-										
-                                        // write vJoy data
-                                        Pedal_position_reading[pedalSelectedFromPacket_u16] = pedalState_read_st.payloadPedalBasicState_.joystickOutput_u16;
-                                        Plugin.rawGameOutput[pedalSelectedFromPacket_u16] = pedalState_read_st.payloadPedalBasicState_.joystickOutput_u16;
-                                        //if (Plugin.Rudder_enable_flag == false)
-                                        //{
-                                        if (Plugin.Settings.vjoy_output_flag == 1)
-                                        {
-                                            switch (pedalSelectedFromPacket_u16)
-                                            {
-
-                                                case 0:
-                                                    //joystick.SetJoystickAxis(pedalState_read_st.payloadPedalState_.joystickOutput_u16, Axis.HID_USAGE_RX);  // Center X axis
-                                                    Plugin._calculations._joystick.SetAxis(pedalState_read_st.payloadPedalBasicState_.joystickOutput_u16 / 2, Plugin.Settings.vjoy_order, HID_USAGES.HID_USAGE_RX);   // HID_USAGES Enums
-                                                    break;
-                                                case 1:
-                                                    //joystick.SetJoystickAxis(pedalState_read_st.payloadPedalState_.joystickOutput_u16, Axis.HID_USAGE_RY);  // Center X axis
-                                                    Plugin._calculations._joystick.SetAxis(pedalState_read_st.payloadPedalBasicState_.joystickOutput_u16 / 2, Plugin.Settings.vjoy_order, HID_USAGES.HID_USAGE_RY);   // HID_USAGES Enums
-                                                    break;
-                                                case 2:
-                                                    //joystick.SetJoystickAxis(pedalState_read_st.payloadPedalState_.joystickOutput_u16, Axis.HID_USAGE_RZ);  // Center X axis
-                                                    Plugin._calculations._joystick.SetAxis(pedalState_read_st.payloadPedalBasicState_.joystickOutput_u16 / 2, Plugin.Settings.vjoy_order, HID_USAGES.HID_USAGE_RZ);   // HID_USAGES Enums
-                                                    break;
-                                                default:
-                                                    break;
-                                            }
-
-                                        }
-
-                                        //check servo status change
-                                        if (Plugin._calculations.ServoStatus[pedalSelectedFromPacket_u16] == (byte)enumServoStatus.On && pedalState_read_st.payloadPedalBasicState_.servoStatus == (byte)enumServoStatus.Idle)
-                                        {
-                                            string tmp = "Pedal:" + pedalSelected + " Servo idle reach timeout, power cutoff, please restart pedal to wake it up";
-                                            ToastNotification("Wireless Connection", tmp);
-                                        }
-                                        // Force stop action
-                                        if (Plugin._calculations.ServoStatus[pedalSelectedFromPacket_u16] == (byte)enumServoStatus.On && pedalState_read_st.payloadPedalBasicState_.servoStatus == (byte)enumServoStatus.ForceStop)
-                                        {
-                                            string tmp = "Pedal:" + pedalSelected + " force Stopped";
-                                            ToastNotification("Wireless Connection", tmp);
-                                        }
-
-                                        //fill servo status
-
-                                        Plugin._calculations.ServoStatus[pedalSelectedFromPacket_u16] = pedalState_read_st.payloadPedalBasicState_.servoStatus;
-                                        Plugin._calculations.UpdateServoErrorState((int)pedalSelectedFromPacket_u16, pedalState_read_st.payloadPedalBasicState_.error_code_u8, pedalState_read_st.payloadPedalBasicState_.servoAlarmCode_u16);
-
-
-
-                                        // Firmware version for every pedal (not only the selected one), so each HOME card can show it
-                                        for (int i = 0; i < 3; i++)
-                                        {
-                                            Plugin._calculations.PedalFirmwareVersion[pedalSelected, i] = pedalState_read_st.payloadPedalBasicState_.pedalFirmwareVersion_u8[i];
-                                        }
 
                                         // GUI update
                                         if ((pedalStateHasAlreadyBeenUpdated_b == false) && (indexOfSelectedPedal_u == pedalSelected))
                                         {
-                                            //TextBox_debugOutput.Text = "Pedal pos: " + pedalState_read_st.payloadPedalState_.pedalPosition_u16;
-                                            //TextBox_debugOutput.Text += "Pedal force: " + pedalState_read_st.payloadPedalState_.pedalForce_u16;
-                                            //TextBox_debugOutput.Text += ",  Servo pos targe: " + pedalState_read_st.payloadPedalState_.servoPosition_i32;
-                                            //TextBox_debugOutput.Text += ",  Servo pos: " + pedalState_read_st.payloadPedalState_.servoPosition_i32;
-
-                                            PedalForceTravel_Tab.updatePedalState(pedalState_read_st.payloadPedalBasicState_.pedalPosition_u16, pedalState_read_st.payloadPedalBasicState_.pedalForce_u16);
+                                            ushort pos = pedalState_read_st.payloadPedalBasicState_.pedalPosition_u16;
+                                            ushort force = pedalState_read_st.payloadPedalBasicState_.pedalForce_u16;
+                                            PedalForceTravel_Tab.updatePedalState(pos, force);
                                             if (pedalKinematicTab != null && pedalKinematicTab.IsSelected)
                                             {
-                                                PedalKinematics_Tab.updatePedalState(pedalState_read_st.payloadPedalBasicState_.pedalPosition_u16);
+                                                PedalKinematics_Tab.updatePedalState(pos);
                                             }
 
                                             pedalStateHasAlreadyBeenUpdated_b = true;
-
-                                            double control_rect_value_max = 65535;
-
-
-                                            int round_x = (int)(100 * pedalState_read_st.payloadPedalBasicState_.pedalPosition_u16 / control_rect_value_max) - 1;
-                                            int x_showed = round_x + 1;
-
-                                            current_pedal_travel_state = x_showed;
+                                            current_pedal_travel_state = (int)(100 * pos / 65535.0);
                                             Plugin.pedal_state_in_ratio = (byte)current_pedal_travel_state;
 
-                                            if (dap_config_st[indexOfSelectedPedal_u].payloadPedalConfig_.travelAsJoystickOutput_u8 == 1)
-                                            {
-                                                PedalJoystick_Tab.JoystickStateUpdate(pedalState_read_st.payloadPedalBasicState_.pedalPosition_u16);
-                                            }
-                                            else
-                                            {
-                                                PedalJoystick_Tab.JoystickStateUpdate(pedalState_read_st.payloadPedalBasicState_.pedalForce_u16);
-                                            }
+                                            PedalJoystick_Tab.JoystickStateUpdate(
+                                                dap_config_st[indexOfSelectedPedal_u].payloadPedalConfig_.travelAsJoystickOutput_u8 == 1 ? pos : force);
                                         }
                                     }
                                     else
@@ -644,60 +421,34 @@ namespace DiyFfbPedal
                                 int destBuffLength = srcBufferOffset_1 - srcBufferOffset_0;
 
                                 // decode into config struct
-                                if ((destBuffLength == sizeof(DAP_config_st)))
+                                if (destBuffLength == sizeof(DAP_config_st) && Plugin.BridgeHidPackets != null)
                                 {
+                                    bool validConfig = Plugin.BridgeHidPackets.ProcessConfigPacket(
+                                        destinationArray,
+                                        PacketTransport.WirelessBridgeSerial,
+                                        0xFFFF,
+                                        out DAP_config_st pedalConfig_read_st,
+                                        out _);
 
-                                    // parse byte array as config struct
-                                    DAP_config_st pedalConfig_read_st = getConfigFromBytes(destinationArray);
-
-                                    // check whether receive struct is plausible
-                                    DAP_config_st* v_config = &pedalConfig_read_st;
-                                    byte* p_config = (byte*)v_config;
-									
-									
-
-                                    // payload type check
-                                    bool check_payload_config_b = false;
-                                    if (pedalConfig_read_st.payloadHeader_.payloadType == Constants.pedalConfigPayload_type)
-                                    {
-                                        check_payload_config_b = true;
-                                    }
-
-                                    // CRC check
-                                    bool check_crc_config_b = false;
-                                    if (Plugin.checksumCalc(p_config, sizeof(payloadHeader) + sizeof(payloadPedalConfig)) == pedalConfig_read_st.payloadFooter_.checkSum)
-                                    {
-                                        check_crc_config_b = true;
-                                    }
-
-                                    if ((check_payload_config_b) && check_crc_config_b)
+                                    if (validConfig)
                                     {
                                         UInt16 pedalSelectedFromPacket_u16 = pedalConfig_read_st.payloadHeader_.PedalTag;
                                         if (waiting_for_pedal_config[pedalSelectedFromPacket_u16])
                                         {
                                             waiting_for_pedal_config[pedalSelectedFromPacket_u16] = false;
                                             dap_config_st[pedalSelectedFromPacket_u16] = pedalConfig_read_st;
-                                            Plugin.HardwareGuard?.CaptureFromPedal(pedalSelectedFromPacket_u16, pedalConfig_read_st);
                                             updateTheGuiFromConfig();
                                         }
 
-                                            
                                         bufferByteAssignedToStruct.AsSpan(srcBufferOffset_0, sizeof(DAP_config_st)).Fill(true);
                                         lastTrueElementIndex = Math.Max(lastTrueElementIndex, srcBufferOffset_0 + sizeof(DAP_config_st));
-
-
-
                                         continue;
                                     }
                                     else
                                     {
-
                                         bufferByteAssignedToStruct_class.AsSpan(srcBufferOffset_0, sizeof(DAP_config_st)).Fill(0);
-
-                                        TextBox2.Text = "Payload config test 1: " + check_payload_config_b;
-                                        TextBox2.Text += "Payload config test 2: " + check_crc_config_b;
+                                        TextBox2.Text = "Payload config validation failed";
                                     }
-
                                 }
 
                             }
@@ -715,53 +466,20 @@ namespace DiyFfbPedal
 
                                 int destBuffLength = srcBufferOffset_1 - srcBufferOffset_0;
                                 int servoConfigMarshalSize = System.Runtime.InteropServices.Marshal.SizeOf(typeof(DAP_servo_config_st));
-                                unsafe
+                                if (destBuffLength == servoConfigMarshalSize && Plugin.BridgeHidPackets != null)
                                 {
-                                    if (destBuffLength == servoConfigMarshalSize)
+                                    byte[] destArr = new byte[destBuffLength];
+                                    Buffer.BlockCopy(buffer_appended[bridgeBufferIndex], srcBufferOffset_0, destArr, 0, destBuffLength);
+
+                                    if (Plugin.BridgeHidPackets.ProcessServoConfigPacket(destArr, destBuffLength))
                                     {
-                                        byte[] destArr = new byte[destBuffLength];
-                                        Buffer.BlockCopy(buffer_appended[bridgeBufferIndex], srcBufferOffset_0, destArr, 0, destBuffLength);
-
-                                        System.Runtime.InteropServices.GCHandle handle =
-                                            System.Runtime.InteropServices.GCHandle.Alloc(destArr,
-                                                System.Runtime.InteropServices.GCHandleType.Pinned);
-                                        try
-                                        {
-                                            DAP_servo_config_st sc = (DAP_servo_config_st)
-                                                System.Runtime.InteropServices.Marshal.PtrToStructure(
-                                                    handle.AddrOfPinnedObject(), typeof(DAP_servo_config_st));
-
-                                            bool validType = sc.payloadHeader_st.payloadType == Constants.servoConfigPayload_type;
-                                            ushort calcCrc = Plugin.checksumCalcArray(destArr,
-                                                System.Runtime.InteropServices.Marshal.SizeOf(typeof(payloadHeader)) +
-                                                System.Runtime.InteropServices.Marshal.SizeOf(typeof(payloadServoConfig)));
-                                            bool validCrc = (calcCrc == sc.payloadFooter_st.checkSum);
-
-                                            if (validType && validCrc)
-                                            {
-                                                bufferByteAssignedToStruct.AsSpan(srcBufferOffset_0, destBuffLength).Fill(true);
-                                                bufferByteAssignedToStruct_class.AsSpan(srcBufferOffset_0, destBuffLength).Fill(5); // class 5 = servo config
-                                                lastTrueElementIndex = Math.Max(lastTrueElementIndex, srcBufferOffset_0 + destBuffLength);
-
-                                                byte n = sc.payloadServoConfig_st.numValidFields;
-                                                if (n > 10) n = 10;
-                                                for (int i = 0; i < n; i++)
-                                                {
-                                                    ushort addr = sc.payloadServoConfig_st.registerAddresses[i];
-                                                    short val = (short)sc.payloadServoConfig_st.registerValues[i];
-                                                    Servo_Tab?.HandleServoModbusAck(addr, val);
-                                                    _servoRegisterPanel?.HandleServoModbusAck(addr, val);
-                                                }
-                                            }
-                                            else
-                                            {
-                                                bufferByteAssignedToStruct_class.AsSpan(srcBufferOffset_0, destBuffLength).Fill(0);
-                                            }
-                                        }
-                                        finally
-                                        {
-                                            handle.Free();
-                                        }
+                                        bufferByteAssignedToStruct.AsSpan(srcBufferOffset_0, destBuffLength).Fill(true);
+                                        bufferByteAssignedToStruct_class.AsSpan(srcBufferOffset_0, destBuffLength).Fill(5); // class 5 = servo config
+                                        lastTrueElementIndex = Math.Max(lastTrueElementIndex, srcBufferOffset_0 + destBuffLength);
+                                    }
+                                    else
+                                    {
+                                        bufferByteAssignedToStruct_class.AsSpan(srcBufferOffset_0, destBuffLength).Fill(0);
                                     }
                                 }
                             }
@@ -776,45 +494,20 @@ namespace DiyFfbPedal
 
                                 int destBuffLength = srcBufferOffset_1 - srcBufferOffset_0;
                                 int wifiChannelMarshalSize = System.Runtime.InteropServices.Marshal.SizeOf(typeof(DAP_wifi_channel_st));
-                                unsafe
+                                if (destBuffLength == wifiChannelMarshalSize && Plugin.BridgeHidPackets != null)
                                 {
-                                    if (destBuffLength == wifiChannelMarshalSize)
+                                    byte[] destArr = new byte[destBuffLength];
+                                    Buffer.BlockCopy(buffer_appended[bridgeBufferIndex], srcBufferOffset_0, destArr, 0, destBuffLength);
+
+                                    if (Plugin.BridgeHidPackets.ProcessWifiChannelPacket(destArr, destBuffLength))
                                     {
-                                        byte[] destArr = new byte[destBuffLength];
-                                        Buffer.BlockCopy(buffer_appended[bridgeBufferIndex], srcBufferOffset_0, destArr, 0, destBuffLength);
-
-                                        System.Runtime.InteropServices.GCHandle handle =
-                                            System.Runtime.InteropServices.GCHandle.Alloc(destArr,
-                                                System.Runtime.InteropServices.GCHandleType.Pinned);
-                                        try
-                                        {
-                                            DAP_wifi_channel_st wc = (DAP_wifi_channel_st)
-                                                System.Runtime.InteropServices.Marshal.PtrToStructure(
-                                                    handle.AddrOfPinnedObject(), typeof(DAP_wifi_channel_st));
-
-                                            bool validType = wc.payloadHeader_.payloadType == Constants.wifiChannelPayloadType;
-                                            ushort calcCrc = Plugin.checksumCalcArray(destArr,
-                                                System.Runtime.InteropServices.Marshal.SizeOf(typeof(payloadHeader)) +
-                                                System.Runtime.InteropServices.Marshal.SizeOf(typeof(payloadWifiChannel)));
-                                            bool validCrc = (calcCrc == wc.payloadFooter_.checkSum);
-
-                                            if (validType && validCrc)
-                                            {
-                                                bufferByteAssignedToStruct.AsSpan(srcBufferOffset_0, destBuffLength).Fill(true);
-                                                bufferByteAssignedToStruct_class.AsSpan(srcBufferOffset_0, destBuffLength).Fill(6);
-                                                lastTrueElementIndex = Math.Max(lastTrueElementIndex, srcBufferOffset_0 + destBuffLength);
-
-                                                HandleWifiChannelResponse(wc);
-                                            }
-                                            else
-                                            {
-                                                bufferByteAssignedToStruct_class.AsSpan(srcBufferOffset_0, destBuffLength).Fill(0);
-                                            }
-                                        }
-                                        finally
-                                        {
-                                            handle.Free();
-                                        }
+                                        bufferByteAssignedToStruct.AsSpan(srcBufferOffset_0, destBuffLength).Fill(true);
+                                        bufferByteAssignedToStruct_class.AsSpan(srcBufferOffset_0, destBuffLength).Fill(6);
+                                        lastTrueElementIndex = Math.Max(lastTrueElementIndex, srcBufferOffset_0 + destBuffLength);
+                                    }
+                                    else
+                                    {
+                                        bufferByteAssignedToStruct_class.AsSpan(srcBufferOffset_0, destBuffLength).Fill(0);
                                     }
                                 }
                             }
@@ -827,201 +520,97 @@ namespace DiyFfbPedal
 
                                 int destBuffLength = srcBufferOffset_1 - srcBufferOffset_0;
 
-                                if ((destBuffLength == sizeof(DAP_bridge_state_st)))
+                                if (destBuffLength == sizeof(DAP_bridge_state_st) && Plugin.BridgeHidPackets != null)
                                 {
-                                    // copy bytes to subarray
                                     Buffer.BlockCopy(buffer_appended[bridgeBufferIndex], srcBufferOffset_0, destinationArray, 0, sizeof(DAP_bridge_state_st));
-                                    // parse byte array as config struct
-                                    DAP_bridge_state_st bridge_state = getStateBridgeFromBytes(destinationArray);
-                                    string buffer_string = BitConverter.ToString(destinationArray);
-                                    // check whether receive struct is plausible
-                                    DAP_bridge_state_st* v_state = &bridge_state;
-                                    byte* p_state = (byte*)v_state;
 
-                                    // payload type check
-                                    bool check_payload_state_b = false;
-                                    if (bridge_state.payLoadHeader_.payloadType == Constants.bridgeStatePayloadType)
+                                    if (Plugin.BridgeHidPackets.ProcessBridgeStatePacket(
+                                        destinationArray,
+                                        PacketTransport.WirelessBridgeSerial,
+                                        out DAP_bridge_state_st bridge_state))
                                     {
-                                        check_payload_state_b = true;
-                                    }
-
-                                    if (bridge_state.payLoadHeader_.version != Constants.pedalConfigPayload_version && bridge_state.payLoadHeader_.payloadType == Constants.bridgeStatePayloadType)
-                                    {
-                                        if (!Version_warning_first_show_b_bridge)
-                                        {
-                                            Version_warning_first_show_b_bridge = true;
-                                            if (bridge_state.payLoadHeader_.version > Constants.pedalConfigPayload_version)
-                                            {
-                                                String MSG_tmp;
-                                                MSG_tmp = "Bridge Dap version: " + bridge_state.payLoadHeader_.version + ", Plugin DAP version: " + Constants.pedalConfigPayload_version + ". Please update Simhub Plugin.";
-                                                System.Windows.MessageBox.Show(MSG_tmp, "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
-                                            }
-                                            else
-                                            {
-                                                String MSG_tmp;
-                                                MSG_tmp = "Bridge Dap version: " + bridge_state.payLoadHeader_.version + ", Plugin DAP version: " + Constants.pedalConfigPayload_version + ". Please update Bridge Firmware.";
-                                                System.Windows.MessageBox.Show(MSG_tmp, "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
-                                            }
-                                        }
-                                    }
-                                    // CRC check
-                                    bool check_crc_state_b = false;
-                                    if (Plugin.checksumCalc(p_state, sizeof(payloadHeader) + sizeof(payloadBridgeState)) == bridge_state.payloadFooter_.checkSum)
-                                    {
-                                        check_crc_state_b = true;
-                                    }
-
-                                    if ((check_payload_state_b) && check_crc_state_b)
-                                    {
-                                        UpdateFanatecVibrationStatus(bridge_state.payloadBridgeState_.Bridge_action);
                                         bufferByteAssignedToStruct.AsSpan(srcBufferOffset_0, sizeof(DAP_bridge_state_st)).Fill(true);
                                         lastTrueElementIndex = Math.Max(lastTrueElementIndex, srcBufferOffset_0 + sizeof(DAP_bridge_state_st));
 
-                                        //Bridge_RSSI = bridge_state.payloadBridgeState_.Pedal_RSSI;
-                                        for (int pedalIDX = 0; pedalIDX < 3; pedalIDX++)
-                                        {
-                                            if (Plugin.Settings.Pedal_ESPNow_Sync_flag[pedalIDX])
-                                            {
-                                                Plugin._calculations.rssi[pedalIDX] = bridge_state.payloadBridgeState_.Pedal_RSSI_realtime[pedalIDX];
-                                            }
-                                            else
-                                            {
-                                                Plugin._calculations.rssi[pedalIDX] = 0;
-                                                Plugin._calculations.pedalWirelessStatus[pedalIDX] = WirelessConnectStateEnum.PEDAL_DISCONNECT;
-                                            }
-                                        }
-
                                         string connection_tmp = "";
                                         bool wireless_connection_update = false;
-                                        //fill the status into _calculations
-                                        //Plugin._calculations.PedalAvailability[0] = bridge_state.payloadBridgeState_.Pedal_availability_0 == 1;
-                                        //Plugin._calculations.PedalAvailability[1] = bridge_state.payloadBridgeState_.Pedal_availability_1 == 1;
-                                        //Plugin._calculations.PedalAvailability[2] = bridge_state.payloadBridgeState_.Pedal_availability_2 == 1;
-                                        //check wireless pedal connection, if status change make toast notification
                                         if (dap_bridge_state_st.payloadBridgeState_.Pedal_availability_0 != bridge_state.payloadBridgeState_.Pedal_availability_0)
                                         {
-
                                             if (dap_bridge_state_st.payloadBridgeState_.Pedal_availability_0 == 0)
                                             {
-                                                //ToastNotification("Wireless Clutch", "Connected");
                                                 connection_tmp += "Clutch Connected";
-                                                wireless_connection_update = true;
                                                 Pedal_wireless_connection_update_b[0] = true;
-
                                             }
                                             else
                                             {
-                                                ///ToastNotification("Wireless Clutch", "Disconnected");
                                                 connection_tmp += "Clutch Disconnected";
-                                                wireless_connection_update = true;
-                                                //Plugin._calculations.PedalAvailability[0] = false;
                                             }
+                                            wireless_connection_update = true;
                                             dap_bridge_state_st.payloadBridgeState_.Pedal_availability_0 = bridge_state.payloadBridgeState_.Pedal_availability_0;
-                                            //updateTheGuiFromConfig();
                                         }
-
 
                                         if (dap_bridge_state_st.payloadBridgeState_.Pedal_availability_1 != bridge_state.payloadBridgeState_.Pedal_availability_1)
                                         {
-
                                             if (dap_bridge_state_st.payloadBridgeState_.Pedal_availability_1 == 0)
                                             {
-                                                //ToastNotification("Wireless Brake", "Connected");
                                                 connection_tmp += " Brake Connected";
-                                                wireless_connection_update = true;
                                                 Pedal_wireless_connection_update_b[1] = true;
-
-
                                             }
                                             else
                                             {
-                                                //ToastNotification("Wireless Brake", "Disconnected");
                                                 connection_tmp += " Brake Disconnected";
-                                                wireless_connection_update = true;
-                                                //Plugin._calculations.PedalAvailability[1] = false;
                                             }
+                                            wireless_connection_update = true;
                                             dap_bridge_state_st.payloadBridgeState_.Pedal_availability_1 = bridge_state.payloadBridgeState_.Pedal_availability_1;
-
-                                            //updateTheGuiFromConfig();
                                         }
 
                                         if (dap_bridge_state_st.payloadBridgeState_.Pedal_availability_2 != bridge_state.payloadBridgeState_.Pedal_availability_2)
                                         {
-
                                             if (dap_bridge_state_st.payloadBridgeState_.Pedal_availability_2 == 0)
                                             {
-                                                //ToastNotification("Wireless Throttle", "Connected");
                                                 connection_tmp += " Throttle Connected";
-                                                wireless_connection_update = true;
                                                 Pedal_wireless_connection_update_b[2] = true;
-
                                             }
                                             else
                                             {
-                                                //ToastNotification("Wireless Throttle", "Disconnected");
                                                 connection_tmp += " Throttle Disconnected";
-                                                wireless_connection_update = true;
-                                                //Plugin._calculations.PedalAvailability[2] = false;
                                             }
+                                            wireless_connection_update = true;
                                             dap_bridge_state_st.payloadBridgeState_.Pedal_availability_2 = bridge_state.payloadBridgeState_.Pedal_availability_2;
-
                                         }
 
-                                        //Pedal availability status update
-                                        int PedalAvailabilityCheck = dap_bridge_state_st.payloadBridgeState_.Pedal_availability_0 + dap_bridge_state_st.payloadBridgeState_.Pedal_availability_1 + dap_bridge_state_st.payloadBridgeState_.Pedal_availability_2;
-                                        if (PedalAvailabilityCheck == 3)
+                                        int p0 = dap_bridge_state_st.payloadBridgeState_.Pedal_availability_0;
+                                        int p1 = dap_bridge_state_st.payloadBridgeState_.Pedal_availability_1;
+                                        int p2 = dap_bridge_state_st.payloadBridgeState_.Pedal_availability_2;
+                                        int count = p0 + p1 + p2;
+                                        if (count == 3)
                                         {
                                             Pedal_connect_status = (byte)PedalAvailability.ThreePedalConnect;
                                         }
-
-                                        if (PedalAvailabilityCheck == 2)
+                                        else if (count == 2)
                                         {
-                                            if (dap_bridge_state_st.payloadBridgeState_.Pedal_availability_0 == 1 && dap_bridge_state_st.payloadBridgeState_.Pedal_availability_1 == 1)
-                                            {
-                                                Pedal_connect_status = (byte)PedalAvailability.TwoPedalConnectClutchBrake;
-                                            }
-                                            if (dap_bridge_state_st.payloadBridgeState_.Pedal_availability_0 == 1 && dap_bridge_state_st.payloadBridgeState_.Pedal_availability_2 == 1)
-                                            {
-                                                Pedal_connect_status = (byte)PedalAvailability.TwoPedalConnectClutchThrottle;
-                                            }
-                                            if (dap_bridge_state_st.payloadBridgeState_.Pedal_availability_1 == 1 && dap_bridge_state_st.payloadBridgeState_.Pedal_availability_2 == 1)
-                                            {
-                                                Pedal_connect_status = (byte)PedalAvailability.TwoPedalConnectBrakeThrottle;
-                                            }
+                                            if (p0 == 1 && p1 == 1) Pedal_connect_status = (byte)PedalAvailability.TwoPedalConnectClutchBrake;
+                                            if (p0 == 1 && p2 == 1) Pedal_connect_status = (byte)PedalAvailability.TwoPedalConnectClutchThrottle;
+                                            if (p1 == 1 && p2 == 1) Pedal_connect_status = (byte)PedalAvailability.TwoPedalConnectBrakeThrottle;
                                         }
-
-                                        if (PedalAvailabilityCheck == 1)
+                                        else if (count == 1)
                                         {
-                                            if (dap_bridge_state_st.payloadBridgeState_.Pedal_availability_0 == 1)
-                                            {
-                                                Pedal_connect_status = (byte)PedalAvailability.SinglePedalClutch;
-                                            }
-                                            if (dap_bridge_state_st.payloadBridgeState_.Pedal_availability_1 == 1)
-                                            {
-                                                Pedal_connect_status = (byte)PedalAvailability.SinglePedalBrake;
-                                            }
-                                            if (dap_bridge_state_st.payloadBridgeState_.Pedal_availability_2 == 1)
-                                            {
-                                                Pedal_connect_status = (byte)PedalAvailability.SinglePedalThrottle;
-                                            }
+                                            if (p0 == 1) Pedal_connect_status = (byte)PedalAvailability.SinglePedalClutch;
+                                            if (p1 == 1) Pedal_connect_status = (byte)PedalAvailability.SinglePedalBrake;
+                                            if (p2 == 1) Pedal_connect_status = (byte)PedalAvailability.SinglePedalThrottle;
                                         }
 
                                         if (wireless_connection_update)
                                         {
                                             ToastNotification("Wireless Connection", connection_tmp);
                                             updateTheGuiFromConfig();
-                                            wireless_connection_update = false;
                                         }
-                                        //fill the version info
+
                                         for (int i = 0; i < 3; i++)
                                         {
-                                            dap_bridge_state_st.payloadBridgeState_.Bridge_firmware_version_u8[i] = bridge_state.payloadBridgeState_.Bridge_firmware_version_u8[i];
-                                            Plugin._calculations.BridgeFirmwareVersion[i] = bridge_state.payloadBridgeState_.Bridge_firmware_version_u8[i];
+                                            dap_bridge_state_st.payloadBridgeState_.Bridge_firmware_version_u8[i] =
+                                                bridge_state.payloadBridgeState_.Bridge_firmware_version_u8[i];
                                         }
-
-
-
-                                        //updateTheGuiFromConfig();
                                         continue;
                                     }
                                     else

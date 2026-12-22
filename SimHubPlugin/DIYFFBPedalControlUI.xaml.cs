@@ -479,20 +479,12 @@ namespace DiyFfbPedal
                 Servo_Tab.OpenServoRegisterWindowRequested += Servo_Tab_OpenServoRegisterWindowRequested;
             }
 
-            //auto connection with timmer
-            if (connect_timer != null)
-            {
-                connect_timer.Dispose();
-                connect_timer.Stop();
-            }
-
-            connect_timer = new System.Windows.Forms.Timer();
-            connect_timer.Tick += new EventHandler(connection_timmer_tick);
-            connect_timer.Interval = 1000; // in miliseconds try connect every 1s
-            connect_timer.Start();
+            //auto connection with timer (managed by ConnectionMonitorService)
+            AttachConnectionMonitorEvents();
+            Plugin.ConnectionMonitor.StartAutoConnectTimer(connection_timmer_tick, 1000);
             System.Threading.Thread.Sleep(50);
             EnsureCurveRedrawTimer();
-            Plugin.BridgeHidService.OnDataReceived += HidRecieveCallback;
+            AttachBridgeHidPacketEvents();
             updateTheGuiFromConfig();
             InitPedalStepFlow();
         }

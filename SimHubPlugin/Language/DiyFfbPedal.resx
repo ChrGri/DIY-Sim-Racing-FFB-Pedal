@@ -1298,13 +1298,13 @@ Example (lockup steps): var l = $prop('ShakeITMotorsV3Plugin.Export.wheelsliploc
     <value>USB (COM Port)</value>
   </data>
   <data name="DIYFFBPedalPlugin_TextWizardUsbDesc" xml:space="preserve">
-    <value> — choose this for a wired connection, or for first-time wireless pairing</value>
+    <value> — choose this for a wired USB connection</value>
   </data>
   <data name="DIYFFBPedalPlugin_TextWizardWirelessBridge" xml:space="preserve">
     <value>Wireless (ESP-NOW Bridge)</value>
   </data>
   <data name="DIYFFBPedalPlugin_TextWizardWirelessDesc" xml:space="preserve">
-    <value> — if the pedal is already paired</value>
+    <value> — connect or pair wirelessly via the Bridge</value>
   </data>
   <data name="DIYFFBPedalPlugin_TextWizardUsbPrompt" xml:space="preserve">
     <value>For first-time connection, select the pedal's USB COM port.</value>

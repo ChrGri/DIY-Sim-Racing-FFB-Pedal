@@ -39,14 +39,14 @@
                                  Checked="ConnectionMode_Changed">
                         <TextBlock TextWrapping="Wrap">
                             <Run Text="{SLoc DIYFFBPedalPlugin_TextWizardUsbComPort, 'USB (COM Port)'}" FontWeight="SemiBold"/>
-                            <Run Text="{SLoc DIYFFBPedalPlugin_TextWizardUsbDesc, ' — choose this for a wired connection, or for first-time wireless pairing'}" Foreground="#94A3B8"/>
+                            <Run Text="{SLoc DIYFFBPedalPlugin_TextWizardUsbDesc, ' — choose this for a wired USB connection'}" Foreground="#94A3B8"/>
                         </TextBlock>
                     </RadioButton>
                     <RadioButton x:Name="RbWireless" Foreground="White" FontSize="12"
                                  Checked="ConnectionMode_Changed">
                         <TextBlock TextWrapping="Wrap">
                             <Run Text="{SLoc DIYFFBPedalPlugin_TextWizardWirelessBridge, 'Wireless (ESP-NOW Bridge)'}" FontWeight="SemiBold"/>
-                            <Run Text="{SLoc DIYFFBPedalPlugin_TextWizardWirelessDesc, ' — if the pedal is already paired'}" Foreground="#94A3B8"/>
+                            <Run Text="{SLoc DIYFFBPedalPlugin_TextWizardWirelessDesc, ' — connect or pair wirelessly via the Bridge'}" Foreground="#94A3B8"/>
                         </TextBlock>
                     </RadioButton>
                 </StackPanel>

@@ -803,17 +803,8 @@ namespace DiyFfbPedal
                         ComPortHelper.DisableReceiveEvents(Plugin._serialPort[pedalIdx]);
                         System.Threading.Thread.Sleep(200);
                         Plugin.Settings.connect_status[pedalIdx] = 1;
-                        // read callback
-                        if (pedal_serial_read_timer[pedalIdx] != null)
-                        {
-                            pedal_serial_read_timer[pedalIdx].Stop();
-                            pedal_serial_read_timer[pedalIdx].Dispose();
-                        }
-                        pedal_serial_read_timer[pedalIdx] = new System.Windows.Forms.Timer();
-                        pedal_serial_read_timer[pedalIdx].Tick += new EventHandler(timerCallback_serial);
-                        pedal_serial_read_timer[pedalIdx].Tag = pedalIdx;
-                        pedal_serial_read_timer[pedalIdx].Interval = 16; // in miliseconds
-                        pedal_serial_read_timer[pedalIdx].Start();
+                        // read callback (managed by ConnectionMonitorService)
+                        Plugin.ConnectionMonitor.StartPedalSerialTimer((int)pedalIdx, timerCallback_serial, 16);
                         System.Threading.Thread.Sleep(100);
                         Serial_connect_status[pedalIdx] = true;
                         Plugin._calculations.pedalSerialStatus[pedalIdx] = ConnectStateEnum.PEDAL_ENTRY_CONNECT;
@@ -846,26 +837,17 @@ namespace DiyFfbPedal
         public void closeSerialAndStopReadCallback(uint pedalIdx)
         {
 
-            if (pedal_serial_read_timer[pedalIdx] != null)
-            {
-                pedal_serial_read_timer[pedalIdx].Stop();
-                pedal_serial_read_timer[pedalIdx].Dispose();
-            }
+            Plugin.ConnectionMonitor?.StopPedalSerialTimer((int)pedalIdx);
             if (manualDisconnect_b)
             {
                 manualDisconnect_b = false;
             }
             else
             {
-                connect_timer.Dispose();
-                connect_timer.Stop();
+                Plugin.ConnectionMonitor?.StopAutoConnectTimer();
             }
 
-            if (ESP_host_serial_timer != null)
-            {
-                ESP_host_serial_timer.Stop();
-                ESP_host_serial_timer.Dispose();
-            }
+            Plugin.ConnectionMonitor?.StopBridgeSerialTimer();
             System.Threading.Thread.Sleep(300);
 
 
@@ -1334,12 +1316,8 @@ namespace DiyFfbPedal
                     Plugin.ESPsync_serialPort.ReadBufferSize = 40960;
                     Plugin.ESPsync_serialPort.Open();
                     ComPortHelper.DisableReceiveEvents(Plugin.ESPsync_serialPort);
-                    // add timer
-                    ESP_host_serial_timer = new System.Windows.Forms.Timer();
-                    ESP_host_serial_timer.Tick += new EventHandler(timerCallback_serial_esphost_orig);
-                    ESP_host_serial_timer.Tag = 3;
-                    ESP_host_serial_timer.Interval = 8; // in miliseconds
-                    ESP_host_serial_timer.Start();
+                    // add timer (managed by ConnectionMonitorService)
+                    Plugin.ConnectionMonitor.StartBridgeSerialTimer(timerCallback_serial_esphost_orig, 8);
                     status = true;
                 }
                 catch (Exception ex)

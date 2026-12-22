@@ -144,6 +144,8 @@ namespace DiyFfbPedal
         public HardwareGuardService HardwareGuard;
         public ServoService ServoService;
         public HidDeviceController BridgeHidService;
+        public BridgeHidPacketService BridgeHidPackets;
+        public ConnectionMonitorService ConnectionMonitor;
         public WebApiServer WebServer { get; private set; }
         public EffectPipelineUdpListener EffectUdpListener { get; private set; }
         // user effect scripts streamed as offset samples to the pedals
@@ -1225,6 +1227,8 @@ namespace DiyFfbPedal
             try { EffectUdpListener?.Dispose(); } catch { }
             try { EffectPipelines?.DisposeExternalTimer(); } catch { }
             try { WebServer?.Dispose(); } catch { }
+            try { ConnectionMonitor?.Dispose(); } catch { }
+            try { BridgeHidPackets?.Dispose(); } catch { }
             BridgeHidService.Dispose();
             // close serial communication
             if (wpfHandle != null)
@@ -1344,6 +1348,8 @@ namespace DiyFfbPedal
             HardwareGuard = new HardwareGuardService(this);
             ServoService = new ServoService(this);
             BridgeHidService = new HidDeviceController(Constants.VendorId, Constants.BridgePid, Constants.TargetUsagePage);
+            BridgeHidPackets = new BridgeHidPacketService(this);
+            ConnectionMonitor = new ConnectionMonitorService(this);
             try
             {
                 WebServer = new WebApiServer(this);
