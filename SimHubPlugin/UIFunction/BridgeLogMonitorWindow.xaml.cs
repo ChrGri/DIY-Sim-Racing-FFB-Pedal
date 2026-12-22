@@ -28,7 +28,7 @@ namespace DiyFfbPedal.UIFunction
         }
 
         private void btn_serial_clear_bridge_Click(object sender, RoutedEventArgs e) => _owner?.btn_serial_clear_bridge_Click(sender, e);
-        private void btn_serial_export_bridge_Click(object sender, RoutedEventArgs e) => _owner?.ExportLogToFile(_owner.Plugin?._calculations?.GetBridgeLog(), TextBox_serialMonitor_bridge?.Text, "bridge_log", "Export Bridge Logs");
+        private void btn_serial_export_bridge_Click(object sender, RoutedEventArgs e) => _owner?.ExportLogToFile(_owner.Plugin?._calculations?.GetBridgeLog(), TextBox_serialMonitor_bridge?.Text, "Bridge", "Export Bridge Logs");
         private void btn_bridge_debug_Click(object sender, RoutedEventArgs e) => _owner?.btn_Bridge_print_debug_Click(sender, e);
         private void Checkbox_auto_remove_serial_line_bridge_Checked(object sender, RoutedEventArgs e) => _owner?.Checkbox_auto_remove_serial_line_bridge_Checked(sender, e);
         private void Checkbox_auto_remove_serial_line_bridge_Unchecked(object sender, RoutedEventArgs e) => _owner?.Checkbox_auto_remove_serial_line_bridge_Unchecked(sender, e);

@@ -64,16 +64,16 @@ namespace DiyFfbPedal
         private void btn_Serial_Window_export_Click(object sender, RoutedEventArgs e)
         {
             if (_main_UI == null) return;
-            string pedalName = PedalIndex >= 0 && PedalIndex < PedalConstStrings.PedalID.Length
-                ? PedalConstStrings.PedalID[PedalIndex].ToLowerInvariant()
-                : $"pedal{PedalIndex}";
+            string deviceName = PedalIndex >= 0 && PedalIndex < PedalConstStrings.PedalID.Length
+                ? PedalConstStrings.PedalID[PedalIndex]
+                : $"Pedal{PedalIndex}";
             string title = PedalIndex >= 0 && PedalIndex < PedalConstStrings.PedalID.Length
                 ? $"Export {PedalConstStrings.PedalID[PedalIndex]} Serial Logs"
                 : "Export Pedal Serial Logs";
             _main_UI.ExportLogToFile(
                 _main_UI.Plugin?._calculations?.GetPedalSerialLog(PedalIndex),
                 TextBox_SerialMonitor.Text,
-                $"pedal_{pedalName}_log",
+                deviceName,
                 title);
         }
 

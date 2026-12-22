@@ -1481,6 +1481,21 @@ namespace DiyFfbPedal
                 Filter = "Text files (*.txt)|*.txt|All files (*.*)|*.*",
                 FileName = $"{defaultPrefix}_{DateTime.Now:yyyyMMdd_HHmmss}.txt"
             };
+            if (Plugin != null && !string.IsNullOrEmpty(Plugin.logFolderPath))
+            {
+                try
+                {
+                    if (!System.IO.Directory.Exists(Plugin.logFolderPath))
+                    {
+                        System.IO.Directory.CreateDirectory(Plugin.logFolderPath);
+                    }
+                    dlg.InitialDirectory = Plugin.logFolderPath;
+                }
+                catch
+                {
+                    // Fallback to dialog default directory if log folder cannot be created/accessed.
+                }
+            }
             if (dlg.ShowDialog() == true)
             {
                 try
