@@ -182,11 +182,13 @@ StepperWithLimits::StepperWithLimits(uint8_t pinStep, uint8_t pinDirection,
   if (isStableReady) {
     if (ActiveSerial)
       ActiveSerial->println("Stable servo ready signal detected");
+    sendEspNowLogMessage("Stable servo ready signal detected");
   } else {
     if (ActiveSerial)
       ActiveSerial->println(
           "Stable servo ready signal not detected. Proceeding anyway, since "
           "servo parameters might not have been flashed yet.");
+    sendEspNowLogMessage("SRDY not detected (timeout), proceeding without ID sweep");
   }
   // No ready signal: the servo is probably unpowered (TX stays at its idle level)
   allowSlaveIdSweep_b = isStableReady;
@@ -245,6 +247,7 @@ StepperWithLimits::StepperWithLimits(uint8_t pinStep, uint8_t pinDirection,
     ActiveSerial->println(
         "No servo found. Waiting for the servo (no restart), retrying every "
         "few seconds...");
+    sendEspNowLogMessage("No servo found. Waiting for the servo...");
   }
 
   // 5. Spawn the dedicated FreeRTOS task for continuous Modbus telemetry

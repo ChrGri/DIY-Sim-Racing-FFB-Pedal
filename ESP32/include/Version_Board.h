@@ -1,5 +1,5 @@
 
-const char *DAP_FIRMWARE_VERSION = "26.51.07";
+const char *DAP_FIRMWARE_VERSION = "26.52.02";
 
 #if PCB_VERSION==3
 	#define CONTROL_BOARD "V3_ESP32"

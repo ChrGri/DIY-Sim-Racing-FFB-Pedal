@@ -675,6 +675,9 @@ static const uint32_t s_secondsPerMinute_u32 = 60;
 // alias to serial stream, thus it can dynamically switch depending on board
 extern Stream *ActiveSerial;
 
+// Cross-module boot/diagnostic ESP-NOW log helper (no-op when ESPNOW_Enable is off)
+void sendEspNowLogMessage(const char *fmt, ...);
+
 #define BAUDRATE_U32 3000000U
 
 // Servo TX is never released, on all boards (see "Servo UART options" above)

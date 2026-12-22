@@ -50,7 +50,8 @@ ADS1256& ADC()
   static bool firstTime = true;
   if (firstTime)
   {
-    ActiveSerial->println("Starting ADC");  
+    ActiveSerial->println("Starting ADC");
+    sendEspNowLogMessage("Starting ADC (ADS1256)");
     adc.initSpi(s_adcClockMHz_fl32);
     delay(1000);
     
@@ -62,6 +63,7 @@ ADS1256& ADC()
     
     
     ActiveSerial->println("ADC Started");
+    sendEspNowLogMessage("ADC Started (ADS1256)");
     
     adc.waitDRDY(); // wait for DRDY to go low before changing multiplexer register
     if ( fabsf(CONVERSION_FACTOR) > 0.01f)

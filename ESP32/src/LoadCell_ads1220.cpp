@@ -98,6 +98,9 @@ ADS1220_WE& getADC()
       ActiveSerial->printf("ADS1220 not found! (attempt %lu) reg0..3: 0x%02X 0x%02X 0x%02X 0x%02X, DRDY=%d\n",
                            (unsigned long)attempt_u32, regs_au8[0], regs_au8[1], regs_au8[2], regs_au8[3],
                            digitalRead(FFB_ADS1220_DRDY));
+      sendEspNowLogMessage("ADS1220 not found! (attempt %lu) reg0..3: 0x%02X 0x%02X 0x%02X 0x%02X, DRDY=%d",
+                           (unsigned long)attempt_u32, regs_au8[0], regs_au8[1], regs_au8[2], regs_au8[3],
+                           digitalRead(FFB_ADS1220_DRDY));
       if ((regs_au8[0] | regs_au8[1] | regs_au8[2] | regs_au8[3]) == 0)
       {
         ActiveSerial->println("Hint: all zeros -> unpowered, measure SCLK<->DGND on the ADS1220 module. ~24 Ohm = faulty module batch (SCLK shorted to GND), replace the module.");

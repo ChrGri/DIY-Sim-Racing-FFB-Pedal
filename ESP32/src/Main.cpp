@@ -462,6 +462,25 @@ char *g_apHost_pc;
 
 // ESPNOW (shared MAC/role helpers are always included)
 #include "WirelessCommunication_pedal.h"
+#include <stdarg.h>
+
+void sendEspNowLogMessage(const char *fmt, ...) {
+#ifdef ESPNOW_Enable
+  if (!wirelessComm.isStarted())
+    return;
+  char msgBuf[220];
+  va_list args;
+  va_start(args, fmt);
+  int len = vsnprintf(msgBuf, sizeof(msgBuf), fmt, args);
+  va_end(args);
+  if (len <= 0)
+    return;
+  wirelessComm.sendLogToBridgeReliable("Pedal:%d %s", (int)s_localPedalType_u8,
+                                       msgBuf);
+#else
+  (void)fmt;
+#endif
+}
 #ifdef ESPNOW_Enable
 TaskHandle_t Task6;
 #endif
@@ -913,6 +932,10 @@ static void homingTimeoutCallback(void *arg) {
   if (ActiveSerial) {
     ActiveSerial->println("homing timeout");
   }
+  sendEspNowLogMessage("Homing timeout, restarting...");
+#ifdef ESPNOW_Enable
+  wirelessComm.waitTxIdle(20);
+#endif
   ESP.restart();
 }
 
@@ -955,6 +978,7 @@ void performPedalHomingSequence(DapConfig_t dap_config_st_homing) {
 
   // find the min & max endstops
   ActiveSerial->println("Start homing");
+  sendEspNowLogMessage("Start homing");
   updatePedalCalcParameters(dap_config_st_homing);
   stepper->findMinMaxSensorless(dap_config_st_homing);
 
@@ -964,6 +988,8 @@ void performPedalHomingSequence(DapConfig_t dap_config_st_homing) {
   ActiveSerial->println(stepper->getLimitMin());
   ActiveSerial->print("Max Position is ");
   ActiveSerial->println(stepper->getLimitMax());
+  sendEspNowLogMessage("Homing done: min=%d max=%d", stepper->getLimitMin(),
+                       stepper->getLimitMax());
 
   pedalLED.setPixelColor(0, 0x80, 0x00, 0x80); // purple
   pedalLED.show();
@@ -1410,6 +1436,54 @@ void setup() {
   ActiveSerial->println("Config sent successfully");
   // interprete config values
   dap_calculationVariables_st.updateFromConfig(dap_config_st_local);
+
+  // Start Wi-Fi / ESP-NOW early so boot diagnostics (servo, ADC, homing) can
+  // reach the Bridge immediately. The periodic 2ms TX task is still started
+  // at the end of setup() after hardware & queues are ready, and no ESP-NOW
+  // TX is emitted during loadcell bias/variance calibration.
+#ifdef ESPNOW_Enable
+  dap_calculationVariables_st.rudderStatus_b = false;
+  dap_calculationVariables_st.helicopterRudderStatus_b = false;
+  dap_calculationVariables_st.rudderBrakeStatus_b = false;
+  ActiveSerial->println("Starting ESP-NOW early...");
+  ActiveSerial->printf("[Boot] Heap before wirelessComm.begin(): Free=%u "
+                       "Min=%u LargestFreeBlock=%u\n",
+                       esp_get_free_heap_size(),
+                       esp_get_minimum_free_heap_size(),
+                       heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+  wirelessComm.begin(loadMacAddressesFromEeprom());
+  ActiveSerial->printf("[Boot] Heap after wirelessComm.begin(): Free=%u Min=%u "
+                       "LargestFreeBlock=%u\n",
+                       esp_get_free_heap_size(),
+                       esp_get_minimum_free_heap_size(),
+                       heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+  // Stage 1 boot info via reliable ESP-NOW log
+  wirelessComm.sendLogToBridgeReliable(
+      "Pedal:%d DAP version: %d",
+      (int)s_localPedalType_u8, DAP_VERSION_CONFIG_U8);
+#ifdef LOWER_WIFI_TRANSMISSION_POWER
+  wirelessComm.sendLogToBridgeReliable(
+      "Pedal:%d WIFI TX Power set to 8.5dBm",
+      (int)s_localPedalType_u8);
+#endif
+  wirelessComm.sendLogToBridgeReliable(
+      "Pedal:%d Control Board: %s, Firmware: %s",
+      (int)s_localPedalType_u8, CONTROL_BOARD, DAP_FIRMWARE_VERSION);
+  {
+    const uint8_t *om = wirelessComm.getOwnMac();
+    const uint8_t *hm = wirelessComm.getHostMac();
+    wirelessComm.sendLogToBridgeReliable(
+        "Pedal:%d Own MAC: %02X:%02X:%02X:%02X:%02X:%02X, Bridge MAC: "
+        "%02X:%02X:%02X:%02X:%02X:%02X, ch: %d",
+        (int)s_localPedalType_u8, om[0], om[1], om[2], om[3], om[4], om[5],
+        hm[0], hm[1], hm[2], hm[3], hm[4], hm[5], wirelessComm.getChannel());
+  }
+  wirelessComm.sendLogToBridgeReliable(
+      "Pedal:%d Boot heap after wireless: Free=%u Min=%u Blk=%u",
+      (int)s_localPedalType_u8, esp_get_free_heap_size(),
+      esp_get_minimum_free_heap_size(),
+      heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+#endif
   // updatePedalCalcParameters(dap_config_st_local);
   // loadcell
   /*
@@ -1471,6 +1545,7 @@ void setup() {
     pedalLED.setPixelColor(0, 0x80, 0x20, 0x00); // orange (waiting for servo)
     pedalLED.show();
     ActiveSerial->println("Pedal waiting for the servo...");
+    sendEspNowLogMessage("Pedal waiting for the servo...");
   }
   // Check if wakeup only by plugin trigger is requested
   else if (dap_config_st_local.payloadPedalConfig_st.wakeOnPluginOnly_u8 == 1) {
@@ -1482,11 +1557,15 @@ void setup() {
     pedalLED.show();
     ActiveSerial->println("Pedal in STANDBY: Waiting for plugin wakeup trigger "
                           "or pedal press...");
+    sendEspNowLogMessage("Pedal in STANDBY: waiting for wakeup or press");
   } else {
     g_pedalOperationalState_u8 = (uint8_t)PEDAL_STATE_ACTIVE_E;
     performPedalHomingSequence(dap_config_st_local);
   }
 
+  // Re-read the latest config in case an ESP-NOW config packet arrived while
+  // hardware initialization / homing was running, so we don't overwrite it.
+  global_dap_config_class.getConfig(&dap_config_st_local, 500);
   // send to config handling task
   xQueueSend(s_configUpdateAvailableQueue, &dap_config_st_local, portMAX_DELAY);
 
@@ -1707,23 +1786,11 @@ void setup() {
 
 #endif
 
-  // enable ESP-NOW
+  // start periodic ESP-NOW TX task (wirelessComm.begin() already ran early in setup())
 #ifdef ESPNOW_Enable
-  dap_calculationVariables_st.rudderStatus_b = false;
-  dap_calculationVariables_st.helicopterRudderStatus_b = false;
-  dap_calculationVariables_st.rudderBrakeStatus_b = false;
-  ActiveSerial->println("Starting ESP now tasks");
-  ActiveSerial->printf("[Boot] Heap before wirelessComm.begin(): Free=%u "
-                       "Min=%u LargestFreeBlock=%u\n",
-                       esp_get_free_heap_size(),
-                       esp_get_minimum_free_heap_size(),
-                       heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
-  wirelessComm.begin(loadMacAddressesFromEeprom());
-  ActiveSerial->printf("[Boot] Heap after wirelessComm.begin(): Free=%u Min=%u "
-                       "LargestFreeBlock=%u\n",
-                       esp_get_free_heap_size(),
-                       esp_get_minimum_free_heap_size(),
-                       heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+  if (!wirelessComm.isInitialStatusDone()) {
+    wirelessComm.begin(loadMacAddressesFromEeprom());
+  }
   ActiveSerial->println("ESPNOW initialized, add task in");
   addScheduledTask(espNowCommunicationTaskTx, "ESPNOW_update_Task",
                    REPETITION_INTERVAL_ESPNOW_TASK_IN_US_I64,
@@ -1735,56 +1802,22 @@ void setup() {
                        esp_get_minimum_free_heap_size(),
                        heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
   ActiveSerial->println("ESPNOW task added");
-  delay(500);
-#endif
-
-#ifdef ESPNOW_Enable
-  // print out basic pedal info via espnow
-  wirelessComm.sendLogToBridge(
-      "Pedal:%d DAP version: %d",
-      dap_config_st_local.payloadPedalConfig_st.pedalType_u8,
-      DAP_VERSION_CONFIG_U8);
-  delay(15);
-#ifdef LOWER_WIFI_TRANSMISSION_POWER
-  wirelessComm.sendLogToBridge(
-      "Pedal:%d WIFI TX Power set to 8.5dBm",
-      dap_config_st_local.payloadPedalConfig_st.pedalType_u8);
-  delay(15);
-#endif
-  wirelessComm.sendLogToBridge(
-      "Pedal:%d Control Board: %s, Firmware: %s",
-      dap_config_st_local.payloadPedalConfig_st.pedalType_u8, CONTROL_BOARD,
-      DAP_FIRMWARE_VERSION);
-  delay(15);
-  {
-    const uint8_t *om = wirelessComm.getOwnMac();
-    const uint8_t *hm = wirelessComm.getHostMac();
-    wirelessComm.sendLogToBridge(
-        "Pedal:%d Own MAC: %02X:%02X:%02X:%02X:%02X:%02X, Bridge MAC: "
-        "%02X:%02X:%02X:%02X:%02X:%02X, ch: %d",
-        dap_config_st_local.payloadPedalConfig_st.pedalType_u8, om[0], om[1],
-        om[2], om[3], om[4], om[5], hm[0], hm[1], hm[2], hm[3], hm[4], hm[5],
-        wirelessComm.getChannel());
-    delay(15);
-  }
-  wirelessComm.sendLogToBridge(
+  // Stage 3 boot info (hardware-dependent values available after init/homing)
+  wirelessComm.sendLogToBridgeReliable(
       "Pedal:%d Servo Voltage: %.0f V, Rail pitch set to %d mm.",
       dap_config_st_local.payloadPedalConfig_st.pedalType_u8,
       (float)stepper->getServosVoltage() / 10.0f,
       dap_config_st_local.payloadPedalConfig_st.spindlePitch_mmPerRev_u8);
-  delay(15);
-  wirelessComm.sendLogToBridge(
+  wirelessComm.sendLogToBridgeReliable(
       "Pedal:%d Loadcell shifting: %.3f kg, Stdev: %.4f",
       dap_config_st_local.payloadPedalConfig_st.pedalType_u8,
       loadcell->getBiasEstimate(), loadcell->getStandardDeviationEstimate());
-  delay(15);
-  wirelessComm.sendLogToBridge(
+  wirelessComm.sendLogToBridgeReliable(
       "Pedal:%d Min pos: %d, Max pos: %d, Current pos: %d",
       dap_config_st_local.payloadPedalConfig_st.pedalType_u8,
       stepper->getLimitMin(), stepper->getLimitMax(),
       stepper->getCurrentPosition());
-  delay(15);
-  wirelessComm.sendLogToBridge(
+  wirelessComm.sendLogToBridgeReliable(
       "Pedal:%d Setup end.",
       dap_config_st_local.payloadPedalConfig_st.pedalType_u8);
 #endif

@@ -141,7 +141,7 @@ void BridgeApp::setup()
                                    REPETITION_INTERVAL_HID_TX_TASK, TASK_PRIORITY_HID_TX_TASK,
                                    CORE_ID_HID_TX_TASK, STACK_SIZE_HID_TX_TASK);
 
-    g_messageQueueHandle_pv = xQueueCreate(10, sizeof(PayloadHidMessage_t));
+    g_messageQueueHandle_pv = xQueueCreate(32, sizeof(PayloadHidMessage_t));
     if (g_messageQueueHandle_pv == nullptr) {
         Serial.println("[L]Error during xqueue creation.");
         esp_restart();

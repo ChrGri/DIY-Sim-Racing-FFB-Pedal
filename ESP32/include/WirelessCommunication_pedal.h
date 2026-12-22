@@ -173,10 +173,12 @@ void sWirelessCommSentTrampoline(const esp_now_send_info_t *info,
 class WirelessCommunicationPedal {
 public:
   void begin(const DapMacAddresses_t &macCfg) {
-    DapConfig_t dap_config_espnow_init_st;
-    global_dap_config_class.getConfig(&dap_config_espnow_init_st, 500);
-    s_localPedalType_u8 =
-        dap_config_espnow_init_st.payloadPedalConfig_st.pedalType_u8;
+    DapConfig_t dap_config_espnow_init_st = {};
+    if (s_localPedalType_u8 >= 3 &&
+        global_dap_config_class.getConfig(&dap_config_espnow_init_st, 500)) {
+      s_localPedalType_u8 =
+          dap_config_espnow_init_st.payloadPedalConfig_st.pedalType_u8;
+    }
 
     WiFi.mode(WIFI_MODE_STA);
     WiFi.disconnect(false, false);
@@ -318,7 +320,23 @@ public:
         role, _currentChannel, _txSuccessCount, _txFailCount,
         _diagRxFromHost_u32, lastRx, (int)_rssi[3]);
   }
-  bool isTxBusy() const { return _txInFlight_b || millis() < _noMemBackoffUntil_ms; }
+  bool isTxBusy() const {
+    portENTER_CRITICAL(&_txMux);
+    bool busy = _txInFlight_b || (millis() < _noMemBackoffUntil_ms);
+    portEXIT_CRITICAL(&_txMux);
+    return busy;
+  }
+  void waitTxIdle(uint32_t timeoutMs = 20) const {
+    uint32_t start = millis();
+    while (millis() - start < timeoutMs) {
+      portENTER_CRITICAL(&_txMux);
+      bool inFlight = _txInFlight_b;
+      portEXIT_CRITICAL(&_txMux);
+      if (!inFlight)
+        return;
+      vTaskDelay(pdMS_TO_TICKS(1));
+    }
+  }
   uint32_t getLastTxTime() const { return _lastTxTime; }
   uint32_t getLastRxTime() const { return _lastRxTime; }
 
@@ -468,7 +486,7 @@ public:
   }
 
   void sendLogToBridge(const char *fmt, ...) {
-    if (isAllZero(_hostMac)) return;
+    if (!_started || isAllZero(_hostMac)) return;
     uint8_t buffer[250];
     char textBuf[240];
     va_list args;
@@ -486,6 +504,39 @@ public:
     memcpy(&buffer[4], textBuf, len);
     logDebug("TX Log: %s", textBuf);
     sendTo(_hostMac, buffer, 4 + len);
+  }
+
+  // Reliable log sender for task contexts (never call from handleRecv() / Wi-Fi
+  // callback context because it may vTaskDelay while waiting for the previous
+  // TX ACK). Uses 6ms pacing to stay gentle on the Bridge USB HID drain rate
+  // (~4ms per 239B frame) and bounded retry (40ms) so an offline Bridge never
+  // stalls boot.
+  void sendLogToBridgeReliable(const char *fmt, ...) {
+    if (!_started || isAllZero(_hostMac)) return;
+    uint8_t buffer[250];
+    char textBuf[240];
+    va_list args;
+    va_start(args, fmt);
+    int len = vsnprintf(textBuf, sizeof(textBuf), fmt, args);
+    va_end(args);
+    if (len <= 0)
+      return;
+    if (len > 235)
+      len = 235;
+    buffer[0] = DAP_PAYLOAD_TYPE_ESPNOW_LOG_U8;
+    buffer[1] = ESPNOW_LOG_MAGIC_KEY_U8;
+    buffer[2] = ESPNOW_LOG_MAGIC_KEY_2_U8;
+    buffer[3] = (uint8_t)len;
+    memcpy(&buffer[4], textBuf, len);
+    logDebug("TX ReliableLog: %s", textBuf);
+
+    constexpr uint32_t kMinIntervalMs = 6;
+    uint32_t now = millis();
+    if (_lastReliableLogMs != 0 && (now - _lastReliableLogMs) < kMinIntervalMs) {
+      vTaskDelay(pdMS_TO_TICKS(kMinIntervalMs - (now - _lastReliableLogMs)));
+    }
+    sendToWithRetry(_hostMac, buffer, 4 + len, 40);
+    _lastReliableLogMs = millis();
   }
 
   void handleRecv(const esp_now_recv_info_t *info, const uint8_t *data,
@@ -680,7 +731,9 @@ public:
     (void)info;
     // Flow control (see sendTo() below): a send is only "in flight" until
     // this callback fires, one way or the other.
+    portENTER_CRITICAL(&_txMux);
     _txInFlight_b = false;
+    portEXIT_CRITICAL(&_txMux);
     if (status == ESP_NOW_SEND_SUCCESS) {
       _txSuccessCount++;
     } else {
@@ -727,8 +780,10 @@ private:
   // in-flight (cleared by handleSent(), with a 25ms safety-timeout
   // auto-recovery in case the callback is ever dropped), and back off for
   // 15ms after any ESP_ERR_ESPNOW_NO_MEM before attempting another send.
+  mutable portMUX_TYPE _txMux = portMUX_INITIALIZER_UNLOCKED;
   bool _txInFlight_b = false;
   uint32_t _noMemBackoffUntil_ms = 0;
+  uint32_t _lastReliableLogMs = 0;
   uint32_t _txNoMemCount_u32 = 0;
   uint32_t _txBusySkipCount_u32 = 0;
 
@@ -755,7 +810,9 @@ private:
 
   esp_err_t sendTo(const uint8_t *mac, const uint8_t *data, size_t len) {
     uint32_t now = millis();
+    portENTER_CRITICAL(&_txMux);
     if (now < _noMemBackoffUntil_ms) {
+      portEXIT_CRITICAL(&_txMux);
       _txBusySkipCount_u32++;
       return ESP_ERR_ESPNOW_NO_MEM;
     }
@@ -765,19 +822,25 @@ private:
         // or stalled) - don't let one lost callback wedge TX forever.
         _txInFlight_b = false;
       } else {
+        portEXIT_CRITICAL(&_txMux);
         _txBusySkipCount_u32++;
         return ESP_ERR_ESPNOW_INTERNAL;
       }
     }
     _txInFlight_b = true;
     _lastTxTime = now;
+    portEXIT_CRITICAL(&_txMux);
     esp_err_t res = esp_now_send(mac, data, len);
     if (res != ESP_OK) {
+      portENTER_CRITICAL(&_txMux);
       _txInFlight_b = false;
+      if (res == ESP_ERR_ESPNOW_NO_MEM) {
+        _noMemBackoffUntil_ms = now + 15;
+      }
+      portEXIT_CRITICAL(&_txMux);
       _txErrCount++;
       _lastTxErr = res;
       if (res == ESP_ERR_ESPNOW_NO_MEM) {
-        _noMemBackoffUntil_ms = now + 15;
         _txNoMemCount_u32++;
       }
       logDebug("TX failed: %s", esp_err_to_name(res));
@@ -940,7 +1003,9 @@ private:
     configDataPackage_t configPackage_st;
     configPackage_st.config_st = dap_config_espnow_recv_st;
     s_localPedalType_u8 = dap_config_espnow_recv_st.payloadPedalConfig_st.pedalType_u8;
-    xQueueSend(s_configUpdateAvailableQueue, &configPackage_st, 0);
+    if (s_configUpdateAvailableQueue != NULL) {
+      xQueueSend(s_configUpdateAvailableQueue, &configPackage_st, 0);
+    }
     if (dap_config_espnow_recv_st.payloadHeader_st.storeToEeprom_u8 == 1) {
       g_configUpdateBuzzer_b = true;
     }
@@ -1224,8 +1289,10 @@ private:
       _currentChannel = newCh;
       esp_wifi_set_channel(newCh, WIFI_SECOND_CHAN_NONE);
       g_saveWifiChannelDeferred_b = true;
-      ActiveSerial->printf("Switched Wi-Fi channel to %d via ESP-NOW SET_REQ\n",
-                           newCh);
+      if (ActiveSerial) {
+        ActiveSerial->printf("Switched Wi-Fi channel to %d via ESP-NOW SET_REQ\n",
+                             newCh);
+      }
     }
     logDebug("RX WifiChannel SET_REQ -> %u", newCh);
   }
@@ -1259,11 +1326,13 @@ private:
         memcpy(_pairingBridgeMac, incomingReg.pairedMac_aau8[3], 6);
         _pairingLockUntil_ms = millis() + 60000;
         _needSendPairingReply_b = true;
-        ActiveSerial->printf(
-            "[PAIR] Beacon from %02X:%02X:%02X:%02X:%02X:%02X on ch=%u\n",
-            _pairingBridgeMac[0], _pairingBridgeMac[1], _pairingBridgeMac[2],
-            _pairingBridgeMac[3], _pairingBridgeMac[4], _pairingBridgeMac[5],
-            _currentChannel);
+        if (ActiveSerial) {
+          ActiveSerial->printf(
+              "[PAIR] Beacon from %02X:%02X:%02X:%02X:%02X:%02X on ch=%u\n",
+              _pairingBridgeMac[0], _pairingBridgeMac[1], _pairingBridgeMac[2],
+              _pairingBridgeMac[3], _pairingBridgeMac[4], _pairingBridgeMac[5],
+              _currentChannel);
+        }
       }
       return;
     }
@@ -1307,9 +1376,11 @@ private:
     }
 
     if (mySlot >= 0 && s_localPedalType_u8 != (uint8_t)mySlot) {
-      ActiveSerial->printf("[ESP-NOW] Pairing table sync: Bridge assigned "
-                           "this pedal to role %d!\n",
-                           (int)mySlot);
+      if (ActiveSerial) {
+        ActiveSerial->printf("[ESP-NOW] Pairing table sync: Bridge assigned "
+                             "this pedal to role %d!\n",
+                             (int)mySlot);
+      }
       g_newAssignedRole_u8 = (uint8_t)mySlot;
       g_assignmentUpdate_b = true;
     }
@@ -1441,6 +1512,8 @@ public:
   uint32_t getRudderTxPeerAddFailCount() const { return 0; }
   void pollWirelessDiscoveryAndRecovery() {}
   void sendLogToBridge(const char *, ...) {}
+  void sendLogToBridgeReliable(const char *, ...) {}
+  void waitTxIdle(uint32_t = 20) const {}
 };
 static WirelessCommunicationPedal wirelessComm;
 #endif
