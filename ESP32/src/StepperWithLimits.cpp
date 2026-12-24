@@ -247,7 +247,7 @@ StepperWithLimits::StepperWithLimits(uint8_t pinStep, uint8_t pinDirection,
     ActiveSerial->println(
         "No servo found. Waiting for the servo (no restart), retrying every "
         "few seconds...");
-    sendEspNowLogMessage("No servo found. Waiting for the servo...");
+    sendEspNowAlertLogMessage("No servo found. Waiting for the servo...");
   }
 
   // 5. Spawn the dedicated FreeRTOS task for continuous Modbus telemetry

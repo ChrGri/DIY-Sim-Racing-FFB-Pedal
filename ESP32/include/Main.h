@@ -677,6 +677,9 @@ extern Stream *ActiveSerial;
 
 // Cross-module boot/diagnostic ESP-NOW log helper (no-op when ESPNOW_Enable is off)
 void sendEspNowLogMessage(const char *fmt, ...);
+// Same as sendEspNowLogMessage(), but falls back to an all-channel broadcast
+// when the pedal is unpaired (no Bridge MAC yet), for critical hardware alerts.
+void sendEspNowAlertLogMessage(const char *fmt, ...);
 
 #define BAUDRATE_U32 3000000U
 

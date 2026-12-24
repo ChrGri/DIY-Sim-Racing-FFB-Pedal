@@ -268,6 +268,7 @@ public:
 
   bool isStarted() const { return _started; }
   bool isInitialStatusDone() const { return _initialStatus; }
+  bool hasHostMac() const { return !isAllZero(_hostMac); }
   const uint8_t *getOwnMac() const { return _ownMac; }
   const uint8_t *getHostMac() const { return _hostMac; }
   const uint8_t *getPedalMac(uint8_t idx) const {
@@ -556,6 +557,64 @@ public:
     }
     sendToWithRetry(_hostMac, buffer, 4 + len, 40);
     _lastReliableLogMs = millis();
+  }
+
+  // Sends a reliable log to the paired Bridge if provisioned, or broadcasts
+  // across Wi-Fi channels (or the locked pairing channel) when unpaired so
+  // critical hardware faults (e.g., missing servo) still reach the Bridge
+  // before pairing/assignment. Task-context only (uses vTaskDelay).
+  void sendLogToBridgeOrBroadcast(const char *fmt, ...) {
+    if (!_started) return;
+    uint8_t buffer[250];
+    char textBuf[240];
+    va_list args;
+    va_start(args, fmt);
+    int len = vsnprintf(textBuf, sizeof(textBuf), fmt, args);
+    va_end(args);
+    if (len <= 0)
+      return;
+    if (len > 235)
+      len = 235;
+    buffer[0] = DAP_PAYLOAD_TYPE_ESPNOW_LOG_U8;
+    buffer[1] = ESPNOW_LOG_MAGIC_KEY_U8;
+    buffer[2] = ESPNOW_LOG_MAGIC_KEY_2_U8;
+    buffer[3] = (uint8_t)len;
+    memcpy(&buffer[4], textBuf, len);
+
+    if (!isAllZero(_hostMac)) {
+      logDebug("TX ReliableLog: %s", textBuf);
+      constexpr uint32_t kMinIntervalMs = 6;
+      uint32_t now = millis();
+      if (_lastReliableLogMs != 0 && (now - _lastReliableLogMs) < kMinIntervalMs) {
+        vTaskDelay(pdMS_TO_TICKS(kMinIntervalMs - (now - _lastReliableLogMs)));
+      }
+      sendToWithRetry(_hostMac, buffer, 4 + len, 40);
+      _lastReliableLogMs = millis();
+      return;
+    }
+
+    if (!esp_now_is_peer_exist(_broadcastMac))
+      return;
+
+    logDebug("TX UnpairedBroadcastLog: %s", textBuf);
+    waitTxIdle(20);
+    uint32_t now = millis();
+    if (!isAllZero(_pairingBridgeMac) &&
+        (int32_t)(_pairingLockUntil_ms - now) > 0) {
+      sendToWithRetry(_broadcastMac, buffer, 4 + len, 20);
+      waitTxIdle(10);
+      return;
+    }
+
+    static const uint8_t kScanChannels[13] = {11, 1, 6, 2, 3, 4, 5, 7, 8, 9, 10, 12, 13};
+    uint8_t prevChan = _currentChannel;
+    for (int i = 0; i < 13; i++) {
+      esp_wifi_set_channel(kScanChannels[i], WIFI_SECOND_CHAN_NONE);
+      vTaskDelay(pdMS_TO_TICKS(2));
+      sendToWithRetry(_broadcastMac, buffer, 4 + len, 15);
+      waitTxIdle(10);
+    }
+    esp_wifi_set_channel(prevChan, WIFI_SECOND_CHAN_NONE);
   }
 
   void handleRecv(const esp_now_recv_info_t *info, const uint8_t *data,

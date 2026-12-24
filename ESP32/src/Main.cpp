@@ -481,6 +481,31 @@ void sendEspNowLogMessage(const char *fmt, ...) {
   (void)fmt;
 #endif
 }
+
+void sendEspNowAlertLogMessage(const char *fmt, ...) {
+#ifdef ESPNOW_Enable
+  if (!wirelessComm.isStarted())
+    return;
+  char msgBuf[200];
+  va_list args;
+  va_start(args, fmt);
+  int len = vsnprintf(msgBuf, sizeof(msgBuf), fmt, args);
+  va_end(args);
+  if (len <= 0)
+    return;
+  if (wirelessComm.hasHostMac()) {
+    wirelessComm.sendLogToBridgeReliable("Pedal:%d %s",
+                                         (int)s_localPedalType_u8, msgBuf);
+  } else {
+    const uint8_t *om = wirelessComm.getOwnMac();
+    wirelessComm.sendLogToBridgeOrBroadcast(
+        "Pedal:%d [Unassigned %02X:%02X:%02X] %s", (int)s_localPedalType_u8,
+        om[3], om[4], om[5], msgBuf);
+  }
+#else
+  (void)fmt;
+#endif
+}
 #ifdef ESPNOW_Enable
 TaskHandle_t Task6;
 #endif
@@ -5309,6 +5334,40 @@ void miscTask(void *pvParameters) {
 #ifdef ESPNOW_Enable
     wirelessComm.pollWirelessDiscoveryAndRecovery();
 #endif
+
+    // No servo connected: periodically report to Serial (so late-attached USB
+    // serial monitors see it) and, if unpaired, broadcast over ESP-NOW across
+    // channels so the Bridge Log Monitor reports it too. Runs in miscTask
+    // alongside pollWirelessDiscoveryAndRecovery() so channel switching never
+    // races across tasks.
+    {
+      static uint32_t s_lastNoServoLog_ms = millis();
+      static bool s_wasWaitingForServo_b = false;
+      if (stepper != NULL) {
+        if (!stepper->servoFound_b) {
+          s_wasWaitingForServo_b = true;
+          uint32_t now_ms = millis();
+          if (now_ms - s_lastNoServoLog_ms >= 10000) {
+            s_lastNoServoLog_ms = now_ms;
+            if (ActiveSerial) {
+              ActiveSerial->println("No servo found. Waiting for the servo...");
+            }
+#ifdef ESPNOW_Enable
+            if (!wirelessComm.hasHostMac()) {
+              sendEspNowAlertLogMessage("No servo found. Waiting for the servo...");
+            }
+#endif
+          }
+        } else if (s_wasWaitingForServo_b) {
+          s_wasWaitingForServo_b = false;
+#ifdef ESPNOW_Enable
+          if (!wirelessComm.hasHostMac()) {
+            sendEspNowAlertLogMessage("Servo found -> continuing pedal startup");
+          }
+#endif
+        }
+      }
+    }
 
     // Triple long-press physical BOOT button (GPIO 0):
     // 1/3: 880Hz 1 beep | 2/3: 1100Hz 1 beep | 3/3: 1500Hz 2 beeps & clear pairing (15s window after release)
