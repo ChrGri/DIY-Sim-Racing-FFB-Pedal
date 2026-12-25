@@ -67,7 +67,7 @@ namespace DiyFfbPedal
         public bool verisonCreate_b;
         public Version pluginVersion;
         public Version updateVerison;
-        public vJoyInterfaceWrap.vJoy _joystick;
+        public PluginCallback.SimHubVirtualControllerOutputService _virtualController;
         public bool IsJoystickInitialized = false;
         public uint rudderType;
         //public bool IsTestBuild = false;
@@ -178,7 +178,7 @@ namespace DiyFfbPedal
             pluginVersionReading = new string[3] { "", "", ""};
             versionCheck_b = false;
             verisonCreate_b = false;
-            _joystick = new vJoyInterfaceWrap.vJoy();
+            _virtualController = new PluginCallback.SimHubVirtualControllerOutputService();
             rudderType = 0;
             unassignedPedalCount = 0;
             unassignedPedalMacaddress = new byte[3][];

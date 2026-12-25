@@ -24,12 +24,9 @@ namespace DiyFfbPedal.UIFunction
     public partial class SettingSection_Pedal : UserControl
     {
         
-        public vJoyInterfaceWrap.vJoy _joystick;
         public SettingSection_Pedal()
         {
             InitializeComponent();
-            _joystick = new vJoyInterfaceWrap.vJoy();
-            
         }
         public static readonly DependencyProperty DAP_Config_Property = DependencyProperty.Register(
             nameof(dap_config_st),
@@ -213,18 +210,7 @@ namespace DiyFfbPedal.UIFunction
         }
         private void vjoy_axis_initialize()
         {
-            //center all axis/hats reader
-            _joystick.SetAxis(16384, Settings.vjoy_order, HID_USAGES.HID_USAGE_X);
-            _joystick.SetAxis(16384, Settings.vjoy_order, HID_USAGES.HID_USAGE_Y);
-            _joystick.SetAxis(16384, Settings.vjoy_order, HID_USAGES.HID_USAGE_Z);
-            _joystick.SetAxis(16384, Settings.vjoy_order, HID_USAGES.HID_USAGE_RX);
-            _joystick.SetAxis(16384, Settings.vjoy_order, HID_USAGES.HID_USAGE_RY);
-            _joystick.SetAxis(16384, Settings.vjoy_order, HID_USAGES.HID_USAGE_RZ);
-            //joystick.SetJoystickHat(0, Hats.Hat);
-            //joystick.SetJoystickHat(0, Hats.HatExt1);
-            //joystick.SetJoystickHat(0, Hats.HatExt2);
-            //joystick.SetJoystickHat(0, Hats.HatExt3);
-
+            calculation?._virtualController?.ResetAxes();
         }
 
         private void Slider_Pedal_interval_trigger_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -289,20 +275,9 @@ namespace DiyFfbPedal.UIFunction
                 calculation.rssi[Settings.table_selected] = 0;
                 calculation.pedalWirelessStatus[Settings.table_selected] = WirelessConnectStateEnum.PEDAL_DISCONNECT;
             }
-            if (Settings.vjoy_output_flag == 1 && _joystick != null)
+            if (Settings.vjoy_output_flag == 1 && calculation?._virtualController != null)
             {
-                switch (Settings.table_selected)
-                {
-                    case 0:
-                        _joystick.SetAxis(0, Settings.vjoy_order, HID_USAGES.HID_USAGE_RX);
-                        break;
-                    case 1:
-                        _joystick.SetAxis(0, Settings.vjoy_order, HID_USAGES.HID_USAGE_RY);
-                        break;
-                    case 2:
-                        _joystick.SetAxis(0, Settings.vjoy_order, HID_USAGES.HID_USAGE_RZ);
-                        break;
-                }
+                calculation._virtualController.SetPedalAxis((int)Settings.table_selected, 0.0);
             }
             SettingsChangedEvent(Settings);
         }
@@ -336,16 +311,14 @@ namespace DiyFfbPedal.UIFunction
         private void Vjoy_out_check_Checked(object sender, RoutedEventArgs e)
         {
             Settings.vjoy_output_flag = 1;
-            uint vJoystickId = Settings.vjoy_order;
-            _joystick.AcquireVJD(vJoystickId);            
-            vjoy_axis_initialize();
-
+            calculation?._virtualController?.SetAxisMapping(Settings.virtual_controller_axes);
+            calculation?._virtualController?.EnableAndConnect((int)Settings.vjoy_order);
         }
 
         private void Vjoy_out_check_Unchecked(object sender, RoutedEventArgs e)
         {
             Settings.vjoy_output_flag = 0;
-            _joystick.RelinquishVJD(Settings.vjoy_order);
+            calculation?._virtualController?.Disable();
         }
 
         private void btn_plus_Click(object sender, RoutedEventArgs e)

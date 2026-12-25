@@ -1236,16 +1236,10 @@ namespace DiyFfbPedal
                 
                 try
                 {
-                    
-                    if (wpfHandle.PedalSettingsSection._joystick!= null)
-                    {
-                        wpfHandle.PedalSettingsSection._joystick.RelinquishVJD(Settings.vjoy_order);
-                    }
-                    
-                    
+                    _calculations?._virtualController?.Dispose();
                 }
                 catch (Exception)
-                { 
+                {
                 }
                 
                 
@@ -1318,6 +1312,17 @@ namespace DiyFfbPedal
             }
             PipelineScriptSlot.MigrateLegacySettings(Settings);
             EffectPresetFiles.SyncSlotsFromFiles(Settings);
+            if (Settings.virtual_controller_axes == null || Settings.virtual_controller_axes.Length < 3)
+            {
+                Settings.virtual_controller_axes = new int[3] { 3, 4, 5 };
+            }
+            _calculations._virtualController?.SetAxisMapping(Settings.virtual_controller_axes);
+            if (Settings.vjoy_output_flag == 1)
+            {
+                uint maxSlot = (uint)Math.Max(1, PluginCallback.SimHubVirtualControllerOutputService.MaxSlot);
+                Settings.vjoy_order = Math.Max(1u, Math.Min(Settings.vjoy_order, maxSlot));
+                _calculations._virtualController?.EnableAndConnect((int)Settings.vjoy_order);
+            }
             Simhub_version = (String)pluginManager.GetPropertyValue("DataCorePlugin.SimHubVersion");
             // Declare a property available in the property list, this gets evaluated "on demand" (when shown or used in formulas)
             //this.AttachDelegate("CurrentDateTime", () => DateTime.Now);

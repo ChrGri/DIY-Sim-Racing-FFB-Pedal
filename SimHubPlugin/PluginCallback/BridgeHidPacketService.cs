@@ -12,7 +12,7 @@ namespace DiyFfbPedal
 
     /// <summary>
     /// Handles Bridge HID frame reassembly, CRC validation, high-frequency telemetry state updates
-    /// (including immediate vJoy output on the HID ReadLoop thread), and dispatches typed events
+    /// (including immediate SimHub virtual controller output on the HID ReadLoop thread), and dispatches typed events
     /// for the UI layer without any WPF dependencies.
     /// </summary>
     public class BridgeHidPacketService : IDisposable
@@ -212,7 +212,7 @@ namespace DiyFfbPedal
                 {
                     _plugin._calculations.pedalWirelessStatus[pedalSelected] = WirelessConnectStateEnum.PEDAL_DISCONNECT;
                     _plugin._calculations.rssi[pedalSelected] = 0;
-                    SetVjoyAxis(pedalSelected, 0);
+                    SetVirtualControllerAxis(pedalSelected, 0);
                     return false;
                 }
             }
@@ -228,7 +228,7 @@ namespace DiyFfbPedal
                 System.Threading.Interlocked.Increment(ref _plugin._calculations.PedalHidRxCount[pedalSelected]);
             }
 
-            // Write vJoy data immediately (no UI dispatcher latency on ReadLoop thread)
+            // Write ControlMapper virtual controller data immediately (no UI dispatcher latency on ReadLoop thread)
             ushort joystickOutput = state.payloadPedalBasicState_.joystickOutput_u16;
             PedalPositionReading[pedalSelected] = joystickOutput;
             _plugin.rawGameOutput[pedalSelected] = joystickOutput;
@@ -259,7 +259,7 @@ namespace DiyFfbPedal
                 _plugin._calculations.pedalSerialConnetionlastTime[pedalSelected] = DateTime.Now;
             }
 
-            SetVjoyAxis(pedalSelected, joystickOutput / 2);
+            SetVirtualControllerAxis(pedalSelected, joystickOutput);
 
             // Check servo status transitions
             byte prevServoStatus = _plugin._calculations.ServoStatus[pedalSelected];
@@ -775,21 +775,10 @@ namespace DiyFfbPedal
             }
         }
 
-        private void SetVjoyAxis(ushort pedalSelected, int axisVal)
+        private void SetVirtualControllerAxis(ushort pedalSelected, ushort joystickOutput)
         {
-            if (_plugin.Settings.vjoy_output_flag != 1 || _plugin._calculations._joystick == null) return;
-            switch (pedalSelected)
-            {
-                case 0:
-                    _plugin._calculations._joystick.SetAxis(axisVal, _plugin.Settings.vjoy_order, HID_USAGES.HID_USAGE_RX);
-                    break;
-                case 1:
-                    _plugin._calculations._joystick.SetAxis(axisVal, _plugin.Settings.vjoy_order, HID_USAGES.HID_USAGE_RY);
-                    break;
-                case 2:
-                    _plugin._calculations._joystick.SetAxis(axisVal, _plugin.Settings.vjoy_order, HID_USAGES.HID_USAGE_RZ);
-                    break;
-            }
+            if (_plugin.Settings.vjoy_output_flag != 1 || _plugin._calculations._virtualController == null) return;
+            _plugin._calculations._virtualController.SetPedalAxis(pedalSelected, joystickOutput / 65535.0);
         }
 
         private void EnsureMacArrayCapacity()

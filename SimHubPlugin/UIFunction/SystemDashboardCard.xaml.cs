@@ -21,7 +21,14 @@ namespace DiyFfbPedal.UIFunction
         public SystemDashboardCard()
         {
             InitializeComponent();
-            for (int n = 1; n <= 16; n++) CmbVjoyDevice.Items.Add(n);
+            int maxSlot = Math.Max(1, PluginCallback.SimHubVirtualControllerOutputService.MaxSlot);
+            for (int n = 1; n <= maxSlot; n++) CmbVjoyDevice.Items.Add(n);
+            foreach (string axisName in PluginCallback.SimHubVirtualControllerOutputService.AxisDisplayNames)
+            {
+                CmbAxisClutch.Items.Add(axisName);
+                CmbAxisBrake.Items.Add(axisName);
+                CmbAxisThrottle.Items.Add(axisName);
+            }
         }
 
         public void Initialize(DIY_FFB_Pedal plugin, DIYFFBPedalControlUI parent)
@@ -79,9 +86,47 @@ namespace DiyFfbPedal.UIFunction
                 if (_plugin.Settings != null)
                 {
                     TglAutoProfileSwitch.IsChecked = _plugin.Settings.profileAutoChange;
-                    TglVjoyOutput.IsChecked = _plugin.Settings.vjoy_output_flag == 1;
-                    CmbVjoyDevice.SelectedItem = (int)Math.Max(1u, Math.Min(16u, _plugin.Settings.vjoy_order));
-                    RowVjoyDevice.Visibility = _plugin.Settings.vjoy_output_flag == 1 ? Visibility.Visible : Visibility.Collapsed;
+                    bool enabled = _plugin.Settings.vjoy_output_flag == 1;
+                    uint maxSlot = (uint)Math.Max(1, PluginCallback.SimHubVirtualControllerOutputService.MaxSlot);
+                    TglVjoyOutput.IsChecked = enabled;
+                    CmbVjoyDevice.SelectedItem = (int)Math.Max(1u, Math.Min(maxSlot, _plugin.Settings.vjoy_order));
+                    RowVjoyDevice.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
+
+                    if (_plugin.Settings.virtual_controller_axes == null || _plugin.Settings.virtual_controller_axes.Length < 3)
+                    {
+                        _plugin.Settings.virtual_controller_axes = new int[3] { 3, 4, 5 };
+                    }
+                    int maxAxisIdx = PluginCallback.SimHubVirtualControllerOutputService.AxisCount - 1;
+                    CmbAxisClutch.SelectedIndex = Math.Max(0, Math.Min(maxAxisIdx, _plugin.Settings.virtual_controller_axes[0]));
+                    CmbAxisBrake.SelectedIndex = Math.Max(0, Math.Min(maxAxisIdx, _plugin.Settings.virtual_controller_axes[1]));
+                    CmbAxisThrottle.SelectedIndex = Math.Max(0, Math.Min(maxAxisIdx, _plugin.Settings.virtual_controller_axes[2]));
+
+                    bool[] reg = _plugin.Settings.PedalRegistered;
+                    bool hasClutch = reg != null && reg.Length > 0 && reg[0];
+                    bool hasBrake = reg != null && reg.Length > 1 && reg[1];
+                    bool hasThrottle = reg != null && reg.Length > 2 && reg[2];
+                    RowAxisClutch.Visibility = hasClutch ? Visibility.Visible : Visibility.Collapsed;
+                    RowAxisBrake.Visibility = hasBrake ? Visibility.Visible : Visibility.Collapsed;
+                    RowAxisThrottle.Visibility = hasThrottle ? Visibility.Visible : Visibility.Collapsed;
+                    PanelAxisMapping.Visibility = (hasClutch || hasBrake || hasThrottle) ? Visibility.Visible : Visibility.Collapsed;
+
+                    if (enabled && _plugin._calculations?._virtualController != null)
+                    {
+                        bool connected = _plugin._calculations._virtualController.IsConnected;
+                        TxtVirtualControllerStatus.Text = connected ? "●" : "○";
+                        TxtVirtualControllerStatus.Foreground = connected
+                            ? new SolidColorBrush(Color.FromRgb(0x4A, 0xDE, 0x80))
+                            : new SolidColorBrush(Color.FromRgb(0xF8, 0x71, 0x71));
+                        TxtVirtualControllerStatus.ToolTip = connected
+                            ? $"Connected to SH ControlMapper {_plugin._calculations._virtualController.Slot}"
+                            : (string.IsNullOrEmpty(_plugin._calculations._virtualController.LastError)
+                                ? "Virtual controller slot not found (install in SimHub Control Mapper)"
+                                : _plugin._calculations._virtualController.LastError);
+                    }
+                    else
+                    {
+                        TxtVirtualControllerStatus.Text = "";
+                    }
                 }
 
                 bool wirelessConnected = (_plugin.ESPsync_serialPort != null && _plugin.ESPsync_serialPort.IsOpen) ||
@@ -169,17 +214,85 @@ namespace DiyFfbPedal.UIFunction
 
         private void TglVjoyOutput_Changed(object sender, RoutedEventArgs e)
         {
-            if (_isUpdating || _parent?.SystemSetting_Section == null) return;
-            _parent.SystemSetting_Section.Checkox_Vjoy.IsChecked = TglVjoyOutput.IsChecked == true;
+            if (_isUpdating || _plugin?.Settings == null) return;
+            bool enable = TglVjoyOutput.IsChecked == true;
+            _plugin.Settings.vjoy_output_flag = enable ? 1 : 0;
+            var vc = _plugin._calculations?._virtualController;
+            if (vc != null)
+            {
+                if (enable)
+                {
+                    if (_plugin.Settings.virtual_controller_axes == null || _plugin.Settings.virtual_controller_axes.Length < 3)
+                    {
+                        _plugin.Settings.virtual_controller_axes = new int[3] { 3, 4, 5 };
+                    }
+                    vc.SetAxisMapping(_plugin.Settings.virtual_controller_axes);
+                    uint maxSlot = (uint)Math.Max(1, PluginCallback.SimHubVirtualControllerOutputService.MaxSlot);
+                    _plugin.Settings.vjoy_order = Math.Max(1u, Math.Min(_plugin.Settings.vjoy_order, maxSlot));
+                    vc.EnableAndConnect((int)_plugin.Settings.vjoy_order);
+                }
+                else
+                {
+                    vc.Disable();
+                }
+            }
+            if (_parent?.SystemSetting_Section != null)
+            {
+                _parent.SystemSetting_Section.Checkox_Vjoy.IsChecked = enable;
+            }
+            _plugin.SavePluginSettings();
             RefreshSummary();
         }
 
         private void CmbVjoyDevice_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (_isUpdating || _parent?.SystemSetting_Section == null || _plugin?.Settings == null) return;
+            if (_isUpdating || _plugin?.Settings == null) return;
             if (!(CmbVjoyDevice.SelectedItem is int order) || order == _plugin.Settings.vjoy_order) return;
-            _parent.SystemSetting_Section.SetVjoyOrder((uint)order);
+            uint maxSlot = (uint)Math.Max(1, PluginCallback.SimHubVirtualControllerOutputService.MaxSlot);
+            _plugin.Settings.vjoy_order = Math.Max(1u, Math.Min((uint)order, maxSlot));
+            var vc = _plugin._calculations?._virtualController;
+            if (vc != null)
+            {
+                if (_plugin.Settings.vjoy_output_flag == 1)
+                {
+                    vc.EnableAndConnect((int)_plugin.Settings.vjoy_order);
+                }
+                else
+                {
+                    vc.SetSlot((int)_plugin.Settings.vjoy_order);
+                }
+            }
+            if (_parent?.SystemSetting_Section != null)
+            {
+                _parent.SystemSetting_Section.Settings = _plugin.Settings;
+            }
+            _plugin.SavePluginSettings();
             RefreshSummary();
+        }
+
+        private void CmbAxisMapping_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_isUpdating || _plugin?.Settings == null) return;
+            if (_plugin.Settings.virtual_controller_axes == null || _plugin.Settings.virtual_controller_axes.Length < 3)
+            {
+                _plugin.Settings.virtual_controller_axes = new int[3] { 3, 4, 5 };
+            }
+            if (sender == CmbAxisClutch && CmbAxisClutch.SelectedIndex >= 0)
+            {
+                _plugin.Settings.virtual_controller_axes[0] = CmbAxisClutch.SelectedIndex;
+                _plugin._calculations?._virtualController?.SetPedalAxisIndex(0, CmbAxisClutch.SelectedIndex);
+            }
+            else if (sender == CmbAxisBrake && CmbAxisBrake.SelectedIndex >= 0)
+            {
+                _plugin.Settings.virtual_controller_axes[1] = CmbAxisBrake.SelectedIndex;
+                _plugin._calculations?._virtualController?.SetPedalAxisIndex(1, CmbAxisBrake.SelectedIndex);
+            }
+            else if (sender == CmbAxisThrottle && CmbAxisThrottle.SelectedIndex >= 0)
+            {
+                _plugin.Settings.virtual_controller_axes[2] = CmbAxisThrottle.SelectedIndex;
+                _plugin._calculations?._virtualController?.SetPedalAxisIndex(2, CmbAxisThrottle.SelectedIndex);
+            }
+            _plugin.SavePluginSettings();
         }
 
         private void BtnEdit_Click(object sender, RoutedEventArgs e) => _parent?.OpenRoleSelectionWindow(0);

@@ -99,17 +99,39 @@
                                                        Checked="TglAutoProfileSwitch_Changed" Unchecked="TglAutoProfileSwitch_Changed"/>
                             </Grid>
                             <Grid Margin="0,3">
-                                <TextBlock Text="{SLoc DIYFFBPedalPlugin_LabelSystemSettingVjoyOutput, 'vJoy Output'}" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
+                                <TextBlock Text="ControlMapper Output" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
                                 <styles:SHToggleButton x:Name="TglVjoyOutput" HorizontalAlignment="Right" Width="34" Height="14"
-                                                       ToolTip="Inject joystick data to vJoy"
+                                                       ToolTip="Inject pedal axes directly into SimHub Control Mapper virtual controller (requires SimHub 9.13.14+)"
                                                        Checked="TglVjoyOutput_Changed" Unchecked="TglVjoyOutput_Changed"/>
                             </Grid>
-                            <Grid x:Name="RowVjoyDevice" Margin="0,3" Visibility="Collapsed">
-                                <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextVjoyDevice, 'vJoy device'}" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial" Margin="12,0,0,0"
-                                           ToolTip="vJoy device number the pedal axes are written to (see 'Configure vJoy')"/>
-                                <ComboBox x:Name="CmbVjoyDevice" HorizontalAlignment="Right" Width="60" Height="20" MinHeight="20" FontSize="10" Padding="4,0"
-                                          SelectionChanged="CmbVjoyDevice_SelectionChanged"/>
-                            </Grid>
+                            <StackPanel x:Name="RowVjoyDevice" Margin="0,2,0,0" Visibility="Collapsed">
+                                <Grid Margin="0,2">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                                        <TextBlock Text="Controller slot" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"
+                                                   ToolTip="SimHub virtual controller slot (1 = SH ControlMapper 1, up to 6)"/>
+                                        <TextBlock x:Name="TxtVirtualControllerStatus" Text="" FontSize="9.5" Margin="6,0,0,0" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
+                                    </StackPanel>
+                                    <ComboBox x:Name="CmbVjoyDevice" HorizontalAlignment="Right" Width="60" Height="20" MinHeight="20" FontSize="10" Padding="4,0"
+                                              SelectionChanged="CmbVjoyDevice_SelectionChanged"/>
+                                </Grid>
+                                <WrapPanel x:Name="PanelAxisMapping" Margin="12,2,0,1" Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <StackPanel x:Name="RowAxisClutch" Orientation="Horizontal" Margin="8,1,0,1" Visibility="Collapsed">
+                                        <TextBlock Text="Clutch" FontSize="9.5" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,3,0" ToolTip="Clutch injected axis"/>
+                                        <ComboBox x:Name="CmbAxisClutch" Width="42" Height="18" MinHeight="18" FontSize="9.5" Padding="3,0"
+                                                  SelectionChanged="CmbAxisMapping_SelectionChanged"/>
+                                    </StackPanel>
+                                    <StackPanel x:Name="RowAxisBrake" Orientation="Horizontal" Margin="8,1,0,1" Visibility="Collapsed">
+                                        <TextBlock Text="Brake" FontSize="9.5" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,3,0" ToolTip="Brake injected axis"/>
+                                        <ComboBox x:Name="CmbAxisBrake" Width="42" Height="18" MinHeight="18" FontSize="9.5" Padding="3,0"
+                                                  SelectionChanged="CmbAxisMapping_SelectionChanged"/>
+                                    </StackPanel>
+                                    <StackPanel x:Name="RowAxisThrottle" Orientation="Horizontal" Margin="8,1,0,1" Visibility="Collapsed">
+                                        <TextBlock Text="Throttle" FontSize="9.5" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,3,0" ToolTip="Throttle injected axis"/>
+                                        <ComboBox x:Name="CmbAxisThrottle" Width="42" Height="18" MinHeight="18" FontSize="9.5" Padding="3,0"
+                                                  SelectionChanged="CmbAxisMapping_SelectionChanged"/>
+                                    </StackPanel>
+                                </WrapPanel>
+                            </StackPanel>
                         </StackPanel>
                     </Border>
                 </StackPanel>

@@ -17,9 +17,9 @@ namespace DiyFfbPedal.UIFunction
 {
     public partial class SettingSection_System : UserControl
     {
-        public vJoyInterfaceWrap.vJoy _joystick;
+        public PluginCallback.SimHubVirtualControllerOutputService _virtualController;
         public bool IsJoystickInitialized = false;
-        public bool isVjoyAsigned= false;
+        public bool isVjoyAsigned = false;
         public SettingSection_System()
         {
             InitializeComponent();
@@ -54,17 +54,19 @@ namespace DiyFfbPedal.UIFunction
             {
                 SetValue(Settings_Property, value);
                 //updateUI();
-                if (_joystick != null)
+                if (_virtualController != null)
                 {
+                    if (Settings.virtual_controller_axes == null || Settings.virtual_controller_axes.Length < 3)
+                    {
+                        Settings.virtual_controller_axes = new int[3] { 3, 4, 5 };
+                    }
+                    _virtualController.SetAxisMapping(Settings.virtual_controller_axes);
                     if (Settings.vjoy_output_flag == 1)
                     {
                         Checkox_Vjoy.IsChecked = true;
                         if (!IsJoystickInitialized)
                         {
-                            //_joystick = new vJoyInterfaceWrap.vJoy();
-                            _joystick.AcquireVJD(Settings.vjoy_order);
-                            //joystick.Aquire();
-                            vjoy_axis_initialize();
+                            _virtualController.EnableAndConnect((int)Settings.vjoy_order);
                             IsJoystickInitialized = true;
                         }
                     }
@@ -215,115 +217,93 @@ namespace DiyFfbPedal.UIFunction
 
         internal void btn_vjoy_minus_Click(object sender, RoutedEventArgs e) => SetVjoyOrder(Settings.vjoy_order > 1 ? Settings.vjoy_order - 1 : 1);
 
-        /// <summary>Switches the vJoy output to device <paramref name="order"/> (1..16) and re-acquires it if output is on.</summary>
+        /// <summary>Switches the ControlMapper virtual controller output to slot <paramref name="order"/> (1..6) and reconnects if output is on.</summary>
         internal void SetVjoyOrder(uint order)
         {
-            if (_joystick != null)
-            {
-                _joystick.RelinquishVJD(Settings.vjoy_order);
+            uint max = (uint)Math.Max(1, PluginCallback.SimHubVirtualControllerOutputService.MaxSlot);
+            uint min = 1;
+            Settings.vjoy_order = Math.Max(min, Math.Min(order, max));
+            if (Label_vjoy_order != null) Label_vjoy_order.Content = Settings.vjoy_order;
 
-                Settings.vjoy_order = order;
-                uint max = 16;
-                uint min = 1;
-                Settings.vjoy_order = Math.Max(min, Math.Min(Settings.vjoy_order, max));
-                Label_vjoy_order.Content = Settings.vjoy_order;
+            if (_virtualController != null)
+            {
                 if (Settings.vjoy_output_flag == 1)
                 {
-                    //joystick.Release();
-
-
-                    //VjdStat status;
-                    VjdStat status = _joystick.GetVJDStatus(Settings.vjoy_order);
-                    //status = joystick.Joystick.GetVJDStatus(Plugin.Settings.vjoy_order);
-                    switch (status)
+                    bool ok = _virtualController.EnableAndConnect((int)Settings.vjoy_order);
+                    if (!ok)
                     {
-                        case VjdStat.VJD_STAT_OWN:
-                            //TextBox_debugOutput.Text = "vjoy already aquaried";
-                            System.Windows.MessageBox.Show("vjoy already aquaried", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
-                            Settings.vjoy_output_flag = 0;
-                            Checkox_Vjoy.IsChecked = false;
-                            break;
-                        case VjdStat.VJD_STAT_FREE:
-
-                            //TextBox_debugOutput.Text = "vjoy aquaried";
-                            //joystick = new VirtualJoystick(Plugin.Settings.vjoy_order);
-                            //joystick.Aquire();
-                            _joystick.AcquireVJD(Settings.vjoy_order);
-                            if (Checkox_Vjoy.IsChecked == false)
-                            {
-                                Checkox_Vjoy.IsChecked = true;
-                            }
-                            //Console.WriteLine("vJoy Device {0} is free\n", id);
-                            break;
-                        case VjdStat.VJD_STAT_BUSY:
-                            //TextBox_debugOutput.Text = "vjoy was aquaried by other program";
-                            System.Windows.MessageBox.Show("vjoy was aquaried by other program", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
-                            Settings.vjoy_output_flag = 0;
-                            Checkox_Vjoy.IsChecked = false;
-                            //Console.WriteLine("vJoy Device {0} is already owned by another feeder\nCannot continue\n", id);
-                            return;
-                        case VjdStat.VJD_STAT_MISS:
-                            //TextBox_debugOutput.Text = "the selected vjoy device not enabled";
-                            System.Windows.MessageBox.Show("the selected vjoy device not enabled", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
-                            Settings.vjoy_output_flag = 0;
-                            Checkox_Vjoy.IsChecked = false;
-                            //Console.WriteLine("vJoy Device {0} is not installed or disabled\nCannot continue\n", id);
-                            return;
-                        default:
-                            //TextBox_debugOutput.Text = "vjoy device error";
-                            System.Windows.MessageBox.Show("vjoy device error", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
-                            Settings.vjoy_output_flag = 0;
-                            Checkox_Vjoy.IsChecked = false;
-                            //Console.WriteLine("vJoy Device {0} general error\nCannot continue\n", id);
-                            return;
+                        System.Windows.MessageBox.Show(
+                            $"SimHub virtual controller slot {Settings.vjoy_order} was not found.\nInstall it in SimHub → Control Mapper → Virtual controllers.",
+                            "ControllerMapper Virtual Controller",
+                            MessageBoxButton.OK,
+                            MessageBoxImage.Warning);
                     }
-                    ;
+                }
+                else
+                {
+                    _virtualController.SetSlot((int)Settings.vjoy_order);
                 }
             }
+            SettingsChangedEvent(Settings);
         }
 
 
         private void Checkox_Vjoy_Checked(object sender, RoutedEventArgs e)
         {
-            if (_joystick != null)
+            if (_virtualController != null)
             {
                 Settings.vjoy_output_flag = 1;
-                uint vJoystickId = Settings.vjoy_order;
-                _joystick.AcquireVJD(vJoystickId);
-                vjoy_axis_initialize();
+                if (Settings.virtual_controller_axes == null || Settings.virtual_controller_axes.Length < 3)
+                {
+                    Settings.virtual_controller_axes = new int[3] { 3, 4, 5 };
+                }
+                _virtualController.SetAxisMapping(Settings.virtual_controller_axes);
+                uint max = (uint)Math.Max(1, PluginCallback.SimHubVirtualControllerOutputService.MaxSlot);
+                Settings.vjoy_order = Math.Max(1u, Math.Min(Settings.vjoy_order, max));
+                _virtualController.EnableAndConnect((int)Settings.vjoy_order);
             }
-
+            SettingsChangedEvent(Settings);
         }
 
         private void Checkox_Vjoy_Unchecked(object sender, RoutedEventArgs e)
         {
-            if (_joystick != null)
-            {
-                Settings.vjoy_output_flag = 0;
-                _joystick.RelinquishVJD(Settings.vjoy_order);
-            }
-
+            Settings.vjoy_output_flag = 0;
+            _virtualController?.Disable();
+            SettingsChangedEvent(Settings);
         }
 
-        private void vjoy_axis_initialize()
+        internal void SetVirtualControllerAxis(int pedalIndex, int axisIndex)
         {
-            //center all axis/hats reader
-            _joystick.SetAxis(16384, Settings.vjoy_order, HID_USAGES.HID_USAGE_X);
-            _joystick.SetAxis(16384, Settings.vjoy_order, HID_USAGES.HID_USAGE_Y);
-            _joystick.SetAxis(16384, Settings.vjoy_order, HID_USAGES.HID_USAGE_Z);
-            _joystick.SetAxis(16384, Settings.vjoy_order, HID_USAGES.HID_USAGE_RX);
-            _joystick.SetAxis(16384, Settings.vjoy_order, HID_USAGES.HID_USAGE_RY);
-            _joystick.SetAxis(16384, Settings.vjoy_order, HID_USAGES.HID_USAGE_RZ);
-            //joystick.SetJoystickHat(0, Hats.Hat);
-            //joystick.SetJoystickHat(0, Hats.HatExt1);
-            //joystick.SetJoystickHat(0, Hats.HatExt2);
-            //joystick.SetJoystickHat(0, Hats.HatExt3);
-
+            if (pedalIndex < 0 || pedalIndex >= 3) return;
+            if (Settings.virtual_controller_axes == null || Settings.virtual_controller_axes.Length < 3)
+            {
+                Settings.virtual_controller_axes = new int[3] { 3, 4, 5 };
+            }
+            int clamped = Math.Max(0, Math.Min(axisIndex, PluginCallback.SimHubVirtualControllerOutputService.AxisCount - 1));
+            Settings.virtual_controller_axes[pedalIndex] = clamped;
+            _virtualController?.SetPedalAxisIndex(pedalIndex, clamped);
+            SettingsChangedEvent(Settings);
         }
-        public void asignVjoyJoystickPtr(vJoyInterfaceWrap.vJoy _vJoy)
-        { 
-            _joystick = _vJoy;
+
+        public void asignVirtualControllerPtr(PluginCallback.SimHubVirtualControllerOutputService vc)
+        {
+            _virtualController = vc;
             isVjoyAsigned = true;
+            if (_virtualController != null && Settings != null)
+            {
+                if (Settings.virtual_controller_axes == null || Settings.virtual_controller_axes.Length < 3)
+                {
+                    Settings.virtual_controller_axes = new int[3] { 3, 4, 5 };
+                }
+                _virtualController.SetAxisMapping(Settings.virtual_controller_axes);
+                if (Settings.vjoy_output_flag == 1 && !IsJoystickInitialized)
+                {
+                    uint max = (uint)Math.Max(1, PluginCallback.SimHubVirtualControllerOutputService.MaxSlot);
+                    Settings.vjoy_order = Math.Max(1u, Math.Min(Settings.vjoy_order, max));
+                    _virtualController.EnableAndConnect((int)Settings.vjoy_order);
+                    IsJoystickInitialized = true;
+                }
+            }
         }
 
         private void CheckBox_ProfileAutoChange_Checked(object sender, RoutedEventArgs e)

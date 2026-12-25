@@ -21,7 +21,6 @@ namespace DiyFfbPedal.UIFunction
     /// </summary>
     public partial class SettingSection_Rudder : System.Windows.Controls.UserControl
     {
-        public vJoyInterfaceWrap.vJoy _joystick;
         public bool IsJoystickInitialized = false;
         public bool isVjoyAsigned= false;
         public SettingSection_Rudder()

@@ -30,6 +30,8 @@ namespace DiyFfbPedal
         public int[] Road_impact_enable_flag = new int[3] { 0, 0, 0 };
         public int vjoy_output_flag = 0;
         public uint vjoy_order = 1;
+        // Target ControlMapper virtual controller axis indices for [Clutch, Brake, Throttle] (0=X, 1=Y, 2=Z, 3=Rx, 4=Ry, 5=Rz)
+        public int[] virtual_controller_axes = new int[3] { 3, 4, 5 };
         public string WSeffect_bind = "";
         public string Road_impact_bind = "";
         public int WS_trigger = 30;

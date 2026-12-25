@@ -37,7 +37,6 @@ using SimHub.Plugins;
 using log4net.Plugin;
 //using System.Drawing;
 
-using vJoyInterfaceWrap;
 //using vJoy.Wrapper;
 using System.Runtime;
 using SimHub.Plugins.DataPlugins.ShakeItV3.Settings;

@@ -308,15 +308,7 @@
 
     <Reference Include="System.Xml" />
 
-    <Reference Include="vJoyInterfaceWrap, Version=2.2.2.0, Culture=neutral, processorArchitecture=x86">
 
-      <SpecificVersion>False</SpecificVersion>
-
-      <HintPath>..\..\..\..\..\..\..\Program Files (x86)\SimHub\vJoyInterfaceWrap.dll</HintPath>
-
-      <Private>False</Private>
-
-    </Reference>
 
     <Reference Include="Windows.Data" />
 
@@ -380,6 +372,7 @@
 
     <Compile Include="PluginCallback\HidService.cs" />
     <Compile Include="PluginCallback\BridgeHidPacketService.cs" />
+    <Compile Include="PluginCallback\SimHubVirtualControllerOutputService.cs" />
     <Compile Include="PluginCallback\ConnectionMonitorService.cs" />
 
     <Compile Include="PluginCallback\PedalIoCallback.cs" />

@@ -165,7 +165,7 @@ namespace DiyFfbPedal
                 //btn_SendConfig.ToolTip = Plugin._calculations.btn_SendConfig_tooltip;
                 if (!SystemSetting_Section.isVjoyAsigned)
                 {
-                    SystemSetting_Section.asignVjoyJoystickPtr(Plugin._calculations._joystick);
+                    SystemSetting_Section.asignVirtualControllerPtr(Plugin._calculations._virtualController);
                 }
             }
 
