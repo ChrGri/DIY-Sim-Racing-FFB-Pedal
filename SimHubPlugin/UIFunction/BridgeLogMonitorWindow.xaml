@@ -3,8 +3,12 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:styles="clr-namespace:SimHub.Plugins.Styles;assembly=SimHub.Plugins"
         Title="Bridge Log Monitor"
-        Width="720" Height="360" MinWidth="560" MinHeight="260"
-        Background="#202020" Foreground="White" WindowStartupLocation="CenterOwner"
+        Width="780" Height="360" MinWidth="620" MinHeight="240"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="CanResizeWithGrip"
+        Foreground="White" WindowStartupLocation="CenterOwner"
         Closing="Window_Closing">
 
     <Window.Resources>
@@ -15,30 +19,49 @@
         </ResourceDictionary>
     </Window.Resources>
 
-    <Grid Margin="10">
-        <Border Style="{StaticResource Card}" Margin="0" Padding="6">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                </Grid.RowDefinitions>
-                <StackPanel Grid.Row="0" Height="26" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,4">
-                    <Label x:Name="text_serial_bridge" Content="Bridge Log Monitor" FontFamily="Arial Black" FontSize="12" Height="25" Width="135" Padding="0" VerticalAlignment="Center" HorizontalAlignment="Left" VerticalContentAlignment="Center" Margin="2,0,0,0" />
-                    <Button x:Name="btn_serial_clear_bridge" Style="{StaticResource ModernPillButton}" Click="btn_serial_clear_bridge_Click" Width="40" Content="{SLoc DIYFFBPedalPlugin_TextBtnClear, 'Clear'}" Height="20" Margin="4,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="0" VerticalContentAlignment="Center" FontFamily="Arial" FontSize="10" MinHeight="20" />
-                    <Button x:Name="btn_serial_export_bridge" Style="{StaticResource ModernPillButton}" Click="btn_serial_export_bridge_Click" Width="46" Content="Export" Height="20" Margin="4,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="0" VerticalContentAlignment="Center" FontFamily="Arial" FontSize="10" MinHeight="20" ToolTip="Export full background Bridge log buffer to .txt (unaffected by Auto Clear)" />
-                    <StackPanel Height="20" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0">
-                        <styles:SHToggleButton x:Name="Checkbox_auto_remove_serial_line_bridge" Content="" Checked="Checkbox_auto_remove_serial_line_bridge_Checked" Unchecked="Checkbox_auto_remove_serial_line_bridge_Unchecked" IsChecked="False" FontSize="10" Width="35" Height="15" HorizontalAlignment="Left" FontFamily="Arial" ToolTip="Auto clear serial log lines" VerticalAlignment="Center" />
-                        <Label Content="{SLoc DIYFFBPedalPlugin_TextAutoClear, 'Auto Clear'}" Height="20" Padding="0" VerticalContentAlignment="Center" FontFamily="Arial" HorizontalAlignment="Left" FontSize="10" Margin="4,0,0,0"/>
-                    </StackPanel>
-                    <Button x:Name="btn_bridge_debug" Style="{StaticResource ModernPillButton}" Click="btn_bridge_debug_Click" Height="20" MinHeight="20" Margin="12,0,0,0" Padding="8,0" VerticalAlignment="Center" ToolTip="Bridge Debug Tool">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Image Width="13" Height="13" Source="{StaticResource BridgeDebug}" Margin="0,0,4,0" VerticalAlignment="Center" />
-                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextBtnBridgeDebug, 'Bridge Debug'}" FontFamily="Arial" FontSize="10" VerticalAlignment="Center" />
+    <Border x:Name="OuterWindowBorder" Background="#202020" BorderBrush="#3A3A3A" BorderThickness="1" CornerRadius="6">
+        <Grid x:Name="RootGrid" Margin="10">
+            <Border x:Name="CardBorder" Style="{StaticResource Card}" Margin="0" Padding="6">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Grid x:Name="HeaderBar" Grid.Row="0" Height="26" Margin="0,0,0,4" Background="Transparent" MouseLeftButtonDown="HeaderBar_MouseLeftButtonDown" Cursor="SizeAll">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Label x:Name="text_serial_bridge" Content="Bridge Log Monitor" FontFamily="Arial Black" FontSize="12" Height="25" Padding="0" VerticalAlignment="Center" HorizontalAlignment="Left" VerticalContentAlignment="Center" Margin="2,0,4,0" />
+                            <Button x:Name="btn_serial_clear_bridge" Style="{StaticResource ModernPillButton}" Click="btn_serial_clear_bridge_Click" Width="40" Content="{SLoc DIYFFBPedalPlugin_TextBtnClear, 'Clear'}" Height="20" Margin="4,0,0,0" VerticalAlignment="Center" Padding="0" VerticalContentAlignment="Center" FontFamily="Arial" FontSize="10" MinHeight="20" Cursor="Arrow" />
+                            <Button x:Name="btn_serial_export_bridge" Style="{StaticResource ModernPillButton}" Click="btn_serial_export_bridge_Click" Width="46" Content="Export" Height="20" Margin="4,0,0,0" VerticalAlignment="Center" Padding="0" VerticalContentAlignment="Center" FontFamily="Arial" FontSize="10" MinHeight="20" ToolTip="Export full background Bridge log buffer to .txt (unaffected by Auto Clear)" Cursor="Arrow" />
+                            <StackPanel Height="20" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0" Cursor="Arrow">
+                                <styles:SHToggleButton x:Name="Checkbox_auto_remove_serial_line_bridge" Content="" Checked="Checkbox_auto_remove_serial_line_bridge_Checked" Unchecked="Checkbox_auto_remove_serial_line_bridge_Unchecked" IsChecked="False" FontSize="10" Width="35" Height="15" FontFamily="Arial" ToolTip="Auto clear serial log lines" VerticalAlignment="Center" />
+                                <Label Content="{SLoc DIYFFBPedalPlugin_TextAutoClear, 'Auto Clear'}" Height="20" Padding="0" VerticalContentAlignment="Center" FontFamily="Arial" FontSize="10" Margin="4,0,0,0"/>
+                            </StackPanel>
+                            <StackPanel Height="20" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0" Cursor="Arrow">
+                                <styles:SHToggleButton x:Name="Toggle_overlay_mode" Content="" Checked="Toggle_overlay_mode_Changed" Unchecked="Toggle_overlay_mode_Changed" IsChecked="False" FontSize="10" Width="35" Height="15" FontFamily="Arial" ToolTip="Transparent always-on-top overlay mode" VerticalAlignment="Center" />
+                                <Label Content="Overlay" Height="20" Padding="0" VerticalContentAlignment="Center" FontFamily="Arial" FontSize="10" Margin="4,0,0,0" ToolTip="Transparent always-on-top overlay mode"/>
+                            </StackPanel>
+                            <StackPanel x:Name="OverlayOpacityPanel" Height="20" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0" Visibility="Collapsed" Cursor="Arrow">
+                                <Slider x:Name="Slider_overlay_opacity" Minimum="0.05" Maximum="1.0" Value="0.35" Width="64" SmallChange="0.05" LargeChange="0.1" VerticalAlignment="Center" ValueChanged="Slider_overlay_opacity_ValueChanged" ToolTip="Overlay background opacity" />
+                            </StackPanel>
+                            <Button x:Name="btn_bridge_debug" Style="{StaticResource ModernPillButton}" Click="btn_bridge_debug_Click" Height="20" MinHeight="20" Margin="10,0,0,0" Padding="8,0" VerticalAlignment="Center" ToolTip="Bridge Debug Tool" Cursor="Arrow">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Image Width="13" Height="13" Source="{StaticResource BridgeDebug}" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextBtnBridgeDebug, 'Bridge Debug'}" FontFamily="Arial" FontSize="10" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
                         </StackPanel>
-                    </Button>
-                </StackPanel>
-                <TextBox x:Name="TextBox_serialMonitor_bridge" Grid.Row="1" FontFamily="Consolas" ScrollViewer.VerticalScrollBarVisibility="Visible" ScrollViewer.HorizontalScrollBarVisibility="Visible" TextWrapping="Wrap" Text="" Background="#181818" Foreground="#E2E8F0" BorderBrush="#333333" BorderThickness="1" IsReadOnly="True" />
-            </Grid>
-        </Border>
-    </Grid>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0" Cursor="Arrow">
+                            <Button x:Name="btn_window_minimize" Style="{StaticResource ModernPillButton}" Click="btn_window_minimize_Click" Width="22" Height="20" MinHeight="20" Padding="0" Margin="0,0,4,0" Content="—" FontSize="10" ToolTip="Minimize" />
+                            <Button x:Name="btn_window_close" Style="{StaticResource ModernPillButton}" Click="btn_window_close_Click" Width="22" Height="20" MinHeight="20" Padding="0" Content="×" FontSize="12" ToolTip="Hide window" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBox x:Name="TextBox_serialMonitor_bridge" Grid.Row="1" FontFamily="Consolas" ScrollViewer.VerticalScrollBarVisibility="Visible" ScrollViewer.HorizontalScrollBarVisibility="Visible" TextWrapping="Wrap" Text="" Background="#181818" Foreground="#E2E8F0" BorderBrush="#333333" BorderThickness="1" IsReadOnly="True" />
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
 </Window>

@@ -697,8 +697,14 @@ namespace DiyFfbPedal
         public void OpenBridgeLogMonitor()
         {
             if (_bridgeLogMonitorWindow == null) return;
+            if (Plugin?.Settings != null)
+            {
+                _bridgeLogMonitorWindow.ApplyOverlaySettings(
+                    Plugin.Settings.BridgeLogOverlayMode,
+                    Plugin.Settings.BridgeLogOverlayOpacity);
+            }
             System.Windows.Window owner = System.Windows.Window.GetWindow(this);
-            if (owner != null && _bridgeLogMonitorWindow.Owner == null)
+            if (owner != null && _bridgeLogMonitorWindow.Owner == null && !_bridgeLogMonitorWindow.IsOverlayMode)
             {
                 _bridgeLogMonitorWindow.Owner = owner;
             }

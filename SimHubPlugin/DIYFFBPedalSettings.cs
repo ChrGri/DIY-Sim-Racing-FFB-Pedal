@@ -72,6 +72,8 @@ namespace DiyFfbPedal
         public bool IsFanatecAndPicoSupport = false;
         public bool Serial_auto_clean = false; //clean serial monitor
         public bool Serial_auto_clean_bridge = false; //clean serial monitor bridge
+        public bool BridgeLogOverlayMode = false; //transparent topmost overlay mode for Bridge Log Monitor
+        public double BridgeLogOverlayOpacity = 0.35; //background opacity (0.05 - 1.0) in overlay mode
         public bool Using_CDC_bridge = false;
         public byte[] Pedal_action_fps = new byte[3] { 20, 20, 20 };
         public bool Rudder_RPM_effect_b = false;

@@ -270,6 +270,10 @@ namespace DiyFfbPedal
                     Checkbox_auto_remove_serial_line_bridge.IsChecked = false;
                 }
 
+                _bridgeLogMonitorWindow?.ApplyOverlaySettings(
+                    Plugin.Settings.BridgeLogOverlayMode,
+                    Plugin.Settings.BridgeLogOverlayOpacity);
+
             }
 
 
