@@ -158,7 +158,7 @@
                     <!-- Discovered candidates -->
                     <Border Grid.Row="1" Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8">
                         <DockPanel>
-                            <TextBlock DockPanel.Dock="Top" Text="Discovered Candidates" FontSize="13" FontWeight="SemiBold" Foreground="White" Margin="0,0,0,8"/>
+                            <TextBlock DockPanel.Dock="Top" Text="Discovered Candidates - Select Roles" FontSize="13" FontWeight="SemiBold" Foreground="White" Margin="0,0,0,8"/>
                             <ListView x:Name="LvCandidates" Background="Transparent" BorderThickness="0" Foreground="White">
                                 <ListView.ItemTemplate>
                                     <DataTemplate>
