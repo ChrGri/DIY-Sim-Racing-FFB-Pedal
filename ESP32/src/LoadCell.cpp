@@ -54,7 +54,54 @@ ADS1256& ADC()
     sendEspNowLogMessage("Starting ADC (ADS1256)");
     adc.initSpi(s_adcClockMHz_fl32);
     delay(1000);
-    
+
+    // Probe ADS1256 before adc.begin() (which blocks forever in waitDRDY() if
+    // the chip is missing or unpowered). A valid ADS1256 pulls DRDY LOW and
+    // reports chip ID 0x03 in STATUS[7:4].
+    uint32_t attempt_u32 = 0;
+    while (true)
+    {
+      bool drdySeen_b = false;
+      uint32_t waitStart_ms = millis();
+      while (millis() - waitStart_ms < 500)
+      {
+        if (adc.isDRDY())
+        {
+          drdySeen_b = true;
+          break;
+        }
+        delay(5);
+      }
+
+      if (drdySeen_b)
+      {
+        adc.sendCommand(ADS1256_CMD_SDATAC);
+      }
+
+      uint8_t regs_au8[4] = {
+          adc.readRegister(ADS1256_RADD_STATUS),
+          adc.readRegister(ADS1256_RADD_MUX),
+          adc.readRegister(ADS1256_RADD_ADCON),
+          adc.readRegister(ADS1256_RADD_DRATE),
+      };
+
+      if (drdySeen_b && ((regs_au8[0] >> 4) == 0x03))
+      {
+        break;
+      }
+
+      attempt_u32++;
+      ActiveSerial->printf(
+          "ADS1256 not found! (attempt %lu) reg0..3: 0x%02X 0x%02X 0x%02X 0x%02X, DRDY=%d\n",
+          (unsigned long)attempt_u32, regs_au8[0], regs_au8[1], regs_au8[2], regs_au8[3],
+          digitalRead(PIN_DRDY_U8));
+      sendEspNowAlertLogMessage(
+          "ADS1256 not found! (attempt %lu) reg0..3: 0x%02X 0x%02X 0x%02X 0x%02X, DRDY=%d",
+          (unsigned long)attempt_u32, regs_au8[0], regs_au8[1], regs_au8[2], regs_au8[3],
+          digitalRead(PIN_DRDY_U8));
+      delay(2000);
+    }
+
     ActiveSerial->println("ADS: send SDATAC command");
     //adc.sendCommand(ADS1256_CMD_SDATAC);
     
