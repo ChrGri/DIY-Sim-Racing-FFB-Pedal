@@ -1317,6 +1317,8 @@ namespace DiyFfbPedal
                 Settings.virtual_controller_axes = new int[3] { 3, 4, 5 };
             }
             _calculations._virtualController?.SetAxisMapping(Settings.virtual_controller_axes);
+            _calculations._virtualController?.SetRudderAxisIndex(Settings.virtual_controller_rudder_axis);
+            _calculations._virtualController?.SetToeBrakeAxisIndex(Settings.virtual_controller_toebrake_axis);
             if (Settings.vjoy_output_flag == 1)
             {
                 uint maxSlot = (uint)Math.Max(1, PluginCallback.SimHubVirtualControllerOutputService.MaxSlot);

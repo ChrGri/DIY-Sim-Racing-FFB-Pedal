@@ -130,6 +130,16 @@
                                         <ComboBox x:Name="CmbAxisThrottle" Width="42" Height="18" MinHeight="18" FontSize="9.5" Padding="3,0"
                                                   SelectionChanged="CmbAxisMapping_SelectionChanged"/>
                                     </StackPanel>
+                                    <StackPanel x:Name="RowAxisRudder" Orientation="Horizontal" Margin="8,1,0,1" Visibility="Collapsed">
+                                        <TextBlock Text="Rudder" FontSize="9.5" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,3,0" ToolTip="Rudder yaw injected axis (active in Rudder mode)"/>
+                                        <ComboBox x:Name="CmbAxisRudder" Width="42" Height="18" MinHeight="18" FontSize="9.5" Padding="3,0"
+                                                  SelectionChanged="CmbAxisMapping_SelectionChanged"/>
+                                    </StackPanel>
+                                    <StackPanel x:Name="RowAxisToeBrake" Orientation="Horizontal" Margin="8,1,0,1" Visibility="Collapsed">
+                                        <TextBlock Text="Toe" FontSize="9.5" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,3,0" ToolTip="Rudder toe brake injected axis (active in Toe Brake mode)"/>
+                                        <ComboBox x:Name="CmbAxisToeBrake" Width="42" Height="18" MinHeight="18" FontSize="9.5" Padding="3,0"
+                                                  SelectionChanged="CmbAxisMapping_SelectionChanged"/>
+                                    </StackPanel>
                                 </WrapPanel>
                             </StackPanel>
                         </StackPanel>

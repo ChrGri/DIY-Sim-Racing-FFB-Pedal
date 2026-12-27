@@ -28,6 +28,8 @@ namespace DiyFfbPedal.UIFunction
                 CmbAxisClutch.Items.Add(axisName);
                 CmbAxisBrake.Items.Add(axisName);
                 CmbAxisThrottle.Items.Add(axisName);
+                CmbAxisRudder.Items.Add(axisName);
+                CmbAxisToeBrake.Items.Add(axisName);
             }
         }
 
@@ -100,15 +102,21 @@ namespace DiyFfbPedal.UIFunction
                     CmbAxisClutch.SelectedIndex = Math.Max(0, Math.Min(maxAxisIdx, _plugin.Settings.virtual_controller_axes[0]));
                     CmbAxisBrake.SelectedIndex = Math.Max(0, Math.Min(maxAxisIdx, _plugin.Settings.virtual_controller_axes[1]));
                     CmbAxisThrottle.SelectedIndex = Math.Max(0, Math.Min(maxAxisIdx, _plugin.Settings.virtual_controller_axes[2]));
+                    CmbAxisRudder.SelectedIndex = Math.Max(0, Math.Min(maxAxisIdx, _plugin.Settings.virtual_controller_rudder_axis));
+                    CmbAxisToeBrake.SelectedIndex = Math.Max(0, Math.Min(maxAxisIdx, _plugin.Settings.virtual_controller_toebrake_axis));
 
                     bool[] reg = _plugin.Settings.PedalRegistered;
                     bool hasClutch = reg != null && reg.Length > 0 && reg[0];
                     bool hasBrake = reg != null && reg.Length > 1 && reg[1];
                     bool hasThrottle = reg != null && reg.Length > 2 && reg[2];
+                    int registeredCount = (hasClutch ? 1 : 0) + (hasBrake ? 1 : 0) + (hasThrottle ? 1 : 0);
+                    bool hasRudder = registeredCount >= 2 || _parent.IsAnyRudderPedalPairAvailable || _plugin.Rudder_status;
                     RowAxisClutch.Visibility = hasClutch ? Visibility.Visible : Visibility.Collapsed;
                     RowAxisBrake.Visibility = hasBrake ? Visibility.Visible : Visibility.Collapsed;
                     RowAxisThrottle.Visibility = hasThrottle ? Visibility.Visible : Visibility.Collapsed;
-                    PanelAxisMapping.Visibility = (hasClutch || hasBrake || hasThrottle) ? Visibility.Visible : Visibility.Collapsed;
+                    RowAxisRudder.Visibility = hasRudder ? Visibility.Visible : Visibility.Collapsed;
+                    RowAxisToeBrake.Visibility = hasRudder ? Visibility.Visible : Visibility.Collapsed;
+                    PanelAxisMapping.Visibility = (hasClutch || hasBrake || hasThrottle || hasRudder) ? Visibility.Visible : Visibility.Collapsed;
 
                     if (enabled && _plugin._calculations?._virtualController != null)
                     {
@@ -291,6 +299,16 @@ namespace DiyFfbPedal.UIFunction
             {
                 _plugin.Settings.virtual_controller_axes[2] = CmbAxisThrottle.SelectedIndex;
                 _plugin._calculations?._virtualController?.SetPedalAxisIndex(2, CmbAxisThrottle.SelectedIndex);
+            }
+            else if (sender == CmbAxisRudder && CmbAxisRudder.SelectedIndex >= 0)
+            {
+                _plugin.Settings.virtual_controller_rudder_axis = CmbAxisRudder.SelectedIndex;
+                _plugin._calculations?._virtualController?.SetRudderAxisIndex(CmbAxisRudder.SelectedIndex);
+            }
+            else if (sender == CmbAxisToeBrake && CmbAxisToeBrake.SelectedIndex >= 0)
+            {
+                _plugin.Settings.virtual_controller_toebrake_axis = CmbAxisToeBrake.SelectedIndex;
+                _plugin._calculations?._virtualController?.SetToeBrakeAxisIndex(CmbAxisToeBrake.SelectedIndex);
             }
             _plugin.SavePluginSettings();
         }

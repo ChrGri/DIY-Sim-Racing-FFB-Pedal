@@ -62,6 +62,8 @@ namespace DiyFfbPedal.PluginCallback
         private readonly object[] _sendArgs = new object[2];
         private int _slot = 1;
         private int[] _pedalAxisMap = new int[3] { 3, 4, 5 }; // Default: Clutch->Rx, Brake->Ry, Throttle->Rz
+        private int _rudderAxisIndex = 0; // Default: X
+        private int _toeBrakeAxisIndex = 1; // Default: Y
         private bool _enabled;
         private string _lastError = string.Empty;
 
@@ -203,6 +205,22 @@ namespace DiyFfbPedal.PluginCallback
             lock (_lock)
             {
                 _pedalAxisMap[pedalIndex] = ClampAxisIndex(axisIndex);
+            }
+        }
+
+        public void SetRudderAxisIndex(int axisIndex)
+        {
+            lock (_lock)
+            {
+                _rudderAxisIndex = ClampAxisIndex(axisIndex);
+            }
+        }
+
+        public void SetToeBrakeAxisIndex(int axisIndex)
+        {
+            lock (_lock)
+            {
+                _toeBrakeAxisIndex = ClampAxisIndex(axisIndex);
             }
         }
 
@@ -351,6 +369,46 @@ namespace DiyFfbPedal.PluginCallback
                 if (axisIdx < 0 || axisIdx >= _stateAxis.Length) return;
 
                 _stateAxis[axisIdx] = normalizedValue;
+                SendNoLock(force: false);
+            }
+        }
+
+        /// <summary>
+        /// Updates the axis mapped to Rudder yaw with a normalized value in [0.0, 1.0] (0.5 = center).
+        /// Safe to call from the HID ReadLoop thread.
+        /// </summary>
+        public void SetRudderAxis(double normalizedValue)
+        {
+            if (double.IsNaN(normalizedValue)) normalizedValue = 0.5;
+            if (normalizedValue < 0.0) normalizedValue = 0.0;
+            if (normalizedValue > 1.0) normalizedValue = 1.0;
+
+            lock (_lock)
+            {
+                if (!_enabled || _stateAxis == null) return;
+                if (_rudderAxisIndex < 0 || _rudderAxisIndex >= _stateAxis.Length) return;
+
+                _stateAxis[_rudderAxisIndex] = normalizedValue;
+                SendNoLock(force: false);
+            }
+        }
+
+        /// <summary>
+        /// Updates the axis mapped to Rudder toe brake with a normalized value in [0.0, 1.0].
+        /// Safe to call from the HID ReadLoop thread.
+        /// </summary>
+        public void SetToeBrakeAxis(double normalizedValue)
+        {
+            if (double.IsNaN(normalizedValue)) normalizedValue = 0.0;
+            if (normalizedValue < 0.0) normalizedValue = 0.0;
+            if (normalizedValue > 1.0) normalizedValue = 1.0;
+
+            lock (_lock)
+            {
+                if (!_enabled || _stateAxis == null) return;
+                if (_toeBrakeAxisIndex < 0 || _toeBrakeAxisIndex >= _stateAxis.Length) return;
+
+                _stateAxis[_toeBrakeAxisIndex] = normalizedValue;
                 SendNoLock(force: false);
             }
         }

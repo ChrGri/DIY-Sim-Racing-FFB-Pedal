@@ -32,6 +32,9 @@ namespace DiyFfbPedal
         public uint vjoy_order = 1;
         // Target ControlMapper virtual controller axis indices for [Clutch, Brake, Throttle] (0=X, 1=Y, 2=Z, 3=Rx, 4=Ry, 5=Rz)
         public int[] virtual_controller_axes = new int[3] { 3, 4, 5 };
+        // Target ControlMapper virtual controller axis indices for Rudder yaw and Toe Brake (0=X, 1=Y, 2=Z, 3=Rx, 4=Ry, 5=Rz)
+        public int virtual_controller_rudder_axis = 0;
+        public int virtual_controller_toebrake_axis = 1;
         public string WSeffect_bind = "";
         public string Road_impact_bind = "";
         public int WS_trigger = 30;

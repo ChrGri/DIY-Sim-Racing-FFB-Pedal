@@ -761,12 +761,14 @@ namespace DiyFfbPedal
                 RudderDeflectionUpdated?.Invoke((float)rightRel, (float)(1.0 - leftRel));
                 double toeRatio = Math.Max(0.0, Math.Min(1.0, (Math.Max(leftRel, rightRel) - 0.5) * 2.0));
                 RudderJoystickUpdated?.Invoke(0.5, toeRatio);
+                SetVirtualControllerRudderAxes(0.5, toeRatio);
             }
             else
             {
                 double rudderRatio = Math.Max(0.0, Math.Min(1.0, 0.5 + 0.5 * (rightRel - leftRel)));
                 RudderDeflectionUpdated?.Invoke((float)rudderRatio, -1f);
                 RudderJoystickUpdated?.Invoke(rudderRatio, 0.0);
+                SetVirtualControllerRudderAxes(rudderRatio, 0.0);
             }
 
             if (_plugin.Rudder_status && (pedalSelected == leftIdx || pedalSelected == rightIdx))
@@ -778,7 +780,22 @@ namespace DiyFfbPedal
         private void SetVirtualControllerAxis(ushort pedalSelected, ushort joystickOutput)
         {
             if (_plugin.Settings.vjoy_output_flag != 1 || _plugin._calculations._virtualController == null) return;
+            bool isRudderActive = _plugin.Rudder_status || _plugin._calculations.Rudder_status;
+            if (isRudderActive && _plugin.Rudder_Pedal_idx != null && _plugin.Rudder_Pedal_idx.Length >= 2)
+            {
+                if (pedalSelected == _plugin.Rudder_Pedal_idx[0] || pedalSelected == _plugin.Rudder_Pedal_idx[1])
+                {
+                    return;
+                }
+            }
             _plugin._calculations._virtualController.SetPedalAxis(pedalSelected, joystickOutput / 65535.0);
+        }
+
+        private void SetVirtualControllerRudderAxes(double rudderRatio, double toeRatio)
+        {
+            if (_plugin.Settings.vjoy_output_flag != 1 || _plugin._calculations._virtualController == null) return;
+            _plugin._calculations._virtualController.SetRudderAxis(rudderRatio);
+            _plugin._calculations._virtualController.SetToeBrakeAxis(toeRatio);
         }
 
         private void EnsureMacArrayCapacity()
