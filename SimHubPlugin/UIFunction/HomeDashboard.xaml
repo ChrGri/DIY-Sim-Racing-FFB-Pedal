@@ -14,7 +14,7 @@
     <Grid Margin="6,4,6,4">
         <StackPanel VerticalAlignment="Top">
             <!-- Attention bar: open issues with a one-click fix, or "all ready" -->
-            <Border x:Name="AttentionBar" Margin="4,2,4,4" Padding="10,5" CornerRadius="5" BorderThickness="1" Visibility="Collapsed"
+            <Border x:Name="AttentionBar" Margin="4,2,4,4" Padding="10,6" CornerRadius="6" BorderThickness="1" Visibility="Collapsed"
                     MouseRightButtonDown="AttentionBar_MouseRightButtonDown">
                 <StackPanel x:Name="AttentionList"/>
             </Border>
@@ -26,17 +26,17 @@
             <local:PedalDashboardCard x:Name="CardThrottle" MinHeight="190" Visibility="Collapsed"/>
 
             <!-- Add card (shown at bottom while a pedal or the bridge is not registered yet) -->
-            <Border x:Name="EmptyPedalsCard" Height="160" Margin="4,2" CornerRadius="5" Background="#1E1E1E" Visibility="Collapsed">
+            <Border x:Name="EmptyPedalsCard" Height="160" Margin="4,2" CornerRadius="8" Background="#1E1E1E" Visibility="Collapsed">
                 <Grid>
-                    <Rectangle RadiusX="5" RadiusY="5" Stroke="{DynamicResource AccentColorBrush}" Opacity="0.6" StrokeThickness="1.5" StrokeDashArray="4,3" IsHitTestVisible="False"/>
+                    <Rectangle RadiusX="8" RadiusY="8" Stroke="#444444" Opacity="0.85" StrokeThickness="1.25" StrokeDashArray="4,3" IsHitTestVisible="False"/>
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="16,12">
-                        <TextBlock x:Name="TxtAddPedalTitle" Text="{SLoc DIYFFBPedalPlugin_TextHomeAddPedalOrBridge, 'Add Pedal or Bridge'}" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="16" Foreground="#F8FAFC" HorizontalAlignment="Center"/>
-                        <TextBlock x:Name="TxtAddDescription" Text="{SLoc DIYFFBPedalPlugin_TextHomeAddDescription, 'Register a pedal (USB COM Port or Wireless) or the ESP-NOW bridge for wireless pedals.'}" FontFamily="Segoe UI, Arial" FontSize="12" Foreground="#CBD5E1" HorizontalAlignment="Center" Margin="0,4,0,14"/>
+                        <TextBlock x:Name="TxtAddPedalTitle" Text="{SLoc DIYFFBPedalPlugin_TextHomeAddPedalOrBridge, 'Add pedal or bridge'}" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="15" Foreground="#F2F2F2" HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="TxtAddDescription" Text="{SLoc DIYFFBPedalPlugin_TextHomeAddDescription, 'Register a pedal (USB COM port or wireless) or the ESP-NOW bridge for wireless pedals.'}" FontFamily="Segoe UI" FontSize="12" Foreground="#B8B8B8" HorizontalAlignment="Center" Margin="0,4,0,14"/>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                            <Button x:Name="BtnAddPedal" Content="{SLoc DIYFFBPedalPlugin_TextHomeBtnAddPedalOrBridge, '+ Add Pedal or Bridge'}" Style="{StaticResource AccentPillButton}"
-                                    Height="34" Padding="24,0" Margin="6,0" FontSize="13" FontWeight="Bold" Click="BtnAddPedal_Click"/>
+                            <Button x:Name="BtnAddPedal" Content="{SLoc DIYFFBPedalPlugin_TextHomeBtnAddPedalOrBridge, '+ Add pedal or bridge'}" Style="{StaticResource AccentPillButton}"
+                                    Height="32" Padding="22,0" Margin="6,0" FontSize="12.5" FontWeight="SemiBold" Click="BtnAddPedal_Click"/>
                         </StackPanel>
-                        <TextBlock HorizontalAlignment="Center" Margin="0,12,0,0" FontFamily="Segoe UI, Arial" FontSize="11.5" Foreground="#94A3B8">
+                        <TextBlock HorizontalAlignment="Center" Margin="0,12,0,0" FontFamily="Segoe UI" FontSize="11.5" Foreground="#9E9E9E">
                             <Run Text="{SLoc DIYFFBPedalPlugin_TextHomeNewDeviceNoFirmware, 'New device without firmware?'}"/>
                             <Hyperlink Click="LnkUsbFlash_Click" Foreground="{DynamicResource AccentColorBrush}"><Run Text="{SLoc DIYFFBPedalPlugin_TextHomeFlashOverUsb, 'Flash it over USB'}"/></Hyperlink>
                         </TextBlock>

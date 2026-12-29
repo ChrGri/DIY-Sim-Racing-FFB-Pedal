@@ -17,14 +17,14 @@ namespace DiyFfbPedal.UIFunction
         private static readonly string[] PedalNames = { "Clutch", "Brake", "Throttle" };
         private static readonly string[] PedalBrushKeys = { "ClutchBrush", "BrakeBrush", "ThrottleBrush" };
 
-        private static readonly Brush MutedTextBrush = CreateFrozenBrush(148, 163, 184);
-        private static readonly Brush ConnectedBrush = CreateFrozenBrush(74, 222, 128);
-        private static readonly Brush ConnectingBrush = CreateFrozenBrush(250, 204, 21);
-        private static readonly Brush ErrorTextBrush = CreateFrozenBrush(255, 120, 120);
-        private static readonly Brush ConnectedBadgeBg = CreateFrozenBrush(22, 58, 42);
-        private static readonly Brush ConnectedBadgeBorder = CreateFrozenBrush(34, 197, 94);
-        private static readonly Brush DefaultBadgeBg = CreateFrozenBrush(37, 44, 56);
-        private static readonly Brush DefaultBadgeBorder = CreateFrozenBrush(54, 65, 84);
+        private static readonly Brush MutedTextBrush = CreateFrozenBrush(158, 158, 158);
+        private static readonly Brush ConnectedBrush = CreateFrozenBrush(110, 231, 183);
+        private static readonly Brush ConnectingBrush = CreateFrozenBrush(252, 211, 77);
+        private static readonly Brush ErrorTextBrush = CreateFrozenBrush(252, 165, 165);
+        private static readonly Brush ConnectedBadgeBg = CreateFrozenBrush(20, 45, 32);
+        private static readonly Brush ConnectedBadgeBorder = CreateFrozenBrush(36, 89, 61);
+        private static readonly Brush DefaultBadgeBg = CreateFrozenBrush(38, 38, 38);
+        private static readonly Brush DefaultBadgeBorder = CreateFrozenBrush(56, 56, 56);
 
         private DIY_FFB_Pedal _plugin;
         private DIYFFBPedalControlUI _parent;
@@ -190,7 +190,7 @@ namespace DiyFfbPedal.UIFunction
                 // Firmware hint: only when the pedal reports a version older than the plugin
                 if (FirmwareVersionCheck.IsPedalOutdated(calc, i, out string pedalVerShort))
                 {
-                    RunFirmwareHint.Text = "⚠ Firmware " + pedalVerShort + " is older than the plugin – update";
+                    RunFirmwareHint.Text = "Firmware " + pedalVerShort + " is older than the plugin. Update available";
                     TxtFirmwareHint.Visibility = Visibility.Visible;
                 }
                 else

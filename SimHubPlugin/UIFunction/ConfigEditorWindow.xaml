@@ -8,7 +8,7 @@
         mc:Ignorable="d"
         Title="{SLoc DIYFFBPedalPlugin_TextConfigEditorTitle, 'Config Editor'}"
         Width="930" Height="800" MinWidth="880" MinHeight="620"
-        Background="#202020" Foreground="White" WindowStartupLocation="CenterScreen"
+        Background="#181818" Foreground="#F2F2F2" FontFamily="Segoe UI" WindowStartupLocation="CenterScreen"
         Closing="Window_Closing">
 
     <Window.Resources>
@@ -16,76 +16,6 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/DiyFfbPedal;component/UIStyles/DefaultStyles.xaml"/>
             </ResourceDictionary.MergedDictionaries>
-
-            <Style x:Key="FlowTabItem" TargetType="TabItem">
-                <Setter Property="Padding" Value="0"/>
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="TabItem">
-                            <Border Name="Border" BorderThickness="1" BorderBrush="#444444" CornerRadius="3" Margin="0,0,3,0">
-                                <ContentPresenter x:Name="ContentSite" VerticalAlignment="Center" HorizontalAlignment="Center" ContentSource="Header"/>
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsSelected" Value="True">
-                                    <Setter TargetName="Border" Property="Background" Value="#4E4E4E" />
-                                    <Setter TargetName="Border" Property="BorderBrush" Value="{DynamicResource AccentColorBrush}" />
-                                    <Setter Property="TextElement.Foreground" Value="#FFFFFFFF" />
-                                </Trigger>
-                                <Trigger Property="IsSelected" Value="False">
-                                    <Setter TargetName="Border" Property="Background" Value="#2A2A2A" />
-                                    <Setter Property="TextElement.Foreground" Value="#D0D0D0" />
-                                </Trigger>
-                                <MultiTrigger>
-                                    <MultiTrigger.Conditions>
-                                        <Condition Property="IsMouseOver" SourceName="Border" Value="True"/>
-                                        <Condition Property="IsSelected" Value="False"/>
-                                    </MultiTrigger.Conditions>
-                                    <Setter TargetName="Border" Property="Background" Value="#383838" />
-                                    <Setter TargetName="Border" Property="BorderBrush" Value="#666666" />
-                                </MultiTrigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
-
-            <!-- Step pages: headers hidden, the step navigator selects the page -->
-            <Style x:Key="HiddenTabItem" TargetType="TabItem">
-                <Setter Property="Visibility" Value="Collapsed"/>
-                <Setter Property="Foreground" Value="#FFFFFFFF"/>
-            </Style>
-
-            <!-- Step navigator entry -->
-            <Style x:Key="StepNavButton" TargetType="RadioButton">
-                <Setter Property="GroupName" Value="PedalSteps"/>
-                <Setter Property="Height" Value="25"/>
-                <Setter Property="Margin" Value="0,0,0,2"/>
-                <Setter Property="Cursor" Value="Hand"/>
-                <Setter Property="Foreground" Value="#FFFFFF"/>
-                <Setter Property="FontFamily" Value="Segoe UI, Arial"/>
-                <Setter Property="FontSize" Value="12"/>
-                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="RadioButton">
-                            <!-- same look as the step list of the guided wireless pairing -->
-                            <Border x:Name="Bd" Background="#1E1E1E" BorderBrush="#2D3545" BorderThickness="1" CornerRadius="4" Padding="8,0,8,0">
-                                <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Stretch"/>
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="Bd" Property="Background" Value="#262B33"/>
-                                </Trigger>
-                                <Trigger Property="IsChecked" Value="True">
-                                    <Setter TargetName="Bd" Property="Background" Value="#263242"/>
-                                    <Setter TargetName="Bd" Property="BorderBrush" Value="#38BDF8"/>
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
         </ResourceDictionary>
     </Window.Resources>
 
@@ -105,22 +35,22 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock x:Name="EditorPedalName" Grid.Column="0" Text="{SLoc DIYFFBPedalPlugin_TextPedalIdBrake, 'Brake'}" FontFamily="Arial Black" FontSize="14" Foreground="{StaticResource BrakeBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <TextBlock x:Name="EditorPedalName" Grid.Column="0" Text="{SLoc DIYFFBPedalPlugin_TextPedalIdBrake, 'Brake'}" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="15" Foreground="{StaticResource BrakeBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                 <Border Grid.Column="1" Style="{StaticResource WebBadge}" VerticalAlignment="Center">
-                    <TextBlock x:Name="EditorConfigBadge" Text="-" FontFamily="Arial" FontSize="11" FontWeight="SemiBold" Foreground="#E2E8F0"/>
+                    <TextBlock x:Name="EditorConfigBadge" Text="-" FontFamily="Segoe UI" FontSize="11" FontWeight="Medium" Foreground="#D4D4D4"/>
                 </Border>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
                     <Button x:Name="BtnOverwriteConfig" Style="{StaticResource ModernPillButton}" Content="{SLoc DIYFFBPedalPlugin_TextOverwriteCurrentConfig, 'Overwrite current config'}"
                             Height="24" Padding="10,0" FontSize="11"
                             Click="BtnOverwriteConfig_Click" Margin="0,0,6,0" ToolTip="Overwrite the currently loaded config file"/>
-                    <Button x:Name="BtnSaveAsConfig" Style="{StaticResource ModernPillButton}" Content="{SLoc DIYFFBPedalPlugin_TextSaveAs, 'Save As...'}"
+                    <Button x:Name="BtnSaveAsConfig" Style="{StaticResource ModernPillButton}" Content="{SLoc DIYFFBPedalPlugin_TextSaveAs, 'Save as...'}"
                             Height="24" Padding="10,0" FontSize="11"
                             Click="BtnSaveAsConfig_Click" Margin="0,0,6,0" ToolTip="Save as a new config file"/>
                     <Button x:Name="BtnSetStartup" Style="{StaticResource ModernPillButton}" Content="{SLoc DIYFFBPedalPlugin_TextConfigListSetAsStartup, 'Save to pedal'}"
                             Height="24" Padding="10,0" FontSize="11"
                             Click="BtnSetStartup_Click" ToolTip="Only available when there are no unsaved changes"/>
                 </StackPanel>
-                <TextBlock x:Name="EditorConnectionText" Grid.Column="3" Text="" FontFamily="Arial" FontSize="11" Foreground="#FFABB4BE" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="10,0,0,0"/>
+                <TextBlock x:Name="EditorConnectionText" Grid.Column="3" Text="" FontFamily="Segoe UI" FontSize="11" Foreground="#9E9E9E" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="10,0,0,0"/>
             </Grid>
         </Border>
 
@@ -138,15 +68,15 @@
                     <Border Style="{StaticResource Card}" Padding="0,4,0,6" Margin="0,0,0,6">
                         <StackPanel HorizontalAlignment="Center" Width="192">
                             <localFunction:Listbox_PedalConfig x:Name="Listbox_PedalConfig" Margin="0,0,0,4" Width="192"/>
-                            <Button Style="{StaticResource ModernPillButton}" Click="BtnOnlineProfile_Click" Height="22" Content="{SLoc DIYFFBPedalPlugin_TextBrowseOnlineConfigs, 'Browse online configs…'}" ToolTip="Community configs" FontFamily="Arial" FontSize="10"/>
+                            <Button Style="{StaticResource ModernPillButton}" Click="BtnOnlineProfile_Click" Height="22" Content="{SLoc DIYFFBPedalPlugin_TextBrowseOnlineConfigs, 'Browse online configs…'}" ToolTip="Community configs" FontFamily="Segoe UI" FontSize="10.5"/>
                         </StackPanel>
                     </Border>
 
                     <!-- Status -->
-                    <Border Style="{StaticResource Card}" Padding="4" Margin="0">
+                    <Border Style="{StaticResource Card}" Padding="6,4" Margin="0">
                         <StackPanel Width="192" HorizontalAlignment="Center">
-                            <Label Content="{SLoc DIYFFBPedalPlugin_TextStatus, 'Status'}" Height="16" Padding="0" VerticalContentAlignment="Center" FontFamily="Arial Black" FontSize="9" Foreground="#FFABB4BE"/>
-                            <TextBox x:Name="TextBox2" TextWrapping="Wrap" Width="192" AutomationProperties.Name="TextBox2" Height="70" FontSize="9" Background="#141414" Foreground="White" BorderBrush="#00CCCCCC" IsHitTestVisible="False" AllowDrop="True" HorizontalAlignment="Center" VerticalScrollBarVisibility="Auto"/>
+                            <Label Content="{SLoc DIYFFBPedalPlugin_TextStatus, 'Status'}" Height="18" Padding="0" VerticalContentAlignment="Center" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="10.5" Foreground="#9E9E9E"/>
+                            <TextBox x:Name="TextBox2" TextWrapping="Wrap" Width="192" AutomationProperties.Name="Status" Height="70" FontSize="10" FontFamily="Consolas" Background="#161616" Foreground="#D4D4D4" BorderBrush="#2C2C2C" IsHitTestVisible="False" AllowDrop="True" HorizontalAlignment="Center" VerticalScrollBarVisibility="Auto"/>
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -161,71 +91,102 @@
                     <Border Grid.Row="0" Style="{StaticResource Card}" Padding="10,8" Margin="0,0,0,6" Width="{lay:Layout TileWidth}" HorizontalAlignment="Left">
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="185"/>
+                                <ColumnDefinition Width="212"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
 
                             <!-- Step list -->
                             <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                                <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextGuidedSetupHeader, 'GUIDED SETUP'}" FontSize="10" FontWeight="Bold" Foreground="#94A3B8" FontFamily="Segoe UI, Arial" Margin="0,0,0,4"/>
-                                <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextGuidedSetupOncePerPedal, 'SETUP · ONCE PER PEDAL'}" FontSize="9" FontWeight="SemiBold" Foreground="#64748B" FontFamily="Segoe UI, Arial" Margin="2,0,0,3"/>
-                                <RadioButton x:Name="StepNav_0" Tag="0" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                        <TextBlock Text="1" Foreground="#94A3B8"/>
-                                        <TextBlock Grid.Column="1" Text="{SLoc DIYFFBPedalPlugin_TextStepHardwareKinematics, 'Hardware &amp; kinematics'}" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Grid.Column="2" x:Name="StepStatus_0" Text="" FontWeight="Bold"/>
-                                    </Grid>
-                                </RadioButton>
-                                <RadioButton x:Name="StepNav_1" Tag="1" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                        <TextBlock Text="2" Foreground="#94A3B8"/>
-                                        <TextBlock Grid.Column="1" Text="{SLoc DIYFFBPedalPlugin_TabTextServo, 'Servo'}" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Grid.Column="2" x:Name="StepStatus_1" Text="" FontWeight="Bold"/>
-                                    </Grid>
-                                </RadioButton>
-                                <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextGuidedSetupTuneInConfig, 'TUNE · SAVED IN YOUR CONFIG'}" FontSize="9" FontWeight="SemiBold" Foreground="#64748B" FontFamily="Segoe UI, Arial" Margin="2,6,0,3"/>
-                                <RadioButton x:Name="StepNav_2" Tag="2" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                        <TextBlock Text="3" Foreground="#94A3B8"/>
-                                        <TextBlock Grid.Column="1" Text="{SLoc DIYFFBPedalPlugin_TextStepForceCurve, 'Force curve'}" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Grid.Column="2" x:Name="StepStatus_2" Text="" FontWeight="Bold"/>
-                                    </Grid>
-                                </RadioButton>
-                                <RadioButton x:Name="StepNav_3" Tag="3" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                        <TextBlock Text="4" Foreground="#94A3B8"/>
-                                        <TextBlock Grid.Column="1" Text="{SLoc DIYFFBPedalPlugin_TextStepDynamicsFilter, 'Dynamics &amp; filter'}" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Grid.Column="2" x:Name="StepStatus_3" Text="" FontWeight="Bold"/>
-                                    </Grid>
-                                </RadioButton>
-                                <RadioButton x:Name="StepNav_4" Tag="4" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                        <TextBlock Text="5" Foreground="#94A3B8"/>
-                                        <TextBlock Grid.Column="1" Text="{SLoc DIYFFBPedalPlugin_TextGameOutputTitle, 'Game output'}" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Grid.Column="2" x:Name="StepStatus_4" Text="" FontWeight="Bold"/>
-                                    </Grid>
-                                </RadioButton>
-                                <RadioButton x:Name="StepNav_5" Tag="5" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                        <TextBlock Text="6" Foreground="#94A3B8"/>
-                                        <TextBlock Grid.Column="1" Text="{SLoc DIYFFBPedalPlugin_TextStepEffects, 'Effects'}" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Grid.Column="2" x:Name="StepStatus_5" Text="" FontWeight="Bold"/>
-                                    </Grid>
-                                </RadioButton>
-                                <RadioButton x:Name="StepNav_6" Tag="6" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked" Margin="0,6,0,0">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                        <TextBlock Text="7" Foreground="#94A3B8"/>
-                                        <TextBlock Grid.Column="1" Text="{SLoc DIYFFBPedalPlugin_TextStepSave, 'Save'}" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Grid.Column="2" x:Name="StepStatus_6" Text="" FontWeight="Bold"/>
-                                    </Grid>
-                                </RadioButton>
+                                <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextGuidedSetupHeader, 'Guided setup'}" FontSize="11.5" FontWeight="SemiBold" Foreground="#D4D4D4" FontFamily="Segoe UI" Margin="4,0,0,4"/>
+
+                                <Expander Style="{StaticResource NavGroupExpander}" IsExpanded="True"
+                                          Header="{SLoc DIYFFBPedalPlugin_TextGuidedSetupOncePerPedal, 'Setup (once per pedal)'}">
+                                    <Border BorderBrush="#2C2C2C" BorderThickness="1,0,0,0" Margin="6,1,0,3" Padding="5,0,0,0">
+                                        <StackPanel>
+                                            <RadioButton x:Name="StepNav_0" Tag="0" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="22"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                    <Border Width="16" Height="16" CornerRadius="4" Background="#262626" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                        <TextBlock Text="1" FontSize="10" Foreground="#9E9E9E" HorizontalAlignment="Center" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+                                                    </Border>
+                                                    <TextBlock Grid.Column="1" Text="{SLoc DIYFFBPedalPlugin_TextStepHardwareKinematics, 'Hardware &amp; kinematics'}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Grid.Column="2" x:Name="StepStatus_0" Text="" FontWeight="SemiBold" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                                </Grid>
+                                            </RadioButton>
+                                            <RadioButton x:Name="StepNav_1" Tag="1" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="22"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                    <Border Width="16" Height="16" CornerRadius="4" Background="#262626" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                        <TextBlock Text="2" FontSize="10" Foreground="#9E9E9E" HorizontalAlignment="Center" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+                                                    </Border>
+                                                    <TextBlock Grid.Column="1" Text="{SLoc DIYFFBPedalPlugin_TabTextServo, 'Servo'}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Grid.Column="2" x:Name="StepStatus_1" Text="" FontWeight="SemiBold" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                                </Grid>
+                                            </RadioButton>
+                                        </StackPanel>
+                                    </Border>
+                                </Expander>
+
+                                <Expander Style="{StaticResource NavGroupExpander}" IsExpanded="True" Margin="0,2,0,0"
+                                          Header="{SLoc DIYFFBPedalPlugin_TextGuidedSetupTuneInConfig, 'Tune (saved in your config)'}">
+                                    <Border BorderBrush="#2C2C2C" BorderThickness="1,0,0,0" Margin="6,1,0,3" Padding="5,0,0,0">
+                                        <StackPanel>
+                                            <RadioButton x:Name="StepNav_2" Tag="2" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="22"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                    <Border Width="16" Height="16" CornerRadius="4" Background="#262626" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                        <TextBlock Text="3" FontSize="10" Foreground="#9E9E9E" HorizontalAlignment="Center" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+                                                    </Border>
+                                                    <TextBlock Grid.Column="1" Text="{SLoc DIYFFBPedalPlugin_TextStepForceCurve, 'Force curve'}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Grid.Column="2" x:Name="StepStatus_2" Text="" FontWeight="SemiBold" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                                </Grid>
+                                            </RadioButton>
+                                            <RadioButton x:Name="StepNav_3" Tag="3" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="22"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                    <Border Width="16" Height="16" CornerRadius="4" Background="#262626" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                        <TextBlock Text="4" FontSize="10" Foreground="#9E9E9E" HorizontalAlignment="Center" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+                                                    </Border>
+                                                    <TextBlock Grid.Column="1" Text="{SLoc DIYFFBPedalPlugin_TextStepDynamicsFilter, 'Dynamics &amp; filter'}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Grid.Column="2" x:Name="StepStatus_3" Text="" FontWeight="SemiBold" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                                </Grid>
+                                            </RadioButton>
+                                            <RadioButton x:Name="StepNav_4" Tag="4" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="22"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                    <Border Width="16" Height="16" CornerRadius="4" Background="#262626" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                        <TextBlock Text="5" FontSize="10" Foreground="#9E9E9E" HorizontalAlignment="Center" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+                                                    </Border>
+                                                    <TextBlock Grid.Column="1" Text="{SLoc DIYFFBPedalPlugin_TextGameOutputTitle, 'Game output'}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Grid.Column="2" x:Name="StepStatus_4" Text="" FontWeight="SemiBold" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                                </Grid>
+                                            </RadioButton>
+                                            <RadioButton x:Name="StepNav_5" Tag="5" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="22"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                    <Border Width="16" Height="16" CornerRadius="4" Background="#262626" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                        <TextBlock Text="6" FontSize="10" Foreground="#9E9E9E" HorizontalAlignment="Center" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+                                                    </Border>
+                                                    <TextBlock Grid.Column="1" Text="{SLoc DIYFFBPedalPlugin_TextStepEffects, 'Effects'}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Grid.Column="2" x:Name="StepStatus_5" Text="" FontWeight="SemiBold" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                                </Grid>
+                                            </RadioButton>
+                                        </StackPanel>
+                                    </Border>
+                                </Expander>
+
+                                <Border BorderBrush="#2C2C2C" BorderThickness="0,1,0,0" Margin="0,6,0,0" Padding="0,5,0,0">
+                                    <RadioButton x:Name="StepNav_6" Tag="6" Style="{StaticResource StepNavButton}" Checked="StepNav_Checked">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="22"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <Border Width="16" Height="16" CornerRadius="4" Background="#262626" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                <TextBlock Text="7" FontSize="10" Foreground="#9E9E9E" HorizontalAlignment="Center" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+                                            </Border>
+                                            <TextBlock Grid.Column="1" Text="{SLoc DIYFFBPedalPlugin_TextStepSave, 'Save'}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Grid.Column="2" x:Name="StepStatus_6" Text="" FontWeight="SemiBold" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                        </Grid>
+                                    </RadioButton>
+                                </Border>
                             </StackPanel>
 
                             <!-- Instruction + navigation -->
@@ -237,11 +198,11 @@
                                     <RowDefinition Height="*"/>
                                     <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
-                                <TextBlock x:Name="GuideStepCaption" Grid.Row="0" Text="{SLoc DIYFFBPedalPlugin_TextGuideStep1Of7, 'STEP 1 OF 7'}" FontSize="10" FontWeight="Bold" Foreground="#38BDF8" FontFamily="Segoe UI, Arial"/>
-                                <TextBlock x:Name="GuideTitle" Grid.Row="1" Text="{SLoc DIYFFBPedalPlugin_TextGuideEnterHardware, 'Enter your hardware'}" FontSize="15" FontWeight="Bold" Foreground="#F8FAFC" FontFamily="Segoe UI, Arial" Margin="0,2,0,4"/>
-                                <TextBlock x:Name="GuideText" Grid.Row="2" Text="" FontSize="11.5" Foreground="#CBD5E1" FontFamily="Segoe UI, Arial" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="GuideStepCaption" Grid.Row="0" Text="{SLoc DIYFFBPedalPlugin_TextGuideStep1Of7, 'Step 1 of 7'}" FontSize="10.5" FontWeight="Medium" Foreground="#60A5FA" FontFamily="Segoe UI" Typography.NumeralAlignment="Tabular"/>
+                                <TextBlock x:Name="GuideTitle" Grid.Row="1" Text="{SLoc DIYFFBPedalPlugin_TextGuideEnterHardware, 'Enter your hardware'}" FontSize="15" FontWeight="SemiBold" Foreground="#F2F2F2" FontFamily="Segoe UI" Margin="0,2,0,4"/>
+                                <TextBlock x:Name="GuideText" Grid.Row="2" Text="" FontSize="11.5" Foreground="#B8B8B8" FontFamily="Segoe UI" TextWrapping="Wrap"/>
                                 <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,10,0,0">
-                                    <Button x:Name="GuideDocsButton" Style="{StaticResource AccentPillButton}" Content="{SLoc DIYFFBPedalPlugin_TextBtnOpenGuide, '📖 Open guide'}" Height="28" Padding="16,0" FontSize="12" FontWeight="SemiBold" Click="GuideDocs_Click" ToolTip="Open the documentation for this step"/>
+                                    <Button x:Name="GuideDocsButton" Style="{StaticResource AccentPillButton}" Content="{SLoc DIYFFBPedalPlugin_TextBtnOpenGuide, 'Open guide'}" Height="28" Padding="16,0" FontSize="12" FontWeight="SemiBold" Click="GuideDocs_Click" ToolTip="Open the documentation for this step"/>
                                 </StackPanel>
                                 <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
                                     <Button x:Name="GuideBackButton" Style="{StaticResource ToolActionPillButton}" Content="{SLoc DIYFFBPedalPlugin_TextBtnBack, '← Back'}" Height="28" Width="80" Margin="0,0,6,0" Click="GuideBack_Click"/>
@@ -263,18 +224,18 @@
                                     </StackPanel>
                                     <Border Style="{StaticResource Card}" Padding="15,6,15,8" Margin="0,6,0,0" Width="{lay:Layout TileWidth}" HorizontalAlignment="Left">
                                         <StackPanel>
-                                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextKeepAndStore, 'Keep &amp; store'}" FontFamily="Arial Black" FontSize="12"/>
+                                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextKeepAndStore, 'Keep &amp; store'}" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="12" Foreground="#F2F2F2"/>
                                             <StackPanel Orientation="Horizontal" Margin="0,6,0,0" ToolTip="On: applying a config, a game/car profile or the defaults never changes the values on this page. Your pedal's hardware values are kept and only the feel settings are loaded.&#x0a;Off: configs replace everything, including the hardware values.">
                                                 <styles:SHToggleButton x:Name="Toggle_KeepHardware" Content="" Width="35" Height="15" Margin="-10,0,0,0" Checked="Toggle_KeepHardware_Changed" Unchecked="Toggle_KeepHardware_Changed"/>
-                                                <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextKeepHardwareValues, 'Keep these values when applying configs or profiles (all pedals)'}" FontFamily="Arial" FontSize="11" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                                <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextKeepHardwareValues, 'Keep these values when applying configs or profiles (all pedals)'}" FontFamily="Segoe UI" FontSize="11" VerticalAlignment="Center" Margin="4,0,0,0"/>
                                             </StackPanel>
                                             <StackPanel Orientation="Horizontal" Margin="0,6,0,0" ToolTip="Lock the values on this page once your hardware is set up, so they can't be changed by accident.">
                                                 <styles:SHToggleButton x:Name="Toggle_HardwareLock" Content="" Width="35" Height="15" Margin="-10,0,0,0" Checked="Toggle_HardwareLock_Changed" Unchecked="Toggle_HardwareLock_Changed"/>
-                                                <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextLockHardwarePage, 'Values confirmed: lock this page for this pedal'}" FontFamily="Arial" FontSize="11" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                                <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextLockHardwarePage, 'Values confirmed: lock this page for this pedal'}" FontFamily="Segoe UI" FontSize="11" VerticalAlignment="Center" Margin="4,0,0,0"/>
                                             </StackPanel>
                                             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                                <Button Style="{StaticResource ModernPillButton}" Click="CopyHardwareToOtherPedals_Click" Height="24" Width="190" Content="{SLoc DIYFFBPedalPlugin_TextCopyToOtherPedals, 'Copy to the other pedals…'}" FontFamily="Arial" FontSize="10" ToolTip="Copies the values on this page (load cell, spindle, directions, regen, safety, kinematics, homing) to the two other pedals."/>
-                                                <Button Style="{StaticResource ModernPillButton}" Click="StoreHardwareOnPedal_Click" Height="24" Width="150" Margin="8,0,0,0" Content="{SLoc DIYFFBPedalPlugin_TextSaveToPedalEllipsis, 'Save to pedal…'}" FontFamily="Arial" FontSize="10" ToolTip="Hardware values take effect once they are stored on the pedal and the pedal restarts.&#x0a;This saves the config you are editing (with these hardware values) to the pedal; it starts with it, also without SimHub."/>
+                                                <Button Style="{StaticResource ModernPillButton}" Click="CopyHardwareToOtherPedals_Click" Height="24" Width="190" Content="{SLoc DIYFFBPedalPlugin_TextCopyToOtherPedals, 'Copy to the other pedals…'}" FontFamily="Segoe UI" FontSize="10.5" ToolTip="Copies the values on this page (load cell, spindle, directions, regen, safety, kinematics, homing) to the two other pedals."/>
+                                                <Button Style="{StaticResource ModernPillButton}" Click="StoreHardwareOnPedal_Click" Height="24" Width="150" Margin="8,0,0,0" Content="{SLoc DIYFFBPedalPlugin_TextSaveToPedalEllipsis, 'Save to pedal…'}" FontFamily="Segoe UI" FontSize="10.5" ToolTip="Hardware values take effect once they are stored on the pedal and the pedal restarts.&#x0a;This saves the config you are editing (with these hardware values) to the pedal; it starts with it, also without SimHub."/>
                                             </StackPanel>
                                         </StackPanel>
                                     </Border>
@@ -291,7 +252,7 @@
                                     <!-- Servo register editor (load / recommended / flash), embedded instead of a separate window -->
                                     <Border Style="{StaticResource Card}" Margin="0" Padding="0,6,0,0" Width="{lay:Layout TileWidth}" HorizontalAlignment="Left">
                                         <StackPanel>
-                                            <Label Content="{SLoc DIYFFBPedalPlugin_TextServoRegistersTitle, 'Servo Registers'}" Height="20" Padding="15,0,0,0" VerticalContentAlignment="Center" FontFamily="Arial Black"/>
+                                            <Label Content="{SLoc DIYFFBPedalPlugin_TextServoRegistersTitle, 'Servo registers'}" Height="22" Padding="15,0,0,0" VerticalContentAlignment="Center" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="12" Foreground="#F2F2F2"/>
                                             <localFunction:ServoRegisterPanel x:Name="ServoRegisterPanel" Height="560" Background="Transparent"/>
                                         </StackPanel>
                                     </Border>
@@ -330,29 +291,17 @@
 
                         <!-- 6 Effects -->
                         <TabItem>
-                            <TabControl SelectionChanged="EffectsTab_SelectionChanged" ItemContainerStyle="{StaticResource FlowTabItem}" HorizontalAlignment="Left" VerticalAlignment="Top" Width="{lay:Layout TileWidth}" Padding="0,6,0,0" BorderThickness="0" Background="Transparent">
-                                <TabItem Width="150" Height="30">
-                                    <TabItem.Header>
-                                        <Label Content="{SLoc DIYFFBPedalPlugin_TabTextAbsTc, 'ABS/TC'}" FontFamily="Arial Black" FontSize="10" Width="148" Height="28" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" ToolTip="Parameter of the ABS/TC effect"/>
-                                    </TabItem.Header>
+                            <TabControl SelectionChanged="EffectsTab_SelectionChanged" Style="{StaticResource SegmentedTabControl}" ItemContainerStyle="{StaticResource FlowTabItem}" HorizontalAlignment="Left" VerticalAlignment="Top" Width="{lay:Layout TileWidth}">
+                                <TabItem Header="{SLoc DIYFFBPedalPlugin_TabTextAbsTc, 'ABS/TC'}" ToolTip="Parameter of the ABS/TC effect">
                                     <localFunction:EffectsTab_ABS x:Name="EffectsABS_Tab" ConfigChanged="Tab_ConfigChanged" SettingsChanged="Tab_SettingsChanged" CalculationChanged="Tab_CalculationChanged" />
                                 </TabItem>
-                                <TabItem Width="150" Height="30">
-                                    <TabItem.Header>
-                                        <Label Content="{SLoc DIYFFBPedalPlugin_TextBitePoint, 'Bite Point'}" FontFamily="Arial Black" FontSize="10" Width="148" Height="28" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" ToolTip="Parameter of Bite point vibration"/>
-                                    </TabItem.Header>
+                                <TabItem Header="{SLoc DIYFFBPedalPlugin_TextBitePoint, 'Bite point'}" ToolTip="Parameter of Bite point vibration">
                                     <localFunction:EffectsTab_BitePoint x:Name="EffectsBitePoint_Tab" ConfigChanged="Tab_ConfigChanged" CalculationChanged="Tab_CalculationChanged"/>
                                 </TabItem>
-                                <TabItem Width="150" Height="30">
-                                    <TabItem.Header>
-                                        <Label Content="{SLoc DIYFFBPedalPlugin_TabTextGlobalEffects, 'Global Effects'}" FontFamily="Arial Black" FontSize="10" Width="148" Height="28" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" ToolTip="Settings shared by all effects"/>
-                                    </TabItem.Header>
+                                <TabItem Header="{SLoc DIYFFBPedalPlugin_TabTextGlobalEffects, 'Global effects'}" ToolTip="Settings shared by all effects">
                                     <localFunction:GeneralSetting_GlobalEffects x:Name="GlobalEffects_Tab" ConfigChanged="Tab_ConfigChanged"/>
                                 </TabItem>
-                                <TabItem Width="150" Height="30">
-                                    <TabItem.Header>
-                                        <Label Content="{SLoc DIYFFBPedalPlugin_TabTextScripts, 'Scripts'}" FontFamily="Arial Black" FontSize="10" Width="148" Height="28" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" ToolTip="Scripted effects (ABS, engine, wheel slip, ... from the effect library or your own)"/>
-                                    </TabItem.Header>
+                                <TabItem Header="{SLoc DIYFFBPedalPlugin_TabTextScripts, 'Scripts'}" ToolTip="Scripted effects (ABS, engine, wheel slip, ... from the effect library or your own)">
                                     <Border Style="{StaticResource Card}" Margin="0" Padding="0,0,0,6" Height="240">
                                         <localFunction:PipelineScriptPanel x:Name="ScriptEffects_Panel" Width="{lay:Layout ScriptWidth}" Height="232" HorizontalAlignment="Left"/>
                                     </Border>
@@ -365,14 +314,14 @@
                                 <StackPanel>
                                     <Border Style="{StaticResource Card}" Padding="15,10,15,12" Width="{lay:Layout TileWidth}" HorizontalAlignment="Left">
                                         <StackPanel>
-                                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextStepSave, 'Save'}" FontFamily="Arial Black" FontSize="12" Margin="0,0,0,6"/>
+                                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextStepSave, 'Save'}" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="12.5" Foreground="#F2F2F2" Margin="0,0,0,6"/>
                                             <StackPanel x:Name="SaveChecklist"/>
                                             <WrapPanel Orientation="Horizontal" Margin="0,12,0,0">
                                                 <Button Style="{StaticResource ToolActionPillButton}" Content="{SLoc DIYFFBPedalPlugin_TextOverwriteCurrentConfig, 'Overwrite current config'}" Height="28" Padding="12,0" Margin="0,0,6,6" Click="BtnOverwriteConfig_Click" ToolTip="Save the changes in the currently loaded config file"/>
-                                                <Button Style="{StaticResource ToolActionPillButton}" Content="{SLoc DIYFFBPedalPlugin_TextSaveAs, 'Save As...'}" Height="28" Padding="12,0" Margin="0,0,16,6" Click="BtnSaveAsConfig_Click" ToolTip="Save as a new config file"/>
+                                                <Button Style="{StaticResource ToolActionPillButton}" Content="{SLoc DIYFFBPedalPlugin_TextSaveAs, 'Save as...'}" Height="28" Padding="12,0" Margin="0,0,16,6" Click="BtnSaveAsConfig_Click" ToolTip="Save as a new config file"/>
                                                 <Button Style="{StaticResource AccentPillButton}" Content="{SLoc DIYFFBPedalPlugin_TextConfigListSetAsStartup, 'Save to pedal'}" Height="28" Padding="16,0" Margin="0,0,0,6" FontWeight="SemiBold" Click="BtnSetStartup_Click" ToolTip="Store this config in the pedal: it starts with it, also without SimHub"/>
                                             </WrapPanel>
-                                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextSaveProfilesNote, 'Profiles can apply other configs per game or car; they change what the pedal runs, not what is saved on it.'}" FontSize="11" Foreground="#94A3B8" FontFamily="Segoe UI, Arial" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextSaveProfilesNote, 'Profiles can apply other configs per game or car; they change what the pedal runs, not what is saved on it.'}" FontSize="11" Foreground="#9E9E9E" FontFamily="Segoe UI" TextWrapping="Wrap" Margin="0,6,0,0"/>
                                         </StackPanel>
                                     </Border>
                                 </StackPanel>
@@ -383,18 +332,18 @@
             </Grid>
 
         <!-- Help Footer -->
-        <Border Grid.Row="2" BorderBrush="#333333" BorderThickness="0,1,0,0" Margin="0,4,0,0" Padding="4,2,4,0">
+        <Border Grid.Row="2" BorderBrush="#2C2C2C" BorderThickness="0,1,0,0" Margin="0,4,0,0" Padding="4,2,4,0">
             <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                <TextBlock FontFamily="Arial" FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#FFABB4BE">
+                <TextBlock FontFamily="Segoe UI" FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#9E9E9E">
                     <Run Text="{SLoc DIYFFBPedalPlugin_TextFooterNeedHelp, 'DIY FFB Pedal - Need help?'}"/>
                     <Run Text="   "/>
-                    <Hyperlink NavigateUri="https://discord.gg/zTfQaxpAUz" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}"><Run Text="{SLoc DIYFFBPedalPlugin_TextFooterDiscord, '💬 Discord'}"/></Hyperlink>
+                    <Hyperlink NavigateUri="https://discord.gg/zTfQaxpAUz" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}" TextDecorations="{x:Null}"><Run Text="{SLoc DIYFFBPedalPlugin_TextFooterDiscord, 'Discord'}"/></Hyperlink>
                     <Run Text="   ·   "/>
-                    <Hyperlink NavigateUri="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/tree/develop/docs/wiki" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}"><Run Text="{SLoc DIYFFBPedalPlugin_TextFooterWiki, '📖 Wiki'}"/></Hyperlink>
+                    <Hyperlink NavigateUri="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/tree/develop/docs/wiki" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}" TextDecorations="{x:Null}"><Run Text="{SLoc DIYFFBPedalPlugin_TextFooterWiki, 'Wiki'}"/></Hyperlink>
                     <Run Text="   ·   "/>
-                    <Hyperlink NavigateUri="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/issues" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}"><Run Text="{SLoc DIYFFBPedalPlugin_TextFooterReportIssue, '🐞 Report an issue'}"/></Hyperlink>
+                    <Hyperlink NavigateUri="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/issues" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}" TextDecorations="{x:Null}"><Run Text="{SLoc DIYFFBPedalPlugin_TextFooterReportIssue, 'Report an issue'}"/></Hyperlink>
                     <Run Text="   ·   "/>
-                    <Hyperlink NavigateUri="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal#-support-the-team" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}"><Run Text="{SLoc DIYFFBPedalPlugin_TextFooterSupportTeam, '☕ Support the team'}"/></Hyperlink>
+                    <Hyperlink NavigateUri="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal#-support-the-team" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}" TextDecorations="{x:Null}"><Run Text="{SLoc DIYFFBPedalPlugin_TextFooterSupportTeam, 'Support the team'}"/></Hyperlink>
                 </TextBlock>
             </ScrollViewer>
         </Border>

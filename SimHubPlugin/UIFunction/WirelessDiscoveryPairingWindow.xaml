@@ -5,8 +5,9 @@
         Width="660" Height="620"
         MinWidth="580" MinHeight="520"
         WindowStartupLocation="CenterOwner"
-        Background="#202020"
-        Foreground="White">
+        Background="#181818"
+        Foreground="#F2F2F2"
+        FontFamily="Segoe UI">
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -35,8 +36,8 @@
 
             <Style x:Key="ThemedTabItem" TargetType="TabItem">
                 <Setter Property="FontSize" Value="12"/>
-                <Setter Property="FontWeight" Value="SemiBold"/>
-                <Setter Property="FontFamily" Value="Segoe UI, Arial"/>
+                <Setter Property="FontWeight" Value="Medium"/>
+                <Setter Property="FontFamily" Value="Segoe UI"/>
                 <Setter Property="Cursor" Value="Hand"/>
                 <Setter Property="Margin" Value="0"/>
                 <Setter Property="Padding" Value="14,6"/>
@@ -45,10 +46,10 @@
                     <Setter.Value>
                         <ControlTemplate TargetType="TabItem">
                             <Border x:Name="TabBorder"
-                                    Background="#2A2A2A"
-                                    BorderBrush="#444444"
+                                    Background="#252525"
+                                    BorderBrush="#3D3D3D"
                                     BorderThickness="1"
-                                    CornerRadius="3"
+                                    CornerRadius="4"
                                     Margin="0,0,6,0"
                                     SnapsToDevicePixels="True"
                                     Padding="{TemplateBinding Padding}">
@@ -59,52 +60,22 @@
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsSelected" Value="True">
-                                    <Setter TargetName="TabBorder" Property="Background" Value="#4E4E4E"/>
+                                    <Setter TargetName="TabBorder" Property="Background" Value="#363636"/>
                                     <Setter TargetName="TabBorder" Property="BorderBrush" Value="{DynamicResource AccentColorBrush}"/>
-                                    <Setter Property="TextElement.Foreground" Value="#FFFFFFFF"/>
+                                    <Setter Property="TextElement.Foreground" Value="#F2F2F2"/>
                                 </Trigger>
                                 <Trigger Property="IsSelected" Value="False">
-                                    <Setter TargetName="TabBorder" Property="Background" Value="#2A2A2A"/>
-                                    <Setter Property="TextElement.Foreground" Value="#D0D0D0"/>
+                                    <Setter TargetName="TabBorder" Property="Background" Value="#252525"/>
+                                    <Setter Property="TextElement.Foreground" Value="#B8B8B8"/>
                                 </Trigger>
                                 <MultiTrigger>
                                     <MultiTrigger.Conditions>
                                         <Condition Property="IsMouseOver" SourceName="TabBorder" Value="True"/>
                                         <Condition Property="IsSelected" Value="False"/>
                                     </MultiTrigger.Conditions>
-                                    <Setter TargetName="TabBorder" Property="Background" Value="#383838"/>
-                                    <Setter TargetName="TabBorder" Property="BorderBrush" Value="#666666"/>
+                                    <Setter TargetName="TabBorder" Property="Background" Value="#303030"/>
+                                    <Setter TargetName="TabBorder" Property="BorderBrush" Value="#525252"/>
                                 </MultiTrigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
-
-            <Style x:Key="DangerPillButton" TargetType="Button" BasedOn="{StaticResource ModernPillButton}">
-                <Setter Property="Background" Value="#3A1F1F"/>
-                <Setter Property="BorderBrush" Value="#6B2D2D"/>
-                <Setter Property="Foreground" Value="#FCA5A5"/>
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="Button">
-                            <Border x:Name="border" Background="{TemplateBinding Background}"
-                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                    BorderThickness="{TemplateBinding BorderThickness}"
-                                    CornerRadius="3">
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="border" Property="Background" Value="#5C2B2B"/>
-                                    <Setter TargetName="border" Property="BorderBrush" Value="#EF4444"/>
-                                </Trigger>
-                                <Trigger Property="IsPressed" Value="True">
-                                    <Setter TargetName="border" Property="Background" Value="#2B1616"/>
-                                </Trigger>
-                                <Trigger Property="IsEnabled" Value="False">
-                                    <Setter Property="Opacity" Value="0.4"/>
-                                </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
                     </Setter.Value>
@@ -158,7 +129,7 @@
                     <!-- Discovered candidates -->
                     <Border Grid.Row="1" Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8">
                         <DockPanel>
-                            <TextBlock DockPanel.Dock="Top" Text="Discovered Candidates - Select Roles" FontSize="13" FontWeight="SemiBold" Foreground="White" Margin="0,0,0,8"/>
+                            <TextBlock DockPanel.Dock="Top" Text="Discovered candidates" FontSize="12.5" FontWeight="SemiBold" Foreground="#F2F2F2" Margin="0,0,0,8"/>
                             <ListView x:Name="LvCandidates" Background="Transparent" BorderThickness="0" Foreground="White">
                                 <ListView.ItemTemplate>
                                     <DataTemplate>
@@ -265,11 +236,11 @@
                                     Click="BtnScanWifiChannels_Click"
                                     ToolTip="Scan all 2.4 GHz channels (1-13) for RF interference"/>
                             <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
-                                <Border Background="#22FFFFFF" BorderBrush="#44FFFFFF" BorderThickness="1" CornerRadius="3" Padding="8,4" Margin="0,0,6,0">
-                                    <TextBlock x:Name="TxtChannelActive" Text="Active: CH --" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource SoftGreenBrush}" FontWeight="Bold"/>
+                                <Border Background="#262626" BorderBrush="#383838" BorderThickness="1" CornerRadius="10" Padding="10,3" Margin="0,0,6,0">
+                                    <TextBlock x:Name="TxtChannelActive" Text="Active: CH --" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource SoftGreenBrush}" FontWeight="Medium"/>
                                 </Border>
-                                <Border Background="#22FFFFFF" BorderBrush="#44FFFFFF" BorderThickness="1" CornerRadius="3" Padding="8,4">
-                                    <TextBlock x:Name="TxtChannelRec" Text="Rec: --" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource SoftBlueBrush}"/>
+                                <Border Background="#262626" BorderBrush="#383838" BorderThickness="1" CornerRadius="10" Padding="10,3">
+                                    <TextBlock x:Name="TxtChannelRec" Text="Rec: --" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource SoftBlueBrush}"/>
                                 </Border>
                             </StackPanel>
                         </DockPanel>
@@ -284,19 +255,19 @@
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
                             <DockPanel Grid.Row="0" Margin="0,0,0,8">
-                                <TextBlock DockPanel.Dock="Left" Text="2.4 GHz Channel Congestion (click a bar to select)"
-                                           FontSize="13" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
+                                <TextBlock DockPanel.Dock="Left" Text="2.4 GHz channel congestion (click a bar to select)"
+                                           FontSize="12.5" FontWeight="SemiBold" Foreground="#F2F2F2" VerticalAlignment="Center"/>
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Rectangle Width="8" Height="8" Fill="#00E676" Margin="0,0,4,0"/>
-                                    <TextBlock Text="Low" FontSize="10.5" Foreground="#B0B0B0" Margin="0,0,8,0"/>
-                                    <Rectangle Width="8" Height="8" Fill="#FFA726" Margin="0,0,4,0"/>
-                                    <TextBlock Text="Med" FontSize="10.5" Foreground="#B0B0B0" Margin="0,0,8,0"/>
-                                    <Rectangle Width="8" Height="8" Fill="#FF5252" Margin="0,0,4,0"/>
-                                    <TextBlock Text="High" FontSize="10.5" Foreground="#B0B0B0"/>
+                                    <Rectangle Width="8" Height="8" RadiusX="2" RadiusY="2" Fill="#34D399" Margin="0,0,4,0"/>
+                                    <TextBlock Text="Low" FontSize="10.5" Foreground="#9E9E9E" Margin="0,0,8,0"/>
+                                    <Rectangle Width="8" Height="8" RadiusX="2" RadiusY="2" Fill="#FBBF24" Margin="0,0,4,0"/>
+                                    <TextBlock Text="Med" FontSize="10.5" Foreground="#9E9E9E" Margin="0,0,8,0"/>
+                                    <Rectangle Width="8" Height="8" RadiusX="2" RadiusY="2" Fill="#F87171" Margin="0,0,4,0"/>
+                                    <TextBlock Text="High" FontSize="10.5" Foreground="#9E9E9E"/>
                                 </StackPanel>
                             </DockPanel>
 
-                            <Border Grid.Row="1" Background="#EE141720" BorderBrush="#22FFFFFF" BorderThickness="1" CornerRadius="4" Padding="10,12" MinHeight="160">
+                            <Border Grid.Row="1" Background="#161616" BorderBrush="#2C2C2C" BorderThickness="1" CornerRadius="5" Padding="10,12" MinHeight="160">
                                 <ItemsControl x:Name="IcWifiChannelBars">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
@@ -312,7 +283,7 @@
                                                 </Grid.RowDefinitions>
                                                 <Border Grid.Row="0" VerticalAlignment="Bottom" Height="{Binding BarHeight}"
                                                         Background="{Binding BarColor}" BorderBrush="{DynamicResource AccentColorBrush}"
-                                                        BorderThickness="{Binding HighlightThickness}" CornerRadius="2,2,0,0"/>
+                                                        BorderThickness="{Binding HighlightThickness}" CornerRadius="3,3,0,0"/>
                                                 <TextBlock Grid.Row="1" Text="{Binding ChannelLabel}" FontFamily="Consolas" FontSize="11"
                                                            FontWeight="{Binding LabelWeight}" Foreground="{Binding LabelColor}"
                                                            HorizontalAlignment="Center" VerticalAlignment="Bottom"/>
@@ -322,9 +293,9 @@
                                 </ItemsControl>
                             </Border>
 
-                            <Border Grid.Row="2" Background="#11FFFFFF" BorderBrush="#22FFFFFF" BorderThickness="1" CornerRadius="3" Padding="8,5" Margin="0,8,0,0">
+                            <Border Grid.Row="2" Background="#161616" BorderBrush="#2C2C2C" BorderThickness="1" CornerRadius="4" Padding="8,5" Margin="0,8,0,0">
                                 <TextBlock x:Name="TxtWifiScanStatus" Text="Ready. Click Scan Channels to detect local Wi-Fi congestion and find the cleanest channel."
-                                           FontFamily="Consolas" FontSize="11" Foreground="#D0D0D0" TextWrapping="Wrap"/>
+                                           FontFamily="Consolas" FontSize="11" Foreground="#D4D4D4" TextWrapping="Wrap"/>
                             </Border>
                         </Grid>
                     </Border>
@@ -360,9 +331,9 @@
         </TabControl>
 
         <!-- Footer hint -->
-        <Border Grid.Row="2" BorderBrush="#333333" BorderThickness="0,1,0,0" Margin="0,10,0,0" Padding="4,6,4,0">
+        <Border Grid.Row="2" BorderBrush="#2C2C2C" BorderThickness="0,1,0,0" Margin="0,10,0,0" Padding="4,6,4,0">
             <TextBlock Text="Bridge-initiated discovery (no pedal USB needed). To reset a paired pedal: hold BOOT 3s (1 beep) → release → hold 3s (1 beep) → release → hold 3s (2 beeps, clears pairing &amp; reboots; within 15s between holds)."
-                       FontSize="11" Foreground="#FFABB4BE" TextWrapping="Wrap" TextAlignment="Center"/>
+                       FontSize="11" Foreground="#9E9E9E" TextWrapping="Wrap" TextAlignment="Center"/>
         </Border>
     </Grid>
 </Window>

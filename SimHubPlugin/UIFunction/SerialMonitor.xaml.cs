@@ -26,6 +26,7 @@ namespace DiyFfbPedal
             if (pedalIndex >= 0 && pedalIndex < PedalConstStrings.PedalID.Length)
             {
                 Title = $"Serial Monitor - {PedalConstStrings.PedalID[pedalIndex]} (USB only)";
+                TitleText.Text = Title;
             }
             if (_main_UI.Plugin.Settings.Serial_auto_clean)
             {
@@ -87,13 +88,30 @@ namespace DiyFfbPedal
             _main_UI.Plugin.Settings.Serial_auto_clean = false;
         }
 
-        private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
+        private void HeaderBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            StackPanel_UI.Width = this.Width;
-            StackPanel_UI.Height = this.Height - 12;
-            TextBox_SerialMonitor.Height = this.Height - 47;
-            TextBox_SerialMonitor.Width = this.Width - 7;
+            if (e.ButtonState == MouseButtonState.Pressed && e.OriginalSource is DependencyObject source)
+            {
+                // Avoid starting drag when clicking buttons or toggles
+                var current = source;
+                while (current != null && current != HeaderBar)
+                {
+                    if (current is Button || current is System.Windows.Controls.Primitives.ToggleButton)
+                        return;
+                    current = VisualTreeHelper.GetParent(current);
+                }
+                DragMove();
+            }
+        }
 
+        private void btn_window_minimize_Click(object sender, RoutedEventArgs e)
+        {
+            WindowState = WindowState.Minimized;
+        }
+
+        private void btn_window_close_Click(object sender, RoutedEventArgs e)
+        {
+            Close();
         }
     }
 }

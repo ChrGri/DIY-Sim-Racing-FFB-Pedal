@@ -26,7 +26,7 @@
             </Grid.ColumnDefinitions>
 
             <!-- SECTION 1: System & Profile List -->
-            <Border Grid.Column="0" BorderBrush="#2D3545" BorderThickness="0,0,1,0" Padding="0,0,10,0">
+            <Border Grid.Column="0" BorderBrush="#2C2C2C" BorderThickness="0,0,1,0" Padding="0,0,10,0">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -36,18 +36,16 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,4">
-                        <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextSystemCardTitle, 'System'}" FontFamily="Segoe UI, Arial" FontWeight="Bold" FontSize="15" Foreground="#38BDF8" VerticalAlignment="Center"
+                        <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextSystemCardTitle, 'System'}" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="15" Foreground="#60A5FA" VerticalAlignment="Center"
                                    Background="Transparent" MouseLeftButtonDown="TxtSystemTitle_MouseLeftButtonDown"/>
-                        <Border Style="{StaticResource WebBadge}" Margin="8,0,0,0">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextSystemProfilePrefix, 'Profile: '}" FontSize="10" Foreground="#94A3B8"/>
-                                <TextBlock x:Name="ActiveProfile" Text="{SLoc DIYFFBPedalPlugin_TextNone, 'None'}" FontSize="10" FontWeight="Bold" Foreground="#F8FAFC" MaxWidth="150" TextTrimming="CharacterEllipsis"/>
-                            </StackPanel>
-                        </Border>
                     </StackPanel>
 
-                    <TextBlock Grid.Row="1" Text="{SLoc DIYFFBPedalPlugin_TextProfile, 'Profile'}" FontSize="10.5" FontWeight="SemiBold" Foreground="#94A3B8" FontFamily="Segoe UI, Arial" Margin="0,4,0,3"
-                               ToolTip="A profile stores one config per pedal plus the game effect settings.&#x0a;Selecting a profile applies it to all pedals."/>
+                    <Grid Grid.Row="1" Margin="0,4,0,3">
+                        <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextProfile, 'Profile'}" FontSize="10.5" FontWeight="Medium" Foreground="#9E9E9E" FontFamily="Segoe UI"
+                                   ToolTip="A profile stores one config per pedal plus the game effect settings.&#x0a;Selecting a profile applies it to all pedals."/>
+                        <TextBlock x:Name="ActiveProfile" Text="{SLoc DIYFFBPedalPlugin_TextNone, 'None'}" FontSize="10.5" FontWeight="Medium" Foreground="#D4D4D4" FontFamily="Segoe UI"
+                                   HorizontalAlignment="Right" MaxWidth="150" TextTrimming="CharacterEllipsis"/>
+                    </Grid>
 
                     <Grid Grid.Row="2" VerticalAlignment="Top">
                         <Grid.ColumnDefinitions>
@@ -56,7 +54,7 @@
                         </Grid.ColumnDefinitions>
                         <ComboBox x:Name="CmbProfiles" Grid.Column="0"
                                   DisplayMemberPath="ListNameOrig" SelectedValuePath="FullPath"
-                                  FontSize="11" Height="24" MinHeight="24" Padding="4,2"
+                                  FontSize="11" FontFamily="Segoe UI" Height="24" MinHeight="24" Padding="4,2"
                                   DropDownOpened="CmbProfiles_DropDownOpened"
                                   SelectionChanged="CmbProfiles_SelectionChanged"
                                   ToolTip="Select a profile to apply it to all pedals"/>
@@ -65,41 +63,45 @@
                                 Click="MenuItem_Editor_Click" ToolTip="Create, rename and edit profiles"/>
                     </Grid>
 
-                    <TextBlock x:Name="ApplyFeedback" Grid.Row="3" Text="" FontSize="10" Foreground="#94A3B8" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" Visibility="Collapsed"/>
+                    <TextBlock x:Name="ApplyFeedback" Grid.Row="3" Text="" FontSize="10" FontFamily="Segoe UI" Foreground="#9E9E9E" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" Visibility="Collapsed"/>
                 </Grid>
             </Border>
 
             <!-- SECTION 2: Plugin Version & System Settings -->
-            <Border Grid.Column="1" BorderBrush="#2D3545" BorderThickness="0,0,1,0" Padding="10,0,10,0">
+            <Border Grid.Column="1" BorderBrush="#2C2C2C" BorderThickness="0,0,1,0" Padding="10,0,10,0">
                 <StackPanel VerticalAlignment="Center">
                     <Grid Margin="0,0,0,4">
-                        <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextLabelPluginVersion, 'Plugin Version'}" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                            <TextBlock x:Name="TxtPluginVersion" Text="-" FontSize="10.5" FontWeight="SemiBold" Foreground="#E2E8F0" FontFamily="Segoe UI, Arial"
+                        <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextLabelPluginVersion, 'Plugin version'}" FontSize="10.5" Foreground="#9E9E9E" FontFamily="Segoe UI"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <TextBlock x:Name="TxtPluginVersion" Text="-" FontSize="10.5" FontWeight="Medium" Foreground="#D4D4D4" FontFamily="Segoe UI" Typography.NumeralAlignment="Tabular"
+                                       VerticalAlignment="Center"
                                        ToolTip="Right-click to open Plugin Rollback"
                                        MouseRightButtonUp="TxtPluginVersion_MouseRightButtonUp"/>
-                            <TextBlock x:Name="TxtPluginNewVersion" Text="" FontSize="10.5" FontWeight="Bold" Foreground="#EF4444" Margin="6,0,0,0"
-                                       FontFamily="Segoe UI, Arial" Cursor="Hand" Visibility="Collapsed"
-                                       ToolTip="New version available — click to open Plugin Update"
-                                       MouseLeftButtonUp="TxtPluginNewVersion_MouseLeftButtonUp"/>
+                            <Border Background="#331B1B" BorderBrush="#5E2E2E" BorderThickness="1" CornerRadius="10" Padding="6,1" Margin="6,0,0,0"
+                                    Visibility="{Binding Visibility, ElementName=TxtPluginNewVersion}">
+                                <TextBlock x:Name="TxtPluginNewVersion" Text="" FontSize="9.5" FontWeight="Medium" Foreground="#FCA5A5"
+                                           FontFamily="Segoe UI" Cursor="Hand" Visibility="Collapsed"
+                                           ToolTip="New version available. Click to open plugin update"
+                                           MouseLeftButtonUp="TxtPluginNewVersion_MouseLeftButtonUp"/>
+                            </Border>
                         </StackPanel>
                     </Grid>
                     <Grid Margin="0,0,0,4">
-                        <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextLabelDAPVersion, 'Protocol Version'}" FontSize="10.5" Foreground="#94A3B8" FontFamily="Segoe UI, Arial"/>
-                        <TextBlock x:Name="TxtProtocolVersion" Text="-" FontSize="10.5" FontWeight="SemiBold" Foreground="#E2E8F0" FontFamily="Segoe UI, Arial"
+                        <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextLabelDAPVersion, 'Protocol version'}" FontSize="10.5" Foreground="#9E9E9E" FontFamily="Segoe UI"/>
+                        <TextBlock x:Name="TxtProtocolVersion" Text="-" FontSize="10.5" FontWeight="Medium" Foreground="#D4D4D4" FontFamily="Segoe UI" Typography.NumeralAlignment="Tabular"
                                    HorizontalAlignment="Right"/>
                     </Grid>
 
-                    <Border BorderBrush="#2D3545" BorderThickness="0,1,0,0" Margin="0,4,0,6" Padding="0,6,0,0">
+                    <Border BorderBrush="#2C2C2C" BorderThickness="0,1,0,0" Margin="0,4,0,6" Padding="0,6,0,0">
                         <StackPanel>
-                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_LabelSystemSettingTittle, 'System Settings'}" FontSize="11" FontWeight="SemiBold" Foreground="#94A3B8" FontFamily="Segoe UI, Arial" Margin="0,0,0,4"/>
+                            <TextBlock Text="{SLoc DIYFFBPedalPlugin_LabelSystemSettingTittle, 'System settings'}" FontSize="11" FontWeight="SemiBold" Foreground="#9E9E9E" FontFamily="Segoe UI" Margin="0,0,0,4"/>
                             <Grid Margin="0,3">
-                                <TextBlock Text="{SLoc DIYFFBPedalPlugin_LabelSystemSettingAutoProfileSwitch, 'Auto profile switch'}" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
+                                <TextBlock Text="{SLoc DIYFFBPedalPlugin_LabelSystemSettingAutoProfileSwitch, 'Auto profile switch'}" FontSize="10.5" Foreground="#B8B8B8" VerticalAlignment="Center" FontFamily="Segoe UI"/>
                                 <styles:SHToggleButton x:Name="TglAutoProfileSwitch" HorizontalAlignment="Right" Width="34" Height="14"
                                                        Checked="TglAutoProfileSwitch_Changed" Unchecked="TglAutoProfileSwitch_Changed"/>
                             </Grid>
                             <Grid Margin="0,3">
-                                <TextBlock Text="ControlMapper Output" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
+                                <TextBlock Text="ControlMapper output" FontSize="10.5" Foreground="#B8B8B8" VerticalAlignment="Center" FontFamily="Segoe UI"/>
                                 <styles:SHToggleButton x:Name="TglVjoyOutput" HorizontalAlignment="Right" Width="34" Height="14"
                                                        ToolTip="Inject pedal axes directly into SimHub Control Mapper virtual controller (requires SimHub 9.13.14+)"
                                                        Checked="TglVjoyOutput_Changed" Unchecked="TglVjoyOutput_Changed"/>
@@ -107,37 +109,37 @@
                             <StackPanel x:Name="RowVjoyDevice" Margin="0,2,0,0" Visibility="Collapsed">
                                 <Grid Margin="0,2">
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
-                                        <TextBlock Text="Controller slot" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"
+                                        <TextBlock Text="Controller slot" FontSize="10.5" Foreground="#B8B8B8" VerticalAlignment="Center" FontFamily="Segoe UI"
                                                    ToolTip="SimHub virtual controller slot (1 = SH ControlMapper 1, up to 6)"/>
-                                        <TextBlock x:Name="TxtVirtualControllerStatus" Text="" FontSize="9.5" Margin="6,0,0,0" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
+                                        <TextBlock x:Name="TxtVirtualControllerStatus" Text="" FontSize="9.5" Margin="6,0,0,0" VerticalAlignment="Center" FontFamily="Segoe UI"/>
                                     </StackPanel>
-                                    <ComboBox x:Name="CmbVjoyDevice" HorizontalAlignment="Right" Width="60" Height="20" MinHeight="20" FontSize="10" Padding="4,0"
+                                    <ComboBox x:Name="CmbVjoyDevice" HorizontalAlignment="Right" Width="60" Height="20" MinHeight="20" FontSize="10" FontFamily="Segoe UI" Padding="4,0"
                                               SelectionChanged="CmbVjoyDevice_SelectionChanged"/>
                                 </Grid>
                                 <WrapPanel x:Name="PanelAxisMapping" Margin="12,2,0,1" Orientation="Horizontal" HorizontalAlignment="Right">
                                     <StackPanel x:Name="RowAxisClutch" Orientation="Horizontal" Margin="8,1,0,1" Visibility="Collapsed">
-                                        <TextBlock Text="Clutch" FontSize="9.5" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,3,0" ToolTip="Clutch injected axis"/>
-                                        <ComboBox x:Name="CmbAxisClutch" Width="42" Height="18" MinHeight="18" FontSize="9.5" Padding="3,0"
+                                        <TextBlock Text="Clutch" FontSize="9.5" FontFamily="Segoe UI" Foreground="#9E9E9E" VerticalAlignment="Center" Margin="0,0,3,0" ToolTip="Clutch injected axis"/>
+                                        <ComboBox x:Name="CmbAxisClutch" Width="42" Height="18" MinHeight="18" FontSize="9.5" FontFamily="Segoe UI" Padding="3,0"
                                                   SelectionChanged="CmbAxisMapping_SelectionChanged"/>
                                     </StackPanel>
                                     <StackPanel x:Name="RowAxisBrake" Orientation="Horizontal" Margin="8,1,0,1" Visibility="Collapsed">
-                                        <TextBlock Text="Brake" FontSize="9.5" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,3,0" ToolTip="Brake injected axis"/>
-                                        <ComboBox x:Name="CmbAxisBrake" Width="42" Height="18" MinHeight="18" FontSize="9.5" Padding="3,0"
+                                        <TextBlock Text="Brake" FontSize="9.5" FontFamily="Segoe UI" Foreground="#9E9E9E" VerticalAlignment="Center" Margin="0,0,3,0" ToolTip="Brake injected axis"/>
+                                        <ComboBox x:Name="CmbAxisBrake" Width="42" Height="18" MinHeight="18" FontSize="9.5" FontFamily="Segoe UI" Padding="3,0"
                                                   SelectionChanged="CmbAxisMapping_SelectionChanged"/>
                                     </StackPanel>
                                     <StackPanel x:Name="RowAxisThrottle" Orientation="Horizontal" Margin="8,1,0,1" Visibility="Collapsed">
-                                        <TextBlock Text="Throttle" FontSize="9.5" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,3,0" ToolTip="Throttle injected axis"/>
-                                        <ComboBox x:Name="CmbAxisThrottle" Width="42" Height="18" MinHeight="18" FontSize="9.5" Padding="3,0"
+                                        <TextBlock Text="Throttle" FontSize="9.5" FontFamily="Segoe UI" Foreground="#9E9E9E" VerticalAlignment="Center" Margin="0,0,3,0" ToolTip="Throttle injected axis"/>
+                                        <ComboBox x:Name="CmbAxisThrottle" Width="42" Height="18" MinHeight="18" FontSize="9.5" FontFamily="Segoe UI" Padding="3,0"
                                                   SelectionChanged="CmbAxisMapping_SelectionChanged"/>
                                     </StackPanel>
                                     <StackPanel x:Name="RowAxisRudder" Orientation="Horizontal" Margin="8,1,0,1" Visibility="Collapsed">
-                                        <TextBlock Text="Rudder" FontSize="9.5" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,3,0" ToolTip="Rudder yaw injected axis (active in Rudder mode)"/>
-                                        <ComboBox x:Name="CmbAxisRudder" Width="42" Height="18" MinHeight="18" FontSize="9.5" Padding="3,0"
+                                        <TextBlock Text="Rudder" FontSize="9.5" FontFamily="Segoe UI" Foreground="#9E9E9E" VerticalAlignment="Center" Margin="0,0,3,0" ToolTip="Rudder yaw injected axis (active in Rudder mode)"/>
+                                        <ComboBox x:Name="CmbAxisRudder" Width="42" Height="18" MinHeight="18" FontSize="9.5" FontFamily="Segoe UI" Padding="3,0"
                                                   SelectionChanged="CmbAxisMapping_SelectionChanged"/>
                                     </StackPanel>
                                     <StackPanel x:Name="RowAxisToeBrake" Orientation="Horizontal" Margin="8,1,0,1" Visibility="Collapsed">
-                                        <TextBlock Text="Toe" FontSize="9.5" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,3,0" ToolTip="Rudder toe brake injected axis (active in Toe Brake mode)"/>
-                                        <ComboBox x:Name="CmbAxisToeBrake" Width="42" Height="18" MinHeight="18" FontSize="9.5" Padding="3,0"
+                                        <TextBlock Text="Toe" FontSize="9.5" FontFamily="Segoe UI" Foreground="#9E9E9E" VerticalAlignment="Center" Margin="0,0,3,0" ToolTip="Rudder toe brake injected axis (active in Toe Brake mode)"/>
+                                        <ComboBox x:Name="CmbAxisToeBrake" Width="42" Height="18" MinHeight="18" FontSize="9.5" FontFamily="Segoe UI" Padding="3,0"
                                                   SelectionChanged="CmbAxisMapping_SelectionChanged"/>
                                     </StackPanel>
                                 </WrapPanel>
@@ -154,37 +156,37 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
                 <Grid Grid.Row="0" Margin="0,0,0,4">
-                    <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextSystemTools, 'System Tools'}" FontSize="11" FontWeight="SemiBold" Foreground="#94A3B8" VerticalAlignment="Center" FontFamily="Segoe UI, Arial"/>
+                    <TextBlock Text="{SLoc DIYFFBPedalPlugin_TextSystemTools, 'System tools'}" FontSize="11" FontWeight="SemiBold" Foreground="#9E9E9E" VerticalAlignment="Center" FontFamily="Segoe UI"/>
                 </Grid>
                 <UniformGrid Grid.Row="1" Columns="3" Rows="2" VerticalAlignment="Center" HorizontalAlignment="Center">
                     <Button Style="{StaticResource WebToolButton}" Click="BtnLivePlot_Click" ToolTip="Open Live Telemetry Plotter">
                         <StackPanel>
-                            <Image Width="22" Height="22" Source="{StaticResource Chart}" />
-                            <Label Content="{SLoc DIYFFBPedalPlugin_TextToolLivePlot, 'Live Plot'}" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                            <Image Width="19" Height="19" Source="{StaticResource Chart}" />
+                            <Label Content="{SLoc DIYFFBPedalPlugin_TextToolLivePlot, 'Live plot'}" Height="14" FontSize="9" FontFamily="Segoe UI" Foreground="#D4D4D4" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Button x:Name="BtnRudder" Style="{StaticResource WebToolButton}" Click="BtnRudder_Click" ToolTip="Open Rudder Settings (requires the bridge and the throttle plus brake or clutch connected wirelessly)">
                         <StackPanel>
-                            <Image Width="22" Height="22" Source="{StaticResource plane}" />
-                            <Label Content="{SLoc DIYFFBPedalPlugin_TextToolRudder, 'Rudder'}" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                            <Image Width="19" Height="19" Source="{StaticResource plane}" />
+                            <Label Content="{SLoc DIYFFBPedalPlugin_TextToolRudder, 'Rudder'}" Height="14" FontSize="9" FontFamily="Segoe UI" Foreground="#D4D4D4" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Button Style="{StaticResource WebToolButton}" Click="BtnPluginUpdate_Click" MouseRightButtonUp="BtnPluginRollback_Click" ToolTip="Plugin update. Left-click: update to latest. Right-click: open rollback window">
                         <StackPanel>
-                            <Image Width="22" Height="22" Source="{StaticResource PluginUpdate}" />
-                            <Label Content="{SLoc DIYFFBPedalPlugin_TextToolUpdate, 'Update'}" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                            <Image Width="19" Height="19" Source="{StaticResource PluginUpdate}" />
+                            <Label Content="{SLoc DIYFFBPedalPlugin_TextToolUpdate, 'Update'}" Height="14" FontSize="9" FontFamily="Segoe UI" Foreground="#D4D4D4" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Button Style="{StaticResource WebToolButton}" Click="BtnLocalization_Click" ToolTip="Language (localization)">
                         <StackPanel>
-                            <Image Width="22" Height="22" Source="{StaticResource Localization}" />
-                            <Label Content="{SLoc DIYFFBPedalPlugin_TextToolLanguage, 'Language'}" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                            <Image Width="19" Height="19" Source="{StaticResource Localization}" />
+                            <Label Content="{SLoc DIYFFBPedalPlugin_TextToolLanguage, 'Language'}" Height="14" FontSize="9" FontFamily="Segoe UI" Foreground="#D4D4D4" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Button x:Name="BtnEdit" Style="{StaticResource WebToolButton}" Click="BtnEdit_Click" ToolTip="Open Role selection (Wired / Wireless USB / Wireless Discovery)">
                         <StackPanel>
-                            <Image Width="22" Height="22" Source="{StaticResource WifiAssignment}" />
-                            <Label Content="Role" Height="13" FontSize="7.5" FontFamily="Arial" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                            <Image Width="19" Height="19" Source="{StaticResource WifiAssignment}" />
+                            <Label Content="Role" Height="14" FontSize="9" FontFamily="Segoe UI" Foreground="#D4D4D4" Padding="0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Button>
                 </UniformGrid>

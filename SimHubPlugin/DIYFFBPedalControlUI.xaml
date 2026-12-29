@@ -19,76 +19,6 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/DiyFfbPedal;component/UIStyles/DefaultStyles.xaml"/>
             </ResourceDictionary.MergedDictionaries>
-
-            <!-- Tab header look shared by the pedal selector and the effect tabs -->
-            <Style x:Key="FlowTabItem" TargetType="TabItem">
-                <Setter Property="Padding" Value="0"/>
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="TabItem">
-                            <Border Name="Border" BorderThickness="1" BorderBrush="#444444" CornerRadius="3" Margin="0,0,3,0">
-                                <ContentPresenter x:Name="ContentSite" VerticalAlignment="Center" HorizontalAlignment="Center" ContentSource="Header"/>
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsSelected" Value="True">
-                                    <Setter TargetName="Border" Property="Background" Value="#4E4E4E" />
-                                    <Setter TargetName="Border" Property="BorderBrush" Value="{DynamicResource AccentColorBrush}" />
-                                    <Setter Property="TextElement.Foreground" Value="#FFFFFFFF" />
-                                </Trigger>
-                                <Trigger Property="IsSelected" Value="False">
-                                    <Setter TargetName="Border" Property="Background" Value="#2A2A2A" />
-                                    <Setter Property="TextElement.Foreground" Value="#D0D0D0" />
-                                </Trigger>
-                                <MultiTrigger>
-                                    <MultiTrigger.Conditions>
-                                        <Condition Property="IsMouseOver" SourceName="Border" Value="True"/>
-                                        <Condition Property="IsSelected" Value="False"/>
-                                    </MultiTrigger.Conditions>
-                                    <Setter TargetName="Border" Property="Background" Value="#383838" />
-                                    <Setter TargetName="Border" Property="BorderBrush" Value="#666666" />
-                                </MultiTrigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
-
-            <!-- Step pages: headers hidden, the step navigator selects the page -->
-            <Style x:Key="HiddenTabItem" TargetType="TabItem">
-                <Setter Property="Visibility" Value="Collapsed"/>
-                <!-- the page content inherits this; without it text falls back to black -->
-                <Setter Property="Foreground" Value="#FFFFFFFF"/>
-            </Style>
-
-            <!-- Step navigator entry -->
-            <Style x:Key="StepNavButton" TargetType="RadioButton">
-                <Setter Property="GroupName" Value="PedalSteps"/>
-                <Setter Property="Height" Value="28"/>
-                <Setter Property="Margin" Value="0,2,0,0"/>
-                <Setter Property="Cursor" Value="Hand"/>
-                <Setter Property="Foreground" Value="#D0D0D0"/>
-                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="RadioButton">
-                            <Border x:Name="Bd" Background="#2A2A2A" BorderBrush="#444444" BorderThickness="1" CornerRadius="3" Padding="8,0,6,0">
-                                <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Stretch"/>
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="Bd" Property="Background" Value="#383838"/>
-                                    <Setter TargetName="Bd" Property="BorderBrush" Value="#666666"/>
-                                </Trigger>
-                                <Trigger Property="IsChecked" Value="True">
-                                    <Setter TargetName="Bd" Property="Background" Value="#4E4E4E"/>
-                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentColorBrush}"/>
-                                    <Setter Property="Foreground" Value="#FFFFFFFF"/>
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
         </ResourceDictionary>
     </UserControl.Resources>
     <!-- Page content scrolls; the help footer below stays visible -->
@@ -113,20 +43,20 @@
     </ScrollViewer>
 
             <!-- Help footer shared across all main tabs -->
-            <Border Grid.Row="1" VerticalAlignment="Bottom" Width="{lay:Layout ContentWidth}" HorizontalAlignment="Left" BorderBrush="#333333" BorderThickness="0,1,0,0" Margin="0,2,0,0">
+            <Border Grid.Row="1" VerticalAlignment="Bottom" Width="{lay:Layout ContentWidth}" HorizontalAlignment="Left" BorderBrush="#2C2C2C" BorderThickness="0,1,0,0" Margin="0,2,0,0">
                 <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                    <TextBlock FontFamily="Arial" FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#FFABB4BE" Margin="4,0">
+                    <TextBlock FontFamily="Segoe UI" FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#9E9E9E" Margin="4,0">
                         <Run Text="{SLoc DIYFFBPedalPlugin_TextFooterNeedHelp, 'DIY FFB Pedal - Need help?'}"/>
                         <Run Text="   "/>
-                        <Hyperlink NavigateUri="https://discord.gg/zTfQaxpAUz" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}"><Run Text="{SLoc DIYFFBPedalPlugin_TextFooterDiscord, '💬 Discord'}"/></Hyperlink>
+                        <Hyperlink NavigateUri="https://discord.gg/zTfQaxpAUz" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}" TextDecorations="{x:Null}"><Run Text="{SLoc DIYFFBPedalPlugin_TextFooterDiscord, 'Discord'}"/></Hyperlink>
                         <Run Text="   ·   "/>
-                        <Hyperlink NavigateUri="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/tree/develop/docs/wiki" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}"><Run Text="{SLoc DIYFFBPedalPlugin_TextFooterWiki, '📖 Wiki'}"/></Hyperlink>
+                        <Hyperlink NavigateUri="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/tree/develop/docs/wiki" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}" TextDecorations="{x:Null}"><Run Text="{SLoc DIYFFBPedalPlugin_TextFooterWiki, 'Wiki'}"/></Hyperlink>
                         <Run Text="   ·   "/>
-                        <Hyperlink NavigateUri="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/issues" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}"><Run Text="{SLoc DIYFFBPedalPlugin_TextFooterReportIssue, '🐞 Report an issue'}"/></Hyperlink>
+                        <Hyperlink NavigateUri="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal/issues" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}" TextDecorations="{x:Null}"><Run Text="{SLoc DIYFFBPedalPlugin_TextFooterReportIssue, 'Report an issue'}"/></Hyperlink>
                         <Run Text="   ·   "/>
-                        <Hyperlink NavigateUri="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal#-support-the-team" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}"><Run Text="{SLoc DIYFFBPedalPlugin_TextFooterSupportTeam, '☕ Support the team'}"/></Hyperlink>
+                        <Hyperlink NavigateUri="https://github.com/ChrGri/DIY-Sim-Racing-FFB-Pedal#-support-the-team" RequestNavigate="HelpLink_RequestNavigate" Foreground="{DynamicResource AccentColorBrush}" TextDecorations="{x:Null}"><Run Text="{SLoc DIYFFBPedalPlugin_TextFooterSupportTeam, 'Support the team'}"/></Hyperlink>
                         <Run Text="   ·   "/>
-                        <Hyperlink Click="LicenseLink_Click" Foreground="{DynamicResource AccentColorBrush}"><Run Text="{SLoc DIYFFBPedalPlugin_TextFooterLicense, '📄 License'}"/></Hyperlink>
+                        <Hyperlink Click="LicenseLink_Click" Foreground="{DynamicResource AccentColorBrush}" TextDecorations="{x:Null}"><Run Text="{SLoc DIYFFBPedalPlugin_TextFooterLicense, 'License'}"/></Hyperlink>
                     </TextBlock>
                 </ScrollViewer>
             </Border>
