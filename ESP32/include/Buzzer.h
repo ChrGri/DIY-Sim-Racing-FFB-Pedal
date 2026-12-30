@@ -128,45 +128,127 @@
 
         void single_beep_ledc_fade(int sound_Hz, int duration, float cycle)
         {
-            
-            float step_quantity=80.0f;
-            float duration_steps = ((float)duration/step_quantity);
-            float volume=0.0f;
-            float volume_max=30.0f;
-            float volume_step=volume_max/step_quantity;
-            for(int i=0;i<step_quantity;i++)
+            if (sound_Hz <= 0 || duration <= 0)
             {
-                volume=volume_max*(float)sin(PI*cycle*(float)((float)(i+1)/step_quantity));
-                constrain(volume,0.0f,volume_max);
-                tone_buzzer(sound_Hz,duration_steps,(uint8_t)(volume));
+                ledc_stop(mode, ch, 0);
+                return;
             }
-            delay(10);
-            //noTone_buzzer();
-            /*
-            ledc_set_freq(mode, timer, 0);
-            ledc_set_duty(mode, ch, 0);
-            ledc_update_duty(mode, ch);
-            */
+
+            const int step_ms = 10;
+            const int steps = max(1, duration / step_ms);
+            const float volume_max = 30.0f;
+            ledc_set_freq(mode, timer, (uint32_t)sound_Hz);
+
+            for (int i = 0; i < steps; i++)
+            {
+                float progress = (float)(i + 1) / (float)steps;
+                float volume = volume_max * sinf(PI * cycle * progress);
+                volume = constrain(volume, 0.0f, volume_max);
+                float duty = (float)duty_50 * (volume / 100.0f) * 0.3f;
+                ledc_set_duty(mode, ch, (uint32_t)duty);
+                ledc_update_duty(mode, ch);
+                delay(step_ms);
+            }
             ledc_stop(mode, ch, 0);
         }
+
+        // Smooth continuous-PWM tone with optional pitch glide and subtle vibrato
+        // ("PS3 orchestra tuning" feel). Calls ledc_stop() only once at the end.
+        void tuning_tone_fade(float start_Hz, float target_Hz, int duration_ms,
+                              int glide_ms, float volume_max,
+                              float attack_ms = 220.0f,
+                              float release_ms = 850.0f,
+                              float vibrato_depth_hz = 0.0f,
+                              float vibrato_rate_hz = 5.0f)
+        {
+            if (target_Hz <= 0.0f || duration_ms <= 0)
+            {
+                ledc_stop(mode, ch, 0);
+                return;
+            }
+
+            const int step_ms = 10;
+            const int steps = max(1, duration_ms / step_ms);
+            const float eff_attack_ms = constrain(attack_ms, 0.0f, (float)duration_ms * 0.65f);
+            const float eff_release_ms = constrain(release_ms, 0.0f, (float)duration_ms - eff_attack_ms);
+            const float sustain_start = (float)duration_ms - eff_release_ms;
+
+            for (int i = 0; i < steps; i++)
+            {
+                float elapsed_ms = (float)(i * step_ms);
+
+                // Pitch glide: smoothly bend from start_Hz to target_Hz over glide_ms
+                float freq_Hz = target_Hz;
+                if (glide_ms > 0 && elapsed_ms < (float)glide_ms)
+                {
+                    float t = elapsed_ms / (float)glide_ms;
+                    // Smooth ease-out curve so it "locks in" naturally
+                    float eased = 1.0f - (1.0f - t) * (1.0f - t);
+                    freq_Hz = start_Hz + (target_Hz - start_Hz) * eased;
+                }
+                else if (vibrato_depth_hz > 0.0f)
+                {
+                    // Fade vibrato in gently after locking onto the pitch
+                    float vib_elapsed_s = (elapsed_ms - (float)glide_ms) * 0.001f;
+                    float vib_env = constrain(vib_elapsed_s / 0.4f, 0.0f, 1.0f);
+                    freq_Hz += vibrato_depth_hz * vib_env * sinf(2.0f * PI * vibrato_rate_hz * vib_elapsed_s);
+                }
+
+                // Amplitude envelope: smooth S-curve swell -> steady sustain -> gentle fade-out
+                float env = 1.0f;
+                if (eff_attack_ms > 0.0f && elapsed_ms < eff_attack_ms)
+                {
+                    float a = elapsed_ms / eff_attack_ms;
+                    env = 0.5f * (1.0f - cosf(PI * a));
+                }
+                else if (eff_release_ms > 0.0f && elapsed_ms > sustain_start)
+                {
+                    float r = (elapsed_ms - sustain_start) / eff_release_ms;
+                    r = constrain(r, 0.0f, 1.0f);
+                    env = cosf((PI * 0.5f) * r);
+                }
+
+                float volume = constrain(volume_max * env, 0.0f, volume_max);
+                float duty = (float)duty_50 * (volume / 100.0f) * 0.3f;
+                ledc_set_freq(mode, timer, (uint32_t)lroundf(freq_Hz));
+                ledc_set_duty(mode, ch, (uint32_t)duty);
+                ledc_update_duty(mode, ch);
+                delay(step_ms);
+            }
+            ledc_stop(mode, ch, 0);
+        }
+
         void InitializedSound(int PedalID)
         {
-            switch(PedalID)
+            // PS3-inspired orchestra tuning:
+            //   Slow S-curve swell with subtle vibrato, pure-5th pitch glide,
+            //   and a long decrescendo so Throttle's A4 melts smoothly into silence.
+            // Just-intonation pure fifths relative to A4 (440 Hz):
+            //   D4 = 440 * 2/3 ≈ 293.33 Hz (rounds to 293 Hz in integer LEDC freq)
+            //   E5 = 440 * 3/2 = 660.0 Hz (exact pure 5th)
+            const float a4_ref_hz = (float)NOTE_A4;
+            const float d4_just_hz = a4_ref_hz * (2.0f / 3.0f);
+            const float e5_just_hz = a4_ref_hz * 1.5f;
+
+            switch (PedalID)
             {
-                case PEDAL_ID_CLUTCH:
-                    delay(500);
-                    single_beep_ledc_fade(NOTE_D4, 3072, 1);
+                case PEDAL_ID_THROTTLE:
+                    // Slow swell A4 -> full hold -> long smooth decrescendo (0 -> 3300 ms)
+                    tuning_tone_fade(a4_ref_hz, a4_ref_hz, 3300, 0, 38.0f, 1300.0f, 1200.0f, 1.5f, 5.0f);
                 break;
                 case PEDAL_ID_BRAKE:
-                    single_beep_ledc_fade(NOTE_A4, 3072, 1);
+                    // Enters at 500 ms, glides flat -> D4, swells under A4, fades out gently (ends 2950 ms)
+                    delay(500);
+                    tuning_tone_fade(d4_just_hz - 6.0f, d4_just_hz, 2450, 750, 22.0f, 1100.0f, 1000.0f, 1.0f, 4.8f);
                 break;
-                case PEDAL_ID_THROTTLE:
-                    single_beep_ledc_fade(NOTE_A4, 3072, 1);
+                case PEDAL_ID_CLUTCH:
+                    // Optional 3rd voice: enters at 950 ms, glides sharp -> E5 (ends 2900 ms)
+                    delay(950);
+                    tuning_tone_fade(e5_just_hz + 8.0f, e5_just_hz, 1950, 600, 20.0f, 800.0f, 900.0f, 1.0f, 5.3f);
                 break;
                 default:
                     single_beep_tone(770, 100);
                 break;
-
             }
         }
     };
